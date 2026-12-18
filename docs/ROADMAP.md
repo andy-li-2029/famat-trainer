@@ -17,7 +17,7 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [x] GitHub: allow squash merging only, auto-delete merged branches
 - [ ] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
 - [x] Shawn: review the roles PR (first review)
-- [ ] Both: decide roles in `docs/ROLES.md` (Shawn votes Option A, split by feature)
+- [x] Both: decide roles in `docs/ROLES.md`: Andy is Role 1, Shawn is Role 2 (Option A, split by feature)
 - [ ] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
       (the `-prod` project comes later, at the first real launch)
 - [x] Both: decide **hosting**: public GitHub repo with fresh history + Vercel (see "Open decisions")
@@ -36,23 +36,23 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 
 | ✓ | # | Task | Hours | Who |
 |---|---|---|---|---|
-| [ ] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | |
-| [ ] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | |
-| [ ] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | |
-| [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, topics, mock/topic test formats | 1 | |
-| [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | |
-| [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | |
-| [ ] | 1.7 | School/team admin: create school + team, invite code, set coach/admin roles | 2 | |
-| [ ] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | |
-| [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | |
-| [ ] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | |
-| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | |
-| [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before) | 3 | |
-| [ ] | 1.13 | Mock test and topic test as presets of the engine | 2 | |
-| [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | |
-| [ ] | 1.15 | Points and daily streaks | 2 | |
-| [ ] | 1.16 | Team leaderboard (this week + all time) | 2 | |
-| [ ] | 1.17 | Testing on phone, iPad, Chromebook, school computer; bug fixes | 5 | |
+| [ ] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Andy + Shawn |
+| [ ] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
+| [ ] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
+| [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, topics, mock/topic test formats | 1 | Andy |
+| [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
+| [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
+| [ ] | 1.7 | School/team admin: create school + team, invite code, set coach/admin roles | 2 | Andy |
+| [ ] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
+| [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |
+| [ ] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
+| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Shawn |
+| [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before) | 3 | Shawn |
+| [ ] | 1.13 | Mock test and topic test as presets of the engine | 2 | Shawn |
+| [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Shawn |
+| [ ] | 1.15 | Points and daily streaks | 2 | Shawn |
+| [ ] | 1.16 | Team leaderboard (this week + all time) | 2 | Shawn |
+| [ ] | 1.17 | Testing on phone, iPad, Chromebook, school computer; bug fixes | 5 | Andy + Shawn |
 | | | **Total code work** | **51** | |
 
 ### Honest assessment
