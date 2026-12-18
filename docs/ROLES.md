@@ -1,0 +1,228 @@
+# Roles (proposal for the Dec 18, 2026 call, not decided yet)
+
+Andy and Shawn are equal co-builders. Shawn voted for Option A (split by feature).
+This file spells that option out: what each role owns, what you'd learn, when each
+piece is due, and how credit is recorded. When you decide, change the title above to
+"decided", fill in the names below, and put names in the `Who` column of
+`docs/ROADMAP.md`.
+
+| Role | Person |
+|---|---|
+| Role 1: Accounts, Teams & Content | _(decide on the call)_ |
+| Role 2: Practice Engine & Game | _(decide on the call)_ |
+
+---
+
+## How the split works
+
+- **Role 1 owns the admin and coach side**: how people get in, how teams are run, and
+  how questions get into the app and get checked.
+- **Role 2 owns the student side**: everything a student touches while practicing,
+  from the question on screen to the score, points and leaderboard.
+- Each role owns whole features, from the database to the screen, so you rarely wait
+  on each other and you each learn every layer of a real app.
+
+### Built together (both get equal credit)
+
+| # | Task | Hours | Why together |
+|---|---|---|---|
+| 1.1 | Project skeleton + first deploy | 3 | You both need to understand the base everything sits on |
+| 1.3 | Database schema v1 + security rules (RLS) | 4 | The schema shapes both roles' features; design it as a pair |
+
+Do these on a call or in person, taking turns driving (one types, one reviews live).
+Task 1.4 (seed data) goes to Role 1 because it comes straight from the topic list.
+
+---
+
+## Role 1: Accounts, Teams & Content
+
+**One-line summary:** built sign-in, team management and the question pipeline,
+and led the effort to load and verify the team's question bank.
+
+### Phase 1 tasks (by Jan 5, 2027)
+
+| # | Task | Hours |
+|---|---|---|
+| 1.4 | Seed data: divisions, topics, test formats | 1 |
+| 1.5 | Login: Google + email/password, sign-out, password reset | 4 |
+| 1.6 | Onboarding: display name, invite code, pick division | 2 |
+| 1.7 | School/team admin: create team, invite code, coach/admin roles | 2 |
+| 1.9 | Bulk upload: CSV/JSON template, validate, preview, import, images | 6 |
+| 1.10 | Question bank admin: search, edit, verify/unverify | 3 |
+| 1.17 | Half of device testing | 2.5 |
+| | **Own code** | **20.5** |
+| | Plus shared 1.1 + 1.3 | 7 |
+| | **Total code, with the usual 1.3x overrun** | **~36** |
+
+**Plus content lead (not code, not in the hours above, roughly 15+ hours):**
+- Topic list per division (with Claude's help; needed before 1.4).
+- Turning test PDFs into upload files with Claude Code, kept in `private-content/`.
+- Checking answers and marking questions verified, with Coach's help.
+- Goal for Jan 5: enough verified questions for at least one full mock test in the
+  divisions most of the team competes in (decide which with Coach).
+
+### Phase 2 and 3 (spring 2027)
+
+2.1 + 2.2 coach dashboard, 2.3 assignments with due dates, 2.9 "report a problem"
+queue, 3.4 AI question drafting + verify queue, 3.6 multi-school sign-up,
+3.7 privacy review before other schools join. Ongoing content work all year.
+
+### Skills you'd learn
+
+- Designing database tables and **Row Level Security**: making sure a student can only
+  see their own team's data, enforced by the database itself.
+- **Authentication**: Google sign-in (OAuth), email + password, password resets, and
+  sending emails through an outside service.
+- **Role-based access**: student vs. coach vs. admin, invite codes.
+- **Data pipelines**: parsing and validating CSV/JSON, file and image storage, clear
+  error messages when an upload is wrong.
+- **Privacy for minors**: what COPPA is and how the app avoids collecting what it
+  doesn't need.
+- **Working with a real stakeholder** (Coach) and running an AI-draft +
+  human-check workflow for content.
+
+### Timeline
+
+| Dates | Work |
+|---|---|
+| Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. Start topic list. |
+| Dec 22–23 | Topic list done → 1.4 seed data. Start 1.5 login. |
+| Dec 24–28 | 1.5 login, 1.6 onboarding, 1.7 team admin. Start converting PDFs. |
+| Dec 29–Jan 1 | 1.9 bulk upload, 1.10 question bank. **Dec 30: cut-line check.** |
+| Jan 2–4 | Load and verify questions. Device testing (1.17) with Role 2. |
+| Jan 5 | First practice. |
+
+---
+
+## Role 2: Practice Engine & Game
+
+**One-line summary:** built the practice and timed-test engine students use every
+day, the math display, the themes, and the points, streaks and leaderboard.
+
+### Phase 1 tasks (by Jan 5, 2027)
+
+| # | Task | Hours |
+|---|---|---|
+| 1.2 | Theme tokens, Notebook + Chalkboard themes, layout, mobile nav | 2 |
+| 1.8 | Question display: KaTeX math, images, choices A–E | 2 |
+| 1.11 | Timed-set engine: timer, save answers, submit, server-side scoring | 6 |
+| 1.12 | Free practice with filters | 3 |
+| 1.13 | Mock test and topic test presets | 2 |
+| 1.14 | Results screen | 2 |
+| 1.15 | Points and daily streaks | 2 |
+| 1.16 | Team leaderboard | 2 |
+| 1.17 | Half of device testing | 2.5 |
+| | **Own code** | **23.5** |
+| | Plus shared 1.1 + 1.3 | 7 |
+| | **Total code, with the usual 1.3x overrun** | **~40** |
+
+### Phase 2 and 3 (spring 2027)
+
+2.12 free-response input, 2.7 ciphering, 2.8 speed + mental math, 2.4 weak-topic
+report, 2.5 levels, 2.6 badges, 2.10 more themes + text size, 2.11 Problem of the
+Day, 3.1 async duels, 3.2 adaptive practice, 3.3 AI hints.
+
+### Skills you'd learn
+
+- **Building screens in React/Next.js** that work on a phone first, then iPad,
+  Chromebook and desktop.
+- **Design systems**: theme tokens (CSS variables) so one switch changes every color.
+- **Math rendering** with KaTeX.
+- **Server-side grading and security**: why correct answers never reach the browser
+  before submitting, and how to stop a student from faking a score.
+- **State and timers**: a test that survives a page refresh or a Wi-Fi drop.
+- **Config-driven engines**: one engine that runs mock tests, topic tests, ciphering
+  and speed rounds from settings stored as data.
+- **Game design**: points, streaks and leaderboards that motivate the whole team,
+  not just the top 3.
+
+### Timeline
+
+| Dates | Work |
+|---|---|
+| Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. |
+| Dec 22–23 | 1.2 themes, 1.8 question display (Role 1's upload preview needs it). |
+| Dec 24–28 | 1.11 timed-set engine (the biggest and most important task). |
+| Dec 29–Jan 1 | 1.13 presets, 1.14 results, 1.12 free practice. **Dec 30: cut-line check.** |
+| Jan 1–2 | 1.15 points + streaks, 1.16 leaderboard. |
+| Jan 2–4 | Device testing (1.17) with Role 1, bug fixes. |
+| Jan 5 | First practice. |
+
+---
+
+## Hours check (be honest about this on the call)
+
+Available over break: Andy ~50 hours, Shawn ~30 hours.
+
+| | Role 1 | Role 2 |
+|---|---|---|
+| Code, with overrun | ~36 | ~40 |
+| Content work | ~15+ | 0 |
+| **Total** | **~51+** | **~40** |
+
+- Role 1 is about 51 hours and Role 2 about 40. **Whoever has ~30 hours will be short
+  in either role**, so decide on the call:
+  - **Swing tasks**: 1.15 points/streaks and 1.16 leaderboard (~5h with overrun) go to
+    whoever is ahead on Dec 30. If nobody is, they slip to the first week of January.
+    The app works for practice without them.
+  - The cut line in `docs/ROADMAP.md` saves about 6 more hours.
+  - Teammates and Coach can help check questions, which shrinks content work.
+- **Fit to think about:** Role 1 suits whoever knows the FAMAT tests and has the PDFs,
+  and its content work can be done in small chunks. Role 2 is mostly one long, focused
+  task (the engine) that everything students do depends on.
+
+---
+
+## Ongoing responsibilities
+
+| Responsibility | What it means | Suggested |
+|---|---|---|
+| Content lead | Topic list, uploads, verification, FAMAT rule checks | Role 1 |
+| Coach & team contact | Talks to Coach, collects feedback and bug reports | Role 1 |
+| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Role 2 |
+| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Role 2 |
+| Accounts owner | Owns the Supabase/Vercel/Google accounts, invites the other | Andy (already set up GitHub) |
+
+---
+
+## Credit: how we'll know who did what
+
+This is for college applications in two years, so the record has to be clear and
+written down now, not remembered later.
+
+1. **Titles.** Both of you are **co-founders** with equal say. Each also has a
+   descriptive title from the one-line summary of your role, for example
+   "Co-founder; led the practice engine and game features."
+2. **The record is GitHub plus this repo.**
+   - The `Who` column in `docs/ROADMAP.md` says who owned each task.
+   - Each pull request shows who wrote it and who reviewed it.
+   - Tasks built together (1.1, 1.3) are listed above as shared.
+   - If a task changes hands, update the `Who` column in the same PR. The record
+     follows the work.
+3. **Commits must carry your own name.** Git stamps every commit with the name and
+   email set on that computer. Each person runs this once, with their own GitHub
+   name and email:
+   ```bash
+   git config --global user.name "your-github-username"
+   git config --global user.email "the-email-on-your-github-account"
+   ```
+   Check it with `git log -1 --format='%an <%ae>'` after your next commit.
+4. **End-of-phase summary.** At the end of each phase, add a few lines under
+   "What each person built" below. Two minutes now saves an argument later.
+5. **Be honest about the AI.** Claude Code writes much of the code. Say so on
+   applications ("built with Claude Code, an AI coding tool"). The work that's yours:
+   deciding what to build, designing the data and screens, reviewing and testing
+   every change, fixing what broke, and working with the coach and team. Each of you
+   should be able to explain how your own features work if an interviewer asks.
+
+## What each person built
+
+_(Fill in at the end of each phase.)_
+
+---
+
+## Option B: split by layer (considered, not recommended)
+
+One person does backend (database, security, login, scoring), the other frontend
+(themes, screens, math display). Downside: the frontend person often waits on the
+backend person, and each of you only learns half the app.

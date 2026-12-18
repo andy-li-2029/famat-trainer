@@ -1,0 +1,181 @@
+# Roadmap
+
+Hours are rough and assume Claude Code writes most of the code while you plan,
+review, test and fix. Testing, learning and "why is this broken" time is included.
+Beginner projects usually run 1.3 to 1.5 times over estimates, so treat any total near your available
+hours as **over budget**.
+
+**Claiming tasks:** put your name in the `Who` column before starting (see CLAUDE.md →
+Git workflow). Tick the box in the same PR that finishes the task.
+
+---
+
+## Phase 0: Setup (started Dec 13, 2026)
+
+- [x] Pick stack, write CLAUDE.md, README, ROADMAP, DATA_MODEL
+- [x] Andy: add Shawn as a GitHub collaborator
+- [x] GitHub: allow squash merging only, auto-delete merged branches
+- [ ] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
+- [x] Shawn: review the roles PR (first review)
+- [ ] Both: decide roles in `docs/ROLES.md` (Shawn votes Option A, split by feature)
+- [ ] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
+      (the `-prod` project comes later, at the first real launch)
+- [x] Both: decide **hosting**: public GitHub repo with fresh history + Vercel (see "Open decisions")
+- [ ] Both: decide **sign-in methods** (see "Open decisions" below) before task 1.5
+- [ ] Vercel account + connect the repo: done together during task 1.1
+- [ ] Google sign-in app (Google Cloud console): done during task 1.5
+- [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
+- [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
+- [ ] Andy: settle the topic list per division (needed before task 1.4)
+
+---
+
+## Phase 1: First practice after break (target Jan 5, 2027)
+
+Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about 80 total.
+
+| ✓ | # | Task | Hours | Who |
+|---|---|---|---|---|
+| [ ] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | |
+| [ ] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | |
+| [ ] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | |
+| [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, topics, mock/topic test formats | 1 | |
+| [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | |
+| [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | |
+| [ ] | 1.7 | School/team admin: create school + team, invite code, set coach/admin roles | 2 | |
+| [ ] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | |
+| [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | |
+| [ ] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | |
+| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | |
+| [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before) | 3 | |
+| [ ] | 1.13 | Mock test and topic test as presets of the engine | 2 | |
+| [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | |
+| [ ] | 1.15 | Points and daily streaks | 2 | |
+| [ ] | 1.16 | Team leaderboard (this week + all time) | 2 | |
+| [ ] | 1.17 | Testing on phone, iPad, Chromebook, school computer; bug fixes | 5 | |
+| | | **Total code work** | **51** | |
+
+### Honest assessment
+
+**Phase 1 as written is about 51 hours of code work against ~80 hours available (Andy ~50, Shawn ~30).** With the usual 1.3 to 1.5 times overrun that's 66 to 77 hours, so there's little buffer, and content work (below) isn't counted.
+(FAMAT individual and topic tests are all multiple choice, so typing free-response
+answers moved to Phase 2. Bulk upload in 1.9 still accepts free-response questions so
+they can be loaded early.)
+It's doable only with both of you putting in real hours. Three things to know:
+
+1. **The biggest risk isn't code, it's content.** A 30-question mock test needs at
+   least 30 *verified* questions per division, and topic tests need more per topic.
+   Typing questions in LaTeX is slow (often 3 to 5 minutes each). **Start building
+   the question spreadsheet now, in parallel with coding**, ideally with Coach's
+   help. This is not counted in the 51 hours.
+   **Content shortcut:** you have the public FAMAT test bank as PDFs. Claude Code can
+   read a PDF on your laptop and draft the upload file (questions in LaTeX, answer key,
+   division, source), which you then check and mark verified. That's much faster than
+   typing. Keep those files in the `private-content/` folder, which Git ignores.
+2. **Google sign-in may be blocked** by the school's Google settings. Email/password
+   is the fallback, so it stays in Phase 1.
+3. **Cut line.** If you're behind on **Dec 30**, cut these in this order (the app is still
+   useful without them):
+   - 1.12 "missed before" filter → Phase 2 (saves ~1h)
+   - 1.16 leaderboard "this week" view → all-time only (saves ~1h)
+   - 1.9 image upload in bulk → add images one at a time in 1.10 (saves ~2h)
+   - 1.10 question editing → fix mistakes by re-uploading (saves ~2h)
+
+**Not in Phase 1** (moved, as you asked): coach dashboard, ciphering, speed, mental math,
+free-response answer input, levels, badges, duels, Hustle, AI anything, multi-school sign-up.
+
+---
+
+## Phase 2: January – February 2027
+
+| ✓ | # | Task | Hours | Who |
+|---|---|---|---|---|
+| [ ] | 2.1 | Coach dashboard: who practiced this week, scores by student | 5 | |
+| [ ] | 2.2 | Coach dashboard: scores by topic (team and per student) | 3 | |
+| [ ] | 2.3 | Assign practice sets to the team with a due date; student "assigned" list | 5 | |
+| [ ] | 2.4 | Weak-topic report for students (accuracy by topic over time) | 4 | |
+| [ ] | 2.5 | Levels per topic | 3 | |
+| [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | |
+| [ ] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | |
+| [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | |
+| [ ] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | |
+| [ ] | 2.10 | More preset themes (2 to 3 light, 2 to 3 dark) + text size setting | 2 | |
+| [ ] | 2.11 | Problem of the Day (see fun ideas) | 2 | |
+| [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
+| | | **Total** | **39** | |
+
+Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
+
+---
+
+## Phase 3: Spring 2027
+
+| ✓ | # | Task | Hours | Who |
+|---|---|---|---|---|
+| [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | |
+| [ ] | 3.2 | Adaptive practice toggle (serve more of your weak topics) | 5 | |
+| [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | |
+| [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | |
+| [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer) | 12 | |
+| [ ] | 3.6 | Multi-school: school sign-up, coach approval, question sharing rules | 10 | |
+| [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | |
+| [ ] | 3.8 | Hustle (team of 4): 125-problem packet, 5 rounds, 6→2 points, 5-per-color cap | 12 | |
+| [ ] | 3.9 | Live group ciphering with the sliding scale | 6 | |
+| | | **Total** | **70** | |
+
+**Flags:**
+- **Real-time duels** (both players live at the same moment) are much harder: roughly
+  20+ hours and more things that break on school Wi-Fi. Build async duels first; go
+  real-time only if people love them.
+- **Bowl rounds, Hustle and live ciphering** all need several devices to stay in sync.
+  Build that "live session" machinery once, then reuse it for all three. At 70 hours,
+  Phase 3 is more than one spring holds: pick the 3 to 4 tasks the team wants most.
+- **AI hints** cost money per use and send question text to an outside company. Fine for
+  question text, but never send student names or emails.
+
+---
+
+## Fun ideas (suggested)
+
+1. **Problem of the Day**: one question for the whole team each day; answering it
+   keeps your streak alive. Cheap to build, gives everyone a reason to open the app daily.
+2. **Team boss battle**: each week the team has a shared goal ("answer 500 questions
+   correctly"). Everyone's practice chips away at the boss's health bar. Rewards effort
+   from all students, not just the top 3 on the leaderboard.
+3. **Unlockable themes**: extra color themes unlock at certain levels. Uses the theme
+   system you'd build anyway and gives levels a visible reward.
+
+**What I'd cut or delay:** points + levels + badges + streaks + leaderboard is a lot
+of overlapping reward systems. Keep points, streaks and leaderboard (Phase 1); keep
+levels and a *small* badge set (Phase 2); make duels async; treat bowl rounds as
+"if there's time." Also consider a weekly leaderboard reset so newer students can
+actually win sometimes; an all-time board that the same 3 people always top
+discourages everyone else.
+
+---
+
+## Open decisions (decide together)
+
+1. **Hosting: decided Dec 18, 2026.** Vercel's free Hobby plan won't deploy a
+   *private* repo's commits from anyone but the account owner, so we made the repo
+   **public**. Safe because no secrets, student data or questions are ever in the repo.
+   Old versions of files stay visible in Git history and old PRs, so the public repo
+   started fresh from one cleaned commit. The earlier history (PRs #1–#5) is kept in
+   the private, archived `famat-trainer-archive` repo as our record.
+   (Rejected: private repo on Cloudflare, more setup; Vercel Pro, $20/month.)
+2. **Sign-in methods (before task 1.5).** Recommended: **email + password** for
+   everyone (any email, personal or school), plus an optional **Continue with Google**
+   button (works with personal Gmail too). How someone signs in doesn't affect teams or
+   the coach view; those come from the team invite code. Catch: Supabase's free built-in
+   email only sends to our own Supabase team members, so sign-up confirmation and password-reset emails
+   need a free outside email-sending service (adds ~1h to 1.5).
+
+## FAMAT questions
+
+Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
+[FAMAT_RULES.md](FAMAT_RULES.md). Still open (also listed at the bottom of that file):
+
+1. **Topic list per division**: needs a careful pass; ask Andy again before task 1.4.
+2. Scoring for speed and mental math (needed before 2.8).
+3. Wrong-answer points in ciphering, assumed 0 (needed before 2.7).
+4. Whether Relay should be in the app.
