@@ -18,10 +18,10 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [ ] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
 - [x] Shawn: review the roles PR (first review)
 - [x] Both: decide roles in `docs/ROLES.md`: Andy is Role 1, Shawn is Role 2 (Option A, split by feature)
-- [ ] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
+- [x] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
       (the `-prod` project comes later, at the first real launch)
 - [x] Both: decide **hosting**: public GitHub repo with fresh history + Vercel (see "Open decisions")
-- [ ] Both: decide **sign-in methods** (see "Open decisions" below) before task 1.5
+- [x] Both: decide **sign-in methods**: email + password, plus optional Continue with Google (see "Open decisions")
 - [ ] Vercel account + connect the repo: done together during task 1.1
 - [ ] Google sign-in app (Google Cloud console): done during task 1.5
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
@@ -163,7 +163,7 @@ discourages everyone else.
    started fresh from one cleaned commit. The earlier history (PRs #1–#5) is kept in
    the private, archived `famat-trainer-archive` repo as our record.
    (Rejected: private repo on Cloudflare, more setup; Vercel Pro, $20/month.)
-2. **Sign-in methods (before task 1.5).** Recommended: **email + password** for
+2. **Sign-in methods: decided Dec 18, 2026.** **Email + password** for
    everyone (any email, personal or school), plus an optional **Continue with Google**
    button (works with personal Gmail too). How someone signs in doesn't affect teams or
    the coach view; those come from the team invite code. Catch: Supabase's free built-in
