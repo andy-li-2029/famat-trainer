@@ -167,8 +167,20 @@ git push -u origin feature/bulk-upload
 Then open the PR on github.com (or `gh pr create` if GitHub CLI is installed).
 The PR description says what changed, how to test it, and any screenshots.
 
-**The other person reviews and approves before merging.** Andy reviews Shawn's PRs;
-Shawn reviews Andy's. Merge with "Squash and merge," then delete the branch.
+**Review before merging.** Andy reviews Shawn's PRs; Shawn reviews Andy's. GitHub
+doesn't force this (the `main` rule requires 0 approvals), so it's up to us:
+
+- **Code, database, security or dependency changes** (anything in `src/` or
+  `supabase/`, `package.json`, config files): always wait for the other person's
+  approval.
+- **Changes to this file (CLAUDE.md)**: always wait for approval (see the top of this file).
+- **Small docs-only PRs** (fixing typos, ticking roadmap boxes, claiming a task,
+  notes): the author may merge without waiting, and tells the other person the same day.
+  The other person can still comment after it's merged.
+- When unsure, wait for review.
+
+Claude doesn't decide on its own that a PR can skip review; the human does. Merge with
+"Squash and merge," then delete the branch.
 
 **Never push directly to `main`** (the only exception was the initial setup commit).
 Claude must not commit to `main`, force-push, or merge a PR unless the human
