@@ -13,8 +13,10 @@ timed tests and free practice, earn points and streaks, and compete on a team
 leaderboard. The coach sees who practiced and how they did.
 
 - **Andy Li and Shawn Singh**: co-builders with equal say. Scope and priority decisions
-  are made together. Roles are being decided; the options are in `docs/ROLES.md`.
-  Until then, see "Git workflow" for how we avoid collisions.
+  are made together. Roles (decided Dec 18, 2026, details in `docs/ROLES.md`): Andy
+  owns accounts, teams and content (Role 1); Shawn owns the practice engine and game
+  (Role 2). Task owners are in the `Who` column of `docs/ROADMAP.md`. Tasks can move
+  between us; see "Git workflow" for how we avoid collisions.
 - **Coach**: our math team coach and main coach user. (The docs say "Coach" instead of
   a name until Coach OKs having their name in a public repo.)
 - Phase 1 must be usable at the first practice after winter break (**Jan 5, 2027**).
