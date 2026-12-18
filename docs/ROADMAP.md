@@ -18,7 +18,7 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [ ] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
 - [x] Shawn: review the roles PR (first review)
 - [x] Both: decide roles in `docs/ROLES.md`: Andy is Role 1, Shawn is Role 2 (Option A, split by feature)
-- [ ] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
+- [x] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
       (the `-prod` project comes later, at the first real launch)
 - [x] Both: decide **hosting**: public GitHub repo with fresh history + Vercel (see "Open decisions")
 - [x] Both: decide **sign-in methods**: email + password, plus optional Continue with Google (see "Open decisions")
