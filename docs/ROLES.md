@@ -1,15 +1,17 @@
-# Roles (proposal for the Dec 18, 2026 call, not decided yet)
+# Roles (decided Dec 18, 2026)
 
-Andy and Shawn are equal co-builders. Shawn voted for Option A (split by feature).
-This file spells that option out: what each role owns, what you'd learn, when each
-piece is due, and how credit is recorded. When you decide, change the title above to
-"decided", fill in the names below, and put names in the `Who` column of
+Andy and Shawn are equal co-builders. We picked Option A (split by feature).
+This file spells it out: what each role owns, what you'd learn, when each piece is
+due, and how credit is recorded. Task owners are in the `Who` column of
 `docs/ROADMAP.md`.
 
 | Role | Person |
 |---|---|
-| Role 1: Accounts, Teams & Content | _(decide on the call)_ |
-| Role 2: Practice Engine & Game | _(decide on the call)_ |
+| Role 1: Accounts, Teams & Content | Andy |
+| Role 2: Practice Engine & Game | Shawn |
+
+This is a starting split, not a contract. If one of us is ahead or stuck, we move
+tasks between us, and update the `Who` column in the same PR (see "Credit" below).
 
 ---
 
@@ -175,12 +177,12 @@ Available over break: Andy ~50 hours, Shawn ~30 hours.
 
 ## Ongoing responsibilities
 
-| Responsibility | What it means | Suggested |
+| Responsibility | What it means | Who |
 |---|---|---|
-| Content lead | Topic list, uploads, verification, FAMAT rule checks | Role 1 |
-| Coach & team contact | Talks to Coach, collects feedback and bug reports | Role 1 |
-| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Role 2 |
-| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Role 2 |
+| Content lead | Topic list, uploads, verification, FAMAT rule checks | Andy (Role 1) |
+| Coach & team contact | Talks to Coach, collects feedback and bug reports | Andy (Role 1) |
+| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Shawn (Role 2) |
+| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Shawn (Role 2) |
 | Accounts owner | Owns the Supabase/Vercel/Google accounts, invites the other | Andy (already set up GitHub) |
 
 ---
