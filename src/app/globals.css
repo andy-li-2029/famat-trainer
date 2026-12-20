@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+  Design tokens: every color in the app comes from a variable here.
+  These are temporary placeholders. Task 1.2 replaces them with the
+  Notebook (light) and Chalkboard (dark) themes.
+*/
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+/* Lets Tailwind classes like bg-background and text-foreground use the variables above. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
+}
