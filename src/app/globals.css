@@ -1,30 +1,84 @@
 @import "tailwindcss";
 
 /*
-  Design tokens: every color in the app comes from a variable here.
-  These are temporary placeholders. Task 1.2 replaces them with the
-  Notebook (light) and Chalkboard (dark) themes.
+  DESIGN TOKENS
+  Every color and font in the app comes from this file. Components use
+  Tailwind classes named by job (bg-page, text-ink, bg-accent...), never a
+  color value, so switching data-theme on <html> restyles every screen.
+
+  Tokens (the same names in every theme):
+    page       background of the whole page
+    surface    cards, header, tab bar (sits on top of page)
+    ink        main text
+    muted      secondary text (hints, inactive tabs)
+    line       borders and dividers
+    grid       faint background grid lines
+    accent     main highlight: active tab, buttons, links
+    on-accent  text drawn on top of accent
+    accent-2   second highlight (Chalkboard teal; same as accent in Notebook)
+
+  Every text/background pair was checked for at least 4.5:1 contrast (WCAG AA).
+  When adding a theme, copy a block below and check contrast again.
 */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+
+/* Notebook (light), also the fallback if the startup script can't run. */
+:root,
+[data-theme="notebook"] {
+  color-scheme: light;
+  --page: #fbf9f4;
+  --surface: #ffffff;
+  --ink: #1f2430;
+  --muted: #5b6170;
+  --line: #d9d5cb;
+  --grid: #e6ebf2;
+  --accent: #1d5fd1;
+  --on-accent: #ffffff;
+  --accent-2: #1d5fd1;
 }
 
-/* Lets Tailwind classes like bg-background and text-foreground use the variables above. */
+/* Chalkboard (dark). Its grid matches the page, so no grid shows. */
+[data-theme="chalkboard"] {
+  color-scheme: dark;
+  --page: #14213d;
+  --surface: #1b2b4d;
+  --ink: #f3f1e7;
+  --muted: #b9c0cf;
+  --line: #33466e;
+  --grid: #14213d;
+  --accent: #f2c94c;
+  --on-accent: #14213d;
+  --accent-2: #4fd1c5;
+}
+
+/*
+  Wire the tokens into Tailwind. The "initial" lines switch off Tailwind's
+  built-in palette and fonts, so a hard-coded color like bg-red-500
+  simply doesn't exist.
+*/
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-2: var(--accent-2);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* System fonts: built into every device, nothing to download. */
+  --font-*: initial;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, sans-serif;
+  background-color: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  /* Faint notebook grid: thin lines every 24px, both directions. */
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }

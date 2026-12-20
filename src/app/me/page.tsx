@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import { ComingSoon } from "@/components/ComingSoon";
+import { ThemePicker } from "@/components/ThemePicker";
+
+export const metadata: Metadata = { title: "Me" };
+
+export default function MePage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Me</h1>
+      <ThemePicker />
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Profile</h2>
+        <ComingSoon task="1.6" />
+      </section>
+    </div>
+  );
+}
