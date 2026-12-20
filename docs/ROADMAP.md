@@ -37,7 +37,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | ✓ | # | Task | Hours | Who |
 |---|---|---|---|---|
 | [ ] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Andy + Shawn |
-| [ ] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
+| [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
 | [ ] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
 | [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
