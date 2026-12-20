@@ -16,6 +16,10 @@
     accent     main highlight: active tab, buttons, links
     on-accent  text drawn on top of accent
     accent-2   second highlight (Chalkboard teal; same as accent in Notebook)
+    correct    right answers in show-answer mode (text, borders, light tints)
+    wrong      wrong answers and math errors
+    figure     background behind question diagrams; light in every theme,
+               because diagrams are drawn in dark ink for paper
 
   Every text/background pair was checked for at least 4.5:1 contrast (WCAG AA).
   When adding a theme, copy a block below and check contrast again.
@@ -34,6 +38,9 @@
   --accent: #1d5fd1;
   --on-accent: #ffffff;
   --accent-2: #1d5fd1;
+  --correct: #1a7a3a;
+  --wrong: #b3261e;
+  --figure: #ffffff;
 }
 
 /* Chalkboard (dark). Its grid matches the page, so no grid shows. */
@@ -48,6 +55,9 @@
   --accent: #f2c94c;
   --on-accent: #14213d;
   --accent-2: #4fd1c5;
+  --correct: #6fdc8c;
+  --wrong: #ff8f85;
+  --figure: #f3f1e7;
 }
 
 /*
@@ -65,6 +75,9 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-2: var(--accent-2);
+  --color-correct: var(--correct);
+  --color-wrong: var(--wrong);
+  --color-figure: var(--figure);
 
   /* System fonts: built into every device, nothing to download. */
   --font-*: initial;
@@ -81,4 +94,38 @@ body {
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+/*
+  Markdown text (question prompts, choices, solutions) from MathText.
+  Tailwind removes all default spacing, so lists, paragraphs and tables
+  get just enough back to be readable.
+*/
+.math-text > * + * {
+  margin-top: 0.75em;
+}
+.math-text ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.math-text ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.math-text table {
+  border-collapse: collapse;
+}
+.math-text th,
+.math-text td {
+  border: 1px solid var(--line);
+  padding: 0.25em 0.75em;
+}
+.math-text code {
+  font-family: var(--font-mono);
+}
+/* Long equations scroll sideways instead of stretching a phone screen. */
+.math-text .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
 }

@@ -43,7 +43,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
 | [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
 | [ ] | 1.7 | School/team admin: create school + team, invite code, set coach/admin roles | 2 | Andy |
-| [ ] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
+| [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |
 | [ ] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
 | [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Shawn |
