@@ -15,7 +15,7 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [x] Pick stack, write CLAUDE.md, README, ROADMAP, DATA_MODEL
 - [x] Andy: add Shawn as a GitHub collaborator
 - [x] GitHub: allow squash merging only, auto-delete merged branches
-- [ ] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
+- [x] Shawn: install Git, Node.js, Claude Code and GitHub CLI; clone the repo (README steps 1–3)
 - [x] Shawn: review the roles PR (first review)
 - [x] Both: decide roles in `docs/ROLES.md`: Andy is Role 1, Shawn is Role 2 (Option A, split by feature)
 - [x] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
@@ -169,6 +169,20 @@ discourages everyone else.
    the coach view; those come from the team invite code. Catch: Supabase's free built-in
    email only sends to our own Supabase team members, so sign-up confirmation and password-reset emails
    need a free outside email-sending service (adds ~1h to 1.5).
+3. **Leaked invite code: open.** If the code gets posted somewhere, anyone could join
+   the team. Coach needs a way to change the code and remove a member. Task 1.7 only
+   covers creating the code and setting roles. Decide before 1.7: add "change code" and
+   "remove member" to 1.7, or make them a separate task? Should codes expire?
+4. **Open sign-up: open.** Anyone with the link can make an account. They see nothing
+   until they join a team with an invite code, but the empty accounts still pile up.
+   Decide: leave sign-up open, ask for the invite code during sign-up, or clean up
+   accounts that never joined a team?
+5. **Search engines: open.** Nothing yet tells Google and other search engines not to
+   list the site. A small `robots` setting fixes it. Decide: hide the site from search
+   in Phase 1? (Probably yes, until other schools are invited.)
+6. **Middle school consent: open.** Some middle schoolers may be under 13 (COPPA).
+   Before any of them sign up, Coach confirms how the school handles parent consent.
+   Decide before the first middle schooler gets the invite code.
 
 ## FAMAT questions
 
