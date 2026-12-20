@@ -117,6 +117,13 @@ to other schools, ask FAMAT for permission, even for publicly downloadable tests
 write in it which team-only materials we have, where they come from, or how much there
 is. Those notes live only in `private-content/` (git-ignored) or a private shared doc.
 
+**Question data work happens in the private `famat-trainer-data` repo** (converting
+tests, counting topics, building topic lists). Read its `docs/data-plan.md` before any
+work on question data. Nothing from that repo is ever copied here: no questions, no
+counts, no filenames, no source names, and no topic names that come from team-only
+materials (those topics are team-only too, so they're loaded into the database from the
+private repo, not from `supabase/seed.sql`).
+
 ## Privacy rules (students are minors)
 
 - Collect only: display name, email (for login), school, team, division, role.
