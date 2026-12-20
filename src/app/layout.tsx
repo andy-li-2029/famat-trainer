@@ -1,17 +1,37 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { AppNav } from "@/components/AppNav";
+import { ThemeWatcher } from "@/components/ThemeWatcher";
+import { THEME_STARTUP_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FAMAT Trainer",
+  // Each page sets its own title; this adds " · FAMAT Trainer" after it.
+  title: { template: "%s · FAMAT Trainer", default: "FAMAT Trainer" },
   description: "Practice for the FAMAT math team",
 };
 
+// "cover" lets the page reach the screen edges on phones with notches;
+// the bottom tab bar adds padding for the safe area itself.
+export const viewport: Viewport = { viewportFit: "cover" };
+
 // The root layout wraps every page in the app.
-// Fonts and theme colors come later in task 1.2 (theme tokens).
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    // suppressHydrationWarning: the startup script changes data-theme on
+    // <html> before React loads, and that difference is expected.
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* Sets the theme before anything is drawn (see src/lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_STARTUP_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <ThemeWatcher />
+        <AppNav />
+        {/* Bottom padding on phones so the tab bar never covers content. */}
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10">
+          {children}
+        </main>
+      </body>
     </html>
   );
 }
