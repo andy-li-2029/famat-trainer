@@ -98,9 +98,11 @@ project (such as `-prod`). Everything is under **Authentication** in the left me
    <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Pick a new password</a></p>
    <p>Didn't ask for this? You can ignore it; your password hasn't changed.</p>
    ```
-5. **Rate Limits.** Everyone at practice shares one internet address, so the normal limits
-   (30 sign-ups or sign-ins every 5 minutes, 30 emails an hour) are too low for a whole team
-   joining at once. Raise both to about 150.
+5. **Rate Limits.** Supabase counts per internet address, and a whole team at practice (or our
+   Vercel server, which sends sign-ins on everyone's behalf) looks like one or a few. The normal
+   limits are too low for a team joining at once, so raise these three to about 150: sending
+   emails (per hour), sign-ups and sign-ins, and token verifications (both per 5 minutes; the
+   last one counts people tapping "Confirm my email").
 6. **Hooks → Before User Created.** Do this last, after the migrations are applied and a team
    exists (next section). Type: Postgres function. Schema: `private`. Function:
    `require_invite_code`. **Until this is on, anyone can make an account without a code.**
