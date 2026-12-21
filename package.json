@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:db": "node --test supabase/tests/access.test.mjs"
   },
   "dependencies": {
     "katex": "^0.19.1",
@@ -19,12 +20,14 @@
     "remark-math": "^6.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },
