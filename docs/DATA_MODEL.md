@@ -1,7 +1,8 @@
 # Data model
 
-This is the plan for what the database stores. It's a design, not code yet. It
-becomes real in Phase 1 task 1.3 as migration files. Changes go through a PR.
+What the database stores and who can see it, in plain words. The real thing is in
+`supabase/migrations/`, and the two must match. Changes go through a PR. How to change
+the database: `supabase/README.md`.
 
 ## Quick vocabulary
 
@@ -16,6 +17,9 @@ becomes real in Phase 1 task 1.3 as migration files. Changes go through a PR.
 - **Row Level Security (RLS)**: rules inside the database that decide which rows each
   logged-in user may see or change ("students see only verified questions", "you only
   see your own team's attempts"). Enforced even if page code has a bug.
+- **Grant**: permission to use a table, or only some of its columns. RLS picks the rows;
+  grants pick the tables and columns. New tables start with no grants, so forgetting one
+  breaks a feature instead of leaking data.
 
 ## Diagram
 
@@ -51,6 +55,12 @@ becomes real in Phase 1 task 1.3 as migration files. Changes go through a PR.
 
  GAME
  points_ledger (user, amount, reason)   daily_activity (user, date)   leaderboard = sums
+
+ SMALL SIDE TABLES
+ teams     1 ─ 1 team_invites (the invite code)
+ profiles  1 ─ 1 site_admins (only for people who run the app)
+ questions 1 ─ 1 question_answers (correct answer, solution)
+ topics    many ─ many divisions, through topic_divisions
 ```
 
 `───<` means "one on this side, many on the `<` side."
@@ -61,44 +71,73 @@ becomes real in Phase 1 task 1.3 as migration files. Changes go through a PR.
 
 **schools**: name, state. Only one row in Phase 1, but it exists so other schools fit later.
 
-**teams**: belongs to a school. Name, invite code (what students type to join),
-time zone (for streaks; most of Florida is Eastern but the panhandle is Central).
+**teams**: belongs to a school. Name, and time zone (for streaks; most of Florida is
+Eastern but the panhandle is Central).
+
+**team_invites**: one row per team: the invite code (8 characters students type to join)
+and whether joining is open. It's separate from `teams` because students can read their
+team's row but must never read the code. Codes don't expire. If one leaks, a coach
+replaces it (the old one stops working at once) or closes joining.
 
 **profiles**: one per login. Display name, current division, created date.
 The email and password live in Supabase Auth's own protected table, not here.
 **Nothing else personal is stored** (see CLAUDE.md privacy rules).
 
-**team_memberships**: links a profile to a team with a **role**: `student`, `coach` or
-`admin`. A separate table (not a column on profiles) because a coach might run two
-teams someday, and a student could move schools.
+**team_memberships**: links a profile to a team with a **role**: `student` or `coach`.
+A separate table (not a column on profiles) because a coach might run two teams
+someday, and a student could move schools. Removing someone fills in `removed_at`
+instead of deleting the row: they lose access and can't rejoin with a code, but their
+scores stay.
+
+**site_admins**: the people who run the app (Andy, Shawn, Coach). They create schools and
+teams, set roles and manage all content. It's separate from team roles so a builder can
+also be a normal student on the leaderboard. Rows are added with SQL only, never by the
+app.
+
+**How joining works:** the app calls the database function `join_team` with the code. It
+always adds the person as a `student`, so nobody can pick their own role.
 
 ### FAMAT content
 
 **divisions**: Algebra 1, Geometry, Theta (Algebra 2), Alpha (Precalculus), Mu
 (Calculus), Statistics. Middle schoolers use these same six. Name, course, description,
-sort order, active flag. Coaches/admins can add or rename. A student's profile stores
-"my division" as a default, but they can practice any division.
+sort order, active flag. A student's profile stores "my division" as a default, but they
+can practice any division.
 
 **topics**: "Vectors & Matrices", "Sequences & Series", etc. A topic can apply to
-several divisions.
+several divisions, linked through **topic_divisions**.
+
+**Shared or team-only:** divisions, topics and set_templates have an optional team. Empty
+means every team sees it and only site admins edit it. Filled in means only that team
+sees it and its coaches edit it. That keeps team-only topic names private.
 
 **sources**: where questions come from. Kind (`famat_public_bank`,
 `team_private`, `coach_material`, `ai_generated`, `other`), competition level
 (`regional`, `statewide`, `state_convention`, `nationals`), year, name ("2025 State
-Convention, Alpha Individual"), and **visibility** (`team_only` for now). This is how
-team-only materials stay private to our team even after other schools join.
+Convention, Alpha Individual"), and **visibility** (`team_only` is the only
+value allowed for now). Every source belongs to one team. This is how team-only materials
+stay private to our team even after other schools join.
 
 **questions**: the heart of the app.
-- division, source, source detail ("#12"), difficulty (1–5)
+- owner team, division, source (must be the same team's), source detail ("#12")
+- difficulty (1–5, or empty if nobody has rated it yet)
+- import key: a stable name from the upload file, so uploading a file again can update
+  questions instead of duplicating them
 - type: `multiple_choice` or `free_response`
-- prompt text (Markdown + LaTeX), up to 5 choices (A–E) for multiple choice
+- prompt text (Markdown + LaTeX), 2 to 5 choices (A–E) for multiple choice
+- shared stem (optional): text used by a group of questions. Each question keeps its own
+  copy, so it makes sense by itself in free practice.
+- answer format note (optional, shown to students): "Give an improper fraction."
+- image file references (optional)
+- **verified** (yes/no), who verified it and when. The database refuses to verify a
+  question that has no answer, or whose answer doesn't fit it (E with four choices).
+
+**question_answers**: one row per question, in its own table because RLS can hide rows but
+not columns.
 - correct answer: a letter for multiple choice; for free response a **list of accepted
   exact answers** (e.g. `7/2`, plus `\frac{7}{2}` if needed). Matching ignores spaces
   and capitals but never converts forms (`0.1` ≠ `1/10`). No units, ever.
-- answer format note (optional, shown to students): "Give an improper fraction."
-- solution (optional), image file references (optional)
-- **verified** (yes/no), who verified it and when
-- owner team (who uploaded it)
+- solution (optional)
 
 **question_topics**: join table, one row per (question, topic) pair.
 
@@ -121,13 +160,20 @@ is a new row, not new code. "Full mock test" is just a row: 30 questions, 60 min
 Starting values: `docs/FAMAT_RULES.md`.
 
 **attempts**: one sitting of a set by one student. Who, which template, start time,
-submit time, status (in progress / submitted), total score. It also keeps a **copy of
+deadline, submit time, status (in progress / submitted), total score. It also keeps a **copy of
 the scoring rules used**, so if a coach changes scoring later, old scores don't change.
 
 **responses**: one row per question in an attempt: the question, its position, the
-student's answer (or blank), correct or not, points earned, time spent (ciphering
-scoring needs this). **All reports
+student's answer (or blank), correct or not, points earned, when it was graded, time
+spent (ciphering scoring needs this). **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
+
+**Only the server writes attempts, responses, points and daily activity**, using the secret
+key. Browsers can only read them, so nobody can fake a score. Two rules for that code:
+- **The secret key skips RLS**, so the code must check for itself who is asking, and pick
+  only `verified` questions from the student's team.
+- **Filling in `graded_at` unlocks the correct answer** for that student. In a timed set,
+  grade every response together when the set is submitted, never one at a time.
 
 ### Game
 
@@ -138,7 +184,9 @@ weekly leaderboards easy and lets you see why someone has the points they do.
 **daily_activity**: one row per student per day they practiced (in their team's time
 zone). Streak = how many days in a row back from today.
 
-**Leaderboard**: not a table; it's a query that adds up points per team member.
+**Leaderboard**: not a table; it's a query that adds up points per team member. Students
+can't read each other's ledger rows, so task 1.16 adds a database function that returns
+only names and totals.
 
 ### Later phases (not built in Phase 1)
 
@@ -151,11 +199,22 @@ zone). Streak = how many days in a row back from today.
 
 ## Who can see what (RLS summary)
 
-| Data | Student | Coach / Admin |
-|---|---|---|
-| Questions | Verified only, from sources visible to their team | All of their team's, including unverified |
-| Attempts & responses | Their own | Everyone on their team |
-| Profiles | Display names of teammates | Their team's members |
-| Leaderboard | Their team | Their team |
-| Divisions, topics, templates | Read | Read + edit |
-| Correct answers | Only after submitting that question/set | Always |
+Someone who isn't logged in sees nothing. Someone logged in but not on a team sees only
+their own profile and the shared divisions, topics and formats.
+
+| Data | Student | Coach (own team) | Site admin |
+|---|---|---|---|
+| Questions | Verified only, own team | All, and edit | All, and edit |
+| Correct answers, solutions | Only after being graded on that question | Always, and edit | Always, and edit |
+| Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
+| Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
+| Profiles (name, division, join date) | Current teammates | Team, including removed members | All |
+| Leaderboard | Own team, totals only | Own team | Own team |
+| Invite code | Never | See, replace, open or close | Same, for any team |
+| Roles, removing members | No | Yes | Yes, and add members directly |
+| Schools, teams | See their own | Edit the team's name and time zone | Create and edit |
+
+Being a site admin doesn't show teammates' scores. A site admin could still get to them by
+making themselves a coach, so only trusted people get this role.
+
+`npm run test:db` checks these rules with made-up users.
