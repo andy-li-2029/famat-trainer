@@ -173,10 +173,11 @@ discourages everyone else.
    1.3 PR). A coach can replace the code, which kills the old one at once, or close
    joining. Codes don't expire. A removed member loses access and can't rejoin with a
    code, but their scores are kept. The database part is in 1.3; the buttons are in 1.7.
-4. **Open sign-up: open.** Anyone with the link can make an account. They see nothing
-   until they join a team with an invite code, but the empty accounts still pile up.
-   Decide: leave sign-up open, ask for the invite code during sign-up, or clean up
-   accounts that never joined a team?
+4. **Open sign-up: decided Dec 21, 2026.** You need a team's invite code to make an
+   account, so strangers' empty accounts don't pile up. The database checks it, so skipping
+   our page doesn't help. Google can't pass a code along, so everyone signs up once with
+   email + password + code; after that, Continue with Google works for the same email
+   address. Closing joining or replacing a leaked code stops new accounts too.
 5. **Search engines: open.** Nothing yet tells Google and other search engines not to
    list the site. A small `robots` setting fixes it. Decide: hide the site from search
    in Phase 1? (Probably yes, until other schools are invited.)
