@@ -20,6 +20,7 @@ school computers with nothing to install from an app store.
 - [CLAUDE.md](CLAUDE.md): project rules: coding, privacy, secrets, Git workflow. Read this first.
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases, tasks and hour estimates.
 - [docs/DATA_MODEL.md](docs/DATA_MODEL.md): what the database stores and how it links together.
+- [supabase/README.md](supabase/README.md): how to change the database safely.
 
 ## Tech stack
 

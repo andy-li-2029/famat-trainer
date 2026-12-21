@@ -38,11 +38,11 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 |---|---|---|---|---|
 | [x] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Andy + Shawn |
 | [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
-| [ ] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
+| [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
 | [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
 | [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
-| [ ] | 1.7 | School/team admin: create school + team, invite code, set coach/admin roles | 2 | Andy |
+| [ ] | 1.7 | School/team admin: create school + team, show/replace/close invite code, set coach role, remove member | 2 | Andy |
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |
 | [ ] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
@@ -169,10 +169,10 @@ discourages everyone else.
    the coach view; those come from the team invite code. Catch: Supabase's free built-in
    email only sends to our own Supabase team members, so sign-up confirmation and password-reset emails
    need a free outside email-sending service (adds ~1h to 1.5).
-3. **Leaked invite code: open.** If the code gets posted somewhere, anyone could join
-   the team. Coach needs a way to change the code and remove a member. Task 1.7 only
-   covers creating the code and setting roles. Decide before 1.7: add "change code" and
-   "remove member" to 1.7, or make them a separate task? Should codes expire?
+3. **Leaked invite code: decided Dec 21, 2026** (Andy; Shawn confirms by approving the
+   1.3 PR). A coach can replace the code, which kills the old one at once, or close
+   joining. Codes don't expire. A removed member loses access and can't rejoin with a
+   code, but their scores are kept. The database part is in 1.3; the buttons are in 1.7.
 4. **Open sign-up: open.** Anyone with the link can make an account. They see nothing
    until they join a team with an invite code, but the empty accounts still pile up.
    Decide: leave sign-up open, ask for the invite code during sign-up, or clean up
