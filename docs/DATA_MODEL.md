@@ -151,13 +151,40 @@ topics, difficulty, sources), and **scoring rules**, which come in shapes:
 
 | Shape | Example | Used by |
 |---|---|---|
-| Per answer | correct +4, wrong −1, blank 0 | Individual, topic tests (5/0/1 at some nationals) |
+| Per answer | correct +5, wrong 0, blank +1 | Individual, topic tests |
 | By time | 12 in minute 1, 8 in minute 2, 4 in minute 3 | Ciphering |
 | By round | 6, 5, 4, 3, 2 per round, max 5 per category per round | Hustle (Phase 3) |
 
 The scoring code reads the shape and numbers from the row, so a new competition format
-is a new row, not new code. "Full mock test" is just a row: 30 questions, 60 min, +4/−1/0.
-Starting values: `docs/FAMAT_RULES.md`.
+is a new row, not new code. "Full mock test" is just a row: 30 questions, 60 min, 5/0/1.
+Starting values: `docs/FAMAT_RULES.md`, loaded by `supabase/seed.sql`.
+
+**The `scoring` column** holds the shape and its numbers as JSON (a small labelled list).
+Per-answer scoring always has these four labels:
+
+```json
+{ "shape": "per_answer", "correct": 5, "wrong": 0, "blank": 1 }
+```
+
+- `shape`: which kind of scoring. The database accepts only `per_answer`, `by_time` or
+  `by_round`.
+- `correct`, `wrong`, `blank`: points for **one** question, as whole numbers. `blank` is for
+  a question the student never answered, including when time runs out. A perfect 30-question
+  test is 150, and an empty one is 30.
+
+The labels for `by_time` and `by_round` get decided when those formats are built.
+
+**The `filters` column** holds what a format has already decided. `{}` means nothing, so the
+student chooses when they start:
+
+| Mode | The student picks |
+|---|---|
+| `mock` | A division |
+| `topic` | A division, then one topic in it |
+
+A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
+skips that choice. Real topic names never go in the public repo, so there's one shared
+"Topic test" format instead of one per topic.
 
 **attempts**: one sitting of a set by one student. Who, which template, start time,
 deadline, submit time, status (in progress / submitted), total score. It also keeps a **copy of

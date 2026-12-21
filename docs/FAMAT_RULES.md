@@ -37,8 +37,12 @@ any division** (decided Dec 13, 2026). No-testing-down doesn't apply to practice
 |---|---|
 | Questions | 30, multiple choice A–E (E is often "None of These") |
 | Time | 60 minutes |
-| Scoring (FAMAT) | **+4 correct, −1 wrong, 0 blank** |
-| Scoring (National MAT convention, sometimes) | **+5 correct, 0 wrong, +1 blank** |
+| Scoring | **+5 correct, 0 wrong, +1 blank** |
+| Question order | All 30 at once; you can skip around and go back |
+
+Scoring and question order were confirmed by Andy on Dec 21, 2026. In recent years every
+FAMAT test and Nationals use 5/0/1. The app uses it for **every** individual and topic
+test, even older tests that were first scored +4/−1/0.
 
 **Topic tests** use the same format (30 questions, 60 minutes, same scoring) but cover
 one topic. They appear almost only at **state and national conventions**, not regionals.
@@ -131,7 +135,7 @@ FAMAT first, and never include team-only materials.
 ## Still open
 
 1. **Topic list per division.** Not researched yet; needs a careful pass. Real tests
-   and our team-only materials may be a good starting point. *Ask Andy again before task 1.4.*
+   and our team-only materials may be a good starting point. *Needed before topics are loaded from the private data repo.*
 2. Scoring for speed and mental math.
 3. Wrong-answer points in ciphering (assumed 0).
 4. Whether Relay (a team event at nationals) should be in the app.
