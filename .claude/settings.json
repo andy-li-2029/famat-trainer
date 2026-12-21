@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npm run lint >&2 || exit 2",
+            "timeout": 60,
+            "statusMessage": "Running lint"
+          }
+        ]
+      }
+    ]
+  }
+}
