@@ -117,20 +117,20 @@ before(async () => {
     insert into public.question_topics select id, '${TOPIC}' from public.questions;
 
     insert into public.set_templates (name, team_id, mode, scoring) values
-      ('Shared format', null, 'mock', '{"shape":"per_answer","correct":4,"wrong":-1,"blank":0}'),
-      ('Team 2 format', '${TEAM_2}', 'mock', '{"shape":"per_answer","correct":4,"wrong":-1,"blank":0}');
+      ('Shared format', null, 'mock', '{"shape":"per_answer","correct":5,"wrong":0,"blank":1}'),
+      ('Team 2 format', '${TEAM_2}', 'mock', '{"shape":"per_answer","correct":5,"wrong":0,"blank":1}');
     insert into public.attempts (id, user_id, team_id, mode, scoring, status, submitted_at, score) values
-      ('${ATTEMPT_DONE}', '${ANA}', '${TEAM_1}', 'mock', '{}', 'submitted', now(), 4),
+      ('${ATTEMPT_DONE}', '${ANA}', '${TEAM_1}', 'mock', '{}', 'submitted', now(), 5),
       ('${ATTEMPT_OPEN}', '${ANA}', '${TEAM_1}', 'mock', '{}', 'in_progress', null, null),
-      ('${ATTEMPT_BEN}', '${BEN}', '${TEAM_1}', 'mock', '{}', 'submitted', now(), -1),
-      ('${ATTEMPT_ZOE}', '${ZOE}', '${TEAM_2}', 'mock', '{}', 'submitted', now(), 4);
+      ('${ATTEMPT_BEN}', '${BEN}', '${TEAM_1}', 'mock', '{}', 'submitted', now(), 0),
+      ('${ATTEMPT_ZOE}', '${ZOE}', '${TEAM_2}', 'mock', '{}', 'submitted', now(), 5);
     insert into public.responses
       (attempt_id, question_id, position, answer, is_correct, points, graded_at) values
-      ('${ATTEMPT_DONE}', '${Q_ANSWERED}', 1, 'B', true, 4, now()),
+      ('${ATTEMPT_DONE}', '${Q_ANSWERED}', 1, 'B', true, 5, now()),
       ('${ATTEMPT_OPEN}', '${Q_IN_PROGRESS}', 1, 'B', null, null, null),
       -- Ben WAS graded on the question Ana never saw. That must not unlock it for Ana.
-      ('${ATTEMPT_BEN}', '${Q_NEVER_SEEN}', 1, 'A', false, -1, now()),
-      ('${ATTEMPT_ZOE}', '${Q_TEAM_2}', 1, 'B', true, 4, now());
+      ('${ATTEMPT_BEN}', '${Q_NEVER_SEEN}', 1, 'A', false, 0, now()),
+      ('${ATTEMPT_ZOE}', '${Q_TEAM_2}', 1, 'B', true, 5, now());
     insert into public.points_ledger (user_id, team_id, amount, reason) values
       ('${ANA}', '${TEAM_1}', 10, 'test'), ('${BEN}', '${TEAM_1}', 5, 'test'),
       ('${ZOE}', '${TEAM_2}', 7, 'test');
@@ -246,7 +246,7 @@ describe("correct answers", () => {
   });
 
   test("grading unlocks it", async () => {
-    await as("server", `update public.responses set is_correct = true, points = 4, graded_at = now()
+    await as("server", `update public.responses set is_correct = true, points = 5, graded_at = now()
       where attempt_id = '${ATTEMPT_OPEN}'`);
     assert.deepEqual(await list(ANA, seen), [Q_ANSWERED, Q_IN_PROGRESS]);
   });
@@ -457,5 +457,56 @@ describe("divisions, topics and practice formats", () => {
 
   test("a scoring rule must have a known shape", async () => {
     await assert.rejects(as(ADMIN, "insert into public.set_templates (name, mode, scoring) values ('x', 'mock', '{}')"), /check constraint/);
+  });
+});
+
+describe("seed.sql", () => {
+  const seed = readFileSync(here("../seed.sql"), "utf8");
+  const load = () => db.exec(seed);
+  // Only the seed's own rows; the made-up ones above aren't part of it.
+  const divisions = () => rows(OWNER, `select * from public.divisions
+    where id <> '${DIVISION}' order by sort_order`);
+  const formats = () => rows(OWNER, `select * from public.set_templates
+    where name not in ('Shared format', 'Team 2 format') order by sort_order`);
+
+  test("adds the six divisions and two test formats, shared with every team", async () => {
+    await load();
+    assert.deepEqual((await divisions()).map((d) => d.name),
+      ["Algebra 1", "Geometry", "Theta", "Alpha", "Mu", "Statistics"]);
+    assert.deepEqual((await formats()).map((f) => [f.name, f.mode]),
+      [["Mock test", "mock"], ["Topic test", "topic"]]);
+    for (const row of [...await divisions(), ...await formats()]) {
+      assert.equal(row.team_id, null, row.name);
+      assert.equal(row.is_active, true, row.name);
+    }
+    for (const format of await formats()) {
+      assert.equal(format.question_count, 30);
+      assert.equal(format.time_limit_seconds, 60 * 60);
+      assert.deepEqual(format.scoring, { shape: "per_answer", correct: 5, wrong: 0, blank: 1 });
+    }
+    assert.equal((await rows(NEWBIE, "select * from public.set_templates where name = 'Mock test'")).length, 1);
+  });
+
+  test("loading it twice changes nothing", async () => {
+    await load();
+    const before = [await divisions(), await formats()];
+    await load();
+    assert.deepEqual([await divisions(), await formats()], before);
+  });
+
+  test("loading it again keeps edits, even a new name", async () => {
+    await load();
+    await as(ADMIN, "update public.divisions set name = 'Algebra 2', sort_order = 9 where name = 'Theta'");
+    await as(ADMIN, "update public.set_templates set question_count = 20, is_active = false where name = 'Mock test'");
+    const edited = [await divisions(), await formats()];
+    await load();
+    assert.deepEqual([await divisions(), await formats()], edited);
+  });
+
+  // Topic names can come from team-only materials, and this repo is public.
+  test("adds no topics", async () => {
+    const before = await list(OWNER, "select id from public.topics");
+    await load();
+    assert.deepEqual(await list(OWNER, "select id from public.topics"), before);
   });
 });

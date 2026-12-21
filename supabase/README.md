@@ -1,6 +1,8 @@
 # Supabase
 
 - `migrations/`: every change to the database, in order. The file name starts with the date.
+- `seed.sql`: starting rows every team shares (divisions, test formats). Never topics or
+  questions.
 - `tests/`: checks the access rules with made-up users.
 - `config.jsonc`: settings for the Supabase command-line tool. No secrets go in it.
 
@@ -40,6 +42,22 @@ npx supabase db push --remote
 ```
 
 Supabase remembers which files have run, so each one only ever runs once.
+
+## Loading the starting rows
+
+After the migrations, preview and then load `seed.sql`:
+
+```bash
+npx supabase db push --remote --include-seed --dry-run
+```
+
+```bash
+npx supabase db push --remote --include-seed
+```
+
+It only adds rows that are missing, so it never overwrites an edit. To change a row that's
+already loaded, edit it as a site admin or write a migration; changing `seed.sql` alone
+won't do it.
 
 ## The first site admins
 

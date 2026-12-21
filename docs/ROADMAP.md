@@ -26,7 +26,7 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [ ] Google sign-in app (Google Cloud console): done during task 1.5
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
 - [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
-- [ ] Andy: settle the topic list per division (needed before task 1.4; worked out in the private data repo)
+- [ ] Andy: settle the topic list per division (needed before topics can be loaded; worked out in the private data repo)
 
 ---
 
@@ -39,7 +39,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Andy + Shawn |
 | [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
 | [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
-| [ ] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
+| [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
 | [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
 | [ ] | 1.7 | School/team admin: create school + team, show/replace/close invite code, set coach role, remove member | 2 | Andy |
@@ -189,7 +189,7 @@ discourages everyone else.
 Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
 [FAMAT_RULES.md](FAMAT_RULES.md). Still open (also listed at the bottom of that file):
 
-1. **Topic list per division**: needs a careful pass; ask Andy again before task 1.4.
+1. **Topic list per division**: needs a careful pass (needed before topics can be loaded).
 2. Scoring for speed and mental math (needed before 2.8).
 3. Wrong-answer points in ciphering, assumed 0 (needed before 2.7).
 4. Whether Relay should be in the app.

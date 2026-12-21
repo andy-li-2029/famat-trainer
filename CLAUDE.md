@@ -94,8 +94,8 @@ tables and are editable by admins/coaches, never hard-coded**:
   divisions. Coaches can add or rename divisions.
 - Topics, difficulties, sources.
 - Test formats: number of questions, time limit, scoring, one-at-a-time vs
-  all-at-once, filters. Scoring comes in more than one shape: per answer (+4/−1/0 or
-  5/0/1 for correct/wrong/blank), or by how fast you answer (ciphering: 12/8/4 by
+  all-at-once, filters. Scoring comes in more than one shape: per answer (5/0/1
+  for correct/wrong/blank), or by how fast you answer (ciphering: 12/8/4 by
   minute). Mock tests, topic tests, ciphering, speed, mental math, etc. are all
   **settings of one "timed set" engine**, stored as rows, not separate code paths.
 - Starting values come from `docs/FAMAT_RULES.md` and go in `supabase/seed.sql`.
