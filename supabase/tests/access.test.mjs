@@ -42,10 +42,11 @@ const ATTEMPT_ZOE = id("b4");
 
 const OWNER = "postgres";
 
-/** Run SQL as someone: a user id, "anon" (logged out), "server", or OWNER. */
+/** Run SQL as someone: a user id, "anon" (logged out), "server", "auth" (Supabase's own
+ *  login system) or OWNER. */
 async function as(who, sql, params = []) {
   await db.exec("reset role");
-  const role = { anon: "anon", server: "service_role", [OWNER]: null };
+  const role = { anon: "anon", server: "service_role", auth: "supabase_auth_admin", [OWNER]: null };
   const isUser = !(who in role);
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [isUser ? who : ""]);
   const dbRole = isUser ? "authenticated" : role[who];
@@ -313,6 +314,51 @@ describe("attempts, points and streaks", () => {
   test("a response can't be half graded", async () => {
     await assert.rejects(as("server", `update public.responses set is_correct = true
       where attempt_id = '${ATTEMPT_OPEN}'`), /graded_all_at_once/);
+  });
+});
+
+describe("signing up", () => {
+  const codeOf = async (team) =>
+    (await rows(OWNER, "select code from public.team_invites where team_id = $1", [team]))[0].code;
+  // What Supabase sends the hook just before it saves a new account.
+  const signUp = async (metadata, who = "auth") => {
+    const event = { metadata: { name: "before-user-created" }, user: { user_metadata: metadata } };
+    return (await rows(who, "select private.require_invite_code($1) as answer", [event]))[0].answer;
+  };
+  const REFUSED = { error: { http_code: 403, message: "invalid_invite_code" } };
+
+  test("works with any open team's code, however it's typed", async () => {
+    const code = await codeOf(TEAM_1);
+    assert.deepEqual(await signUp({ invite_code: code }), {});
+    assert.deepEqual(await signUp({ invite_code: ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} ` }), {});
+    assert.deepEqual(await signUp({ invite_code: await codeOf(TEAM_2) }), {});
+  });
+
+  test("is refused with a wrong, empty or missing code", async () => {
+    for (const metadata of [
+      { invite_code: "WRQNGCDE" }, { invite_code: "" }, { invite_code: null }, { invite_code: ["x"] },
+      { name: "What Google sends" }, {}, null,
+    ]) {
+      assert.deepEqual(await signUp(metadata), REFUSED, JSON.stringify(metadata));
+    }
+    assert.deepEqual((await rows("auth", "select private.require_invite_code('{}') as answer"))[0].answer, REFUSED);
+    assert.deepEqual((await rows("auth", "select private.require_invite_code(null) as answer"))[0].answer, REFUSED);
+  });
+
+  test("is refused once the code is replaced or joining is closed", async () => {
+    const old = await codeOf(TEAM_1);
+    await rows(COACH, "select public.change_invite_code($1)", [TEAM_1]);
+    assert.deepEqual(await signUp({ invite_code: old }), REFUSED);
+    await as(COACH, "update public.team_invites set is_open = false");
+    assert.deepEqual(await signUp({ invite_code: await codeOf(TEAM_1) }), REFUSED);
+  });
+
+  test("nobody but Supabase's login system can test codes this way", async () => {
+    for (const who of ["anon", ANA, COACH]) {
+      await assert.rejects(signUp({ invite_code: "ABCDEFGH" }, who), /permission denied/);
+    }
+    // And that system gets nothing else from us.
+    await assert.rejects(as("auth", "select * from public.team_invites"), /permission denied/);
   });
 });
 

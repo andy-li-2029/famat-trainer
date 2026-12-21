@@ -59,6 +59,72 @@ It only adds rows that are missing, so it never overwrites an edit. To change a 
 already loaded, edit it as a site admin or write a migration; changing `seed.sql` alone
 won't do it.
 
+## Login settings (in the dashboard)
+
+These live in the Supabase dashboard, not in our code, so set them up again for any new
+project (such as `-prod`). Everything is under **Authentication** in the left menu.
+
+1. **URL Configuration.** Site URL: `https://famat-trainer.vercel.app`. Redirect URLs, exactly
+   these two:
+   - `https://famat-trainer.vercel.app/auth/confirm`
+   - `http://localhost:3000/auth/confirm`
+
+   Don't add a `*` address for Vercel's preview links. Someone could make their own Vercel site
+   with a matching name and catch our password-reset links. (So email links don't work from
+   previews; test those on localhost.)
+2. **Sign In / Providers → Email.** Confirm email: on. Minimum password length: 8. If there's a
+   setting that asks for the current password before changing it, turn it on; people who come
+   from a reset link are let through.
+3. **Emails → SMTP Settings.** Turn on custom SMTP. This is the outside sender; Supabase's own
+   only reaches our Supabase team. For the app's Gmail account: host `smtp.gmail.com`, port
+   `465` (if that fails, `587`), username and sender = the Gmail address, password = its
+   16-letter **app password**. That password is a secret: it goes in this box and nowhere else.
+4. **Emails → Templates.** Only editable once step 3 is done. Replace the link in these two.
+
+   Confirm signup:
+
+   ```html
+   <h2>Welcome to FAMAT Trainer</h2>
+   <p>Tap this link to finish making your account:</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Confirm my email</a></p>
+   <p>Didn't sign up? You can ignore this.</p>
+   ```
+
+   Reset password:
+
+   ```html
+   <h2>Pick a new password</h2>
+   <p>Tap this link to pick a new password for FAMAT Trainer:</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Pick a new password</a></p>
+   <p>Didn't ask for this? You can ignore it; your password hasn't changed.</p>
+   ```
+5. **Rate Limits.** Everyone at practice shares one internet address, so the normal limits
+   (30 sign-ups or sign-ins every 5 minutes, 30 emails an hour) are too low for a whole team
+   joining at once. Raise both to about 150.
+6. **Hooks → Before User Created.** Do this last, after the migrations are applied and a team
+   exists (next section). Type: Postgres function. Schema: `private`. Function:
+   `require_invite_code`. **Until this is on, anyone can make an account without a code.**
+
+The app itself needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, in
+`.env.local` on our computers and under Settings → Environment Variables on Vercel. Without
+them every page shows an error.
+
+## The first school and team
+
+Nobody can sign up without a team's code, and only a site admin can make a team in the app. So
+the first one is made in the SQL Editor. Put in the real names:
+
+```sql
+with school as (insert into public.schools (name) values ('School name') returning id)
+insert into public.teams (school_id, name) select id, 'Team name' from school;
+```
+
+Then see its code:
+
+```sql
+select code from public.team_invites;
+```
+
 ## The first site admins
 
 The app can't create site admins, on purpose. After someone has signed up and made a
