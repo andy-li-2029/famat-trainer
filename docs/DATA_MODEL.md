@@ -128,8 +128,9 @@ stay private to our team even after other schools join.
 **questions**: the heart of the app.
 - owner team, division, source (must be the same team's), source detail ("#12")
 - difficulty (1–5, or empty if nobody has rated it yet)
-- import key: a stable name from the upload file, so uploading a file again can update
-  questions instead of duplicating them
+- import key: a stable name from the upload file (test id + question number), so uploading a
+  file again updates questions instead of duplicating them. Verified questions are left
+  alone. The file's shape is described in `src/lib/question-file.ts`
 - type: `multiple_choice` or `free_response`
 - prompt text (Markdown + LaTeX), 2 to 5 choices (A–E) for multiple choice
 - shared stem (optional): text used by a group of questions. Each question keeps its own

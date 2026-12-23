@@ -6,9 +6,9 @@ import type {
   QuestionForDisplay,
 } from "@/lib/question";
 
-// One whole question: prompt, images, A–E choices, and (in show-answer mode)
-// the solution. A server component: the math is rendered here on the server
-// and only the ChoiceList buttons run in the browser.
+// One whole question: shared setup text, prompt, images, A–E choices, and (in
+// show-answer mode) the solution. A server component: the math is rendered here
+// on the server and only the ChoiceList buttons run in the browser.
 //
 // Show-answer mode is on when `answer` is passed. Only pass it after the
 // student has submitted (results screen) or for coaches/admins (upload
@@ -37,6 +37,12 @@ export function QuestionView({
     <article className="flex flex-col gap-4">
       {number !== undefined && (
         <h2 className="text-sm font-semibold text-muted">Question {number}</h2>
+      )}
+
+      {question.sharedStem && (
+        <div className="border-l-4 border-line pl-3 text-lg">
+          <MathText text={question.sharedStem} />
+        </div>
       )}
 
       <div className="text-lg">
