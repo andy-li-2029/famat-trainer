@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { cookieOptions, supabaseConfig } from "./config";
 
@@ -8,6 +9,9 @@ import { cookieOptions, supabaseConfig } from "./config";
  * apply. Use it in server code only, and make a new one for each request.
  */
 export async function createClient() {
+  // Next.js pre-builds as much of a page as it can. This says "stop here": what comes next
+  // depends on who's asking and on the time (Supabase checks whether the login has expired).
+  await io();
   const { url, key } = supabaseConfig();
   const cookieStore = await cookies();
 

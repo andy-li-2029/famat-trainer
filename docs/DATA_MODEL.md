@@ -100,8 +100,8 @@ always adds the person as a `student`, so nobody can pick their own role.
 **How signing up works:** making an account needs a team's code too. Just before saving a
 new account, Supabase runs our function `private.require_invite_code`, which refuses it
 unless the code belongs to a team that's open for joining. The code is saved with the login
-(`user_metadata.invite_code`), so onboarding (task 1.6) can hand it to `join_team` without
-asking again. If that fails because the coach has replaced the code since, ask for the new one.
+(`user_metadata.invite_code`), so the setup page can fill it in for `join_team`. If the coach
+has replaced the code since, the student types the new one there.
 Users can edit their own `user_metadata`, so never use it to decide what someone may do.
 
 ### FAMAT content

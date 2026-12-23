@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/ComingSoon";
+import { Suspense } from "react";
+import { SignOutButton } from "@/components/SignOutButton";
 import { ThemePicker } from "@/components/ThemePicker";
-import { signOut } from "@/lib/auth-actions";
+import { getDivisions, requireMember } from "@/lib/account";
+import { ProfileForm } from "./ProfileForm";
 
 export const metadata: Metadata = { title: "Me" };
 
@@ -9,19 +11,31 @@ export default function MePage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Me</h1>
-      <ThemePicker />
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Profile</h2>
-        <ComingSoon task="1.6" />
+        <h2 className="text-lg font-semibold">Profile</h2>
+        <Suspense fallback={<p className="text-muted">Loading…</p>}>
+          <Profile />
+        </Suspense>
       </section>
-      <form action={signOut}>
-        <button
-          type="submit"
-          className="min-h-11 w-full rounded-lg border border-line bg-surface px-4 font-semibold sm:w-auto"
-        >
-          Sign out
-        </button>
-      </form>
+      <ThemePicker />
+      <SignOutButton />
     </div>
+  );
+}
+
+async function Profile() {
+  const [member, divisions] = await Promise.all([requireMember(), getDivisions()]);
+  return (
+    <>
+      <p className="text-muted">
+        {member.role === "coach" ? "Coach" : "Student"} on {member.team.name}
+      </p>
+      <ProfileForm
+        key={member.userId} // a fresh form for each person (see setup/page.tsx)
+        divisions={divisions}
+        name={member.displayName}
+        divisionId={member.division.id}
+      />
+    </>
   );
 }

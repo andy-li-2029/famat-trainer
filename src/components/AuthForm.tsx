@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
-import type { AuthFormState } from "@/lib/auth-actions";
+import type { FormState } from "@/lib/form-state";
 
-// The pieces every sign-in page shares: a form that shows errors and a busy button, a
-// labelled text box, and a text link.
+// The pieces the sign-in, setup and profile forms share: a form that shows errors and a
+// busy button, a labelled text box, and a text link.
 
 export function AuthForm({
   action,
@@ -13,12 +13,12 @@ export function AuthForm({
   sentMessage,
   children,
 }: {
-  action: (state: AuthFormState, form: FormData) => Promise<AuthFormState>;
+  action: (state: FormState, form: FormData) => Promise<FormState>;
   button: string;
   /** Shown instead of the form once an email is on its way. */
   sentMessage?: ReactNode;
   /** The text boxes. Gets the last answer, so it can refill them after a mistake. */
-  children: (state: AuthFormState) => ReactNode;
+  children: (state: FormState) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
 
@@ -39,6 +39,7 @@ export function AuthForm({
           {state.error}
         </p>
       )}
+      {state.notice && <p role="status">{state.notice}</p>}
       <button
         type="submit"
         disabled={pending}

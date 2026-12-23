@@ -1,4 +1,4 @@
-// Pages you use to get in, so they have no menu.
+// Pages you use to get in.
 const AUTH_PATHS = [
   "/sign-in",
   "/sign-up",
@@ -7,7 +7,10 @@ const AUTH_PATHS = [
   "/auth/confirm",
 ];
 
-export const isAuthPath = (pathname: string) => AUTH_PATHS.includes(pathname);
+const isAuthPath = (pathname: string) => AUTH_PATHS.includes(pathname);
+
+/** No menu here: until you're signed in and set up, its links would only send you back. */
+export const hasNoMenu = (pathname: string) => isAuthPath(pathname) || pathname === "/setup";
 
 /** Open to people who aren't signed in. Choosing a new password isn't: the emailed link
  *  signs you in first. */
