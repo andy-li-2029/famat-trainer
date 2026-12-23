@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { AppNav } from "@/components/AppNav";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { THEME_STARTUP_SCRIPT } from "@/lib/theme";
@@ -26,7 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeWatcher />
-        <AppNav />
+        {/* The menu needs to know the page's address. For addresses with an id in them, such as
+            /questions/[id], that isn't known when the app is built, so the menu fills in when
+            someone opens the page. The empty bar holds its place. */}
+        <Suspense fallback={<div className="h-14 border-b border-line bg-surface" />}>
+          <AppNav />
+        </Suspense>
         {/* Bottom padding on phones so the tab bar never covers content. */}
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10">
           {children}

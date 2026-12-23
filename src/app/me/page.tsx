@@ -32,7 +32,12 @@ async function Profile() {
       <p className="text-muted">
         {member.role === "coach" ? "Coach" : "Student"} on {member.team.name}
       </p>
-      {isEditor && <TextLink href="/questions/upload">Upload questions</TextLink>}
+      {isEditor && (
+        <div className="flex flex-wrap gap-x-6">
+          <TextLink href="/questions">Question bank</TextLink>
+          <TextLink href="/questions/upload">Upload questions</TextLink>
+        </div>
+      )}
       <ProfileForm
         key={member.userId} // a fresh form for each person (see setup/page.tsx)
         divisions={divisions}
