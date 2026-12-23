@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TextLink } from "@/components/AuthForm";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemePicker } from "@/components/ThemePicker";
-import { getDivisions, requireMember } from "@/lib/account";
+import { canEditQuestions, getDivisions, requireMember } from "@/lib/account";
 import { ProfileForm } from "./ProfileForm";
 
 export const metadata: Metadata = { title: "Me" };
@@ -25,11 +26,13 @@ export default function MePage() {
 
 async function Profile() {
   const [member, divisions] = await Promise.all([requireMember(), getDivisions()]);
+  const isEditor = await canEditQuestions(member);
   return (
     <>
       <p className="text-muted">
         {member.role === "coach" ? "Coach" : "Student"} on {member.team.name}
       </p>
+      {isEditor && <TextLink href="/questions/upload">Upload questions</TextLink>}
       <ProfileForm
         key={member.userId} // a fresh form for each person (see setup/page.tsx)
         divisions={divisions}

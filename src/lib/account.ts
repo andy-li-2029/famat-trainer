@@ -70,6 +70,26 @@ export async function requireMember(): Promise<Member> {
   return { userId, displayName, division, team, role };
 }
 
+/** May this person add and edit questions? Coaches can for their team, and site admins can. */
+export async function canEditQuestions({ userId, role }: Member) {
+  if (role === "coach") return true;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("site_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error("Couldn't check for site admin.");
+  return data !== null;
+}
+
+/** For pages and actions that change questions. Sends everyone else to the Me page. */
+export async function requireEditor(): Promise<Member> {
+  const member = await requireMember();
+  if (!(await canEditQuestions(member))) redirect("/me");
+  return member;
+}
+
 export type DivisionChoice = Named & { course: string | null };
 
 /** The divisions someone can pick, in order. */

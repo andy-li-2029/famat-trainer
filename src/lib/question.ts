@@ -12,6 +12,8 @@ export type ChoiceLetter = (typeof CHOICE_LETTERS)[number];
  */
 export type QuestionForDisplay = {
   id: string;
+  /** Text a group of questions shares ("Use this for #21-22"). Markdown + LaTeX. */
+  sharedStem?: string | null;
   /** Markdown + LaTeX, e.g. "Find $x$ if $2x + 3 = 11$." */
   prompt: string;
   /** Up to five choices, A–E. Each text is Markdown + LaTeX. */
