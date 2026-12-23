@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavIcon, type NavIconName } from "@/components/NavIcon";
-import { isAuthPath } from "@/lib/auth-paths";
+import { hasNoMenu } from "@/lib/auth-paths";
 
 // The main navigation. Phones get a tab bar fixed to the bottom of the
 // screen (easy to reach with a thumb). iPads and bigger get the links in the
@@ -24,8 +24,8 @@ function isActive(href: string, pathname: string) {
 export function AppNav() {
   const pathname = usePathname();
 
-  // Signing in, signing up and so on: just the app name, since the links wouldn't work.
-  if (isAuthPath(pathname)) {
+  // Signing in, setting up and so on: just the app name, since the links wouldn't work.
+  if (hasNoMenu(pathname)) {
     return (
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center px-4 text-lg font-semibold">

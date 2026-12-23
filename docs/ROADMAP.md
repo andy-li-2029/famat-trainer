@@ -41,7 +41,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
 | [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
-| [ ] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
+| [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
 | [ ] | 1.7 | School/team admin: create school + team, show/replace/close invite code, set coach role, remove member | 2 | Andy |
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |

@@ -6,22 +6,9 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { field, type FormState } from "@/lib/form-state";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { createClient } from "@/lib/supabase/server";
-
-/** What a form gets back. `email` and `code` refill the form after a mistake. */
-export type AuthFormState = {
-  error?: string;
-  sent?: boolean;
-  email?: string;
-  code?: string;
-};
-
-/** A text field from the form. Forms can be faked, so never trust that it's there. */
-function field(form: FormData, name: string) {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
 
 /** Where the link in an email should lead: this same site, whichever one it is. */
 async function confirmPageUrl() {
@@ -53,7 +40,7 @@ function explain(error: AuthError) {
   }
 }
 
-export async function signUp(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").trim();
   const code = field(form, "code").trim();
   const password = field(form, "password");
@@ -67,7 +54,7 @@ export async function signUp(_: AuthFormState, form: FormData): Promise<AuthForm
     password,
     options: {
       // Saved with the login. The database checks it before making the account, and the
-      // joining step (task 1.6) reads it so nobody types it twice.
+      // setup page reads it so nobody types it twice.
       data: { invite_code: code },
       emailRedirectTo: await confirmPageUrl(),
     },
@@ -80,7 +67,7 @@ export async function signUp(_: AuthFormState, form: FormData): Promise<AuthForm
   return { sent: true, email };
 }
 
-export async function signIn(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").trim();
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -113,7 +100,7 @@ export async function signOut() {
   redirect("/sign-in");
 }
 
-export async function sendPasswordReset(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function sendPasswordReset(_: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").trim();
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -125,7 +112,7 @@ export async function sendPasswordReset(_: AuthFormState, form: FormData): Promi
 }
 
 /** Runs when someone presses the button on the page an emailed link opens. */
-export async function confirmEmailLink(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function confirmEmailLink(_: FormState, form: FormData): Promise<FormState> {
   const type = field(form, "type");
   const isReset = type === "recovery";
   if (!isReset && type !== "email") return { error: "This link isn't complete." };
@@ -145,7 +132,7 @@ export async function confirmEmailLink(_: AuthFormState, form: FormData): Promis
   redirect(isReset ? "/reset-password" : "/");
 }
 
-export async function setNewPassword(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function setNewPassword(_: FormState, form: FormData): Promise<FormState> {
   const password = field(form, "password");
   if (password.length < MIN_PASSWORD_LENGTH) {
     return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.` };
