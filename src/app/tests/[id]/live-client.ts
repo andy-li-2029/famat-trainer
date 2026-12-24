@@ -12,7 +12,7 @@ export type SendResult = "ok" | "over" | "refused" | "retry";
 
 export async function send(
   id: string,
-  body: { position: number; answer: ChoiceLetter | null } | { handIn: Answers },
+  body: { position: number; answer: ChoiceLetter | null } | { handIn: Answers } | { quit: true },
 ): Promise<SendResult> {
   try {
     const response = await fetch(`/tests/${id}/live`, {
@@ -34,7 +34,7 @@ export async function send(
 /** Asks the server how long is left. Null if it can't be reached. */
 export async function askClock(
   id: string,
-): Promise<{ submitted: boolean; secondsLeft: number } | null> {
+): Promise<{ over: boolean; secondsLeft: number } | null> {
   try {
     const response = await fetch(`/tests/${id}/live`, {
       cache: "no-store",
@@ -66,4 +66,35 @@ export function findUnsaved(id: string): Answers {
   } catch {
     return {};
   }
+}
+
+// Whether to hide the timer. Kept in this browser, so it carries over to the next test.
+const HIDE_TIMER_KEY = "famat-hide-timer";
+const HIDE_TIMER_EVENT = "famat-hide-timer-change";
+/** Used if the browser won't let us save the setting. */
+let hiddenForNow = false;
+
+export function isTimerHidden() {
+  try {
+    return localStorage.getItem(HIDE_TIMER_KEY) === "yes";
+  } catch {
+    return hiddenForNow;
+  }
+}
+
+export function setTimerHidden(hidden: boolean) {
+  hiddenForNow = hidden;
+  try {
+    if (hidden) localStorage.setItem(HIDE_TIMER_KEY, "yes");
+    else localStorage.removeItem(HIDE_TIMER_KEY);
+  } catch {
+    // Can't save it: the button still works until the page is closed.
+  }
+  window.dispatchEvent(new Event(HIDE_TIMER_EVENT));
+}
+
+/** Calls onChange when the setting changes. Returns a function that stops watching. */
+export function watchTimerHidden(onChange: () => void) {
+  window.addEventListener(HIDE_TIMER_EVENT, onChange);
+  return () => window.removeEventListener(HIDE_TIMER_EVENT, onChange);
 }

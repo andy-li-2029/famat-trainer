@@ -31,7 +31,17 @@ async function Test({ params }: Pick<PageProps<"/tests/[id]">, "params">) {
     );
   }
 
-  if (test.submitted) {
+  if (test.status === "quit") {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold">You quit this test</h1>
+        <p className="text-muted">It wasn&apos;t scored, and it won&apos;t count.</p>
+        <TextLink href="/tests">Back to Tests</TextLink>
+      </div>
+    );
+  }
+
+  if (test.status === "submitted") {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">Your score</h1>

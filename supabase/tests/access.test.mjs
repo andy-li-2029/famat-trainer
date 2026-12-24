@@ -840,6 +840,62 @@ describe("timed sets", () => {
     assert.equal(await submit(ANA, ATTEMPT_OPEN, { 1: "B" }), 3);
     assert.deepEqual(await answers(ATTEMPT_OPEN), ["A"]);
   });
+
+  const quit = (who, attempt) => as(who, "select public.quit_set($1)", [attempt]);
+
+  test("quitting leaves no score and keeps the answers locked", async () => {
+    await as(OWNER, "update public.questions set verified = false");
+    const mine = await addQuestions(2);
+    await addFormat(2);
+    const attempt = await start(BEN);
+    await save(BEN, attempt, 1, "B");
+    await quit(BEN, attempt);
+    await quit(BEN, attempt); // a double tap is harmless
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.status, row.score, row.submitted_at], ["quit", null, null]);
+    assert.ok((await responses(attempt)).every((r) => r.graded_at === null && r.points === null));
+    assert.deepEqual(await list(BEN,
+      "select question_id from public.question_answers where question_id = any($1::uuid[])", [mine]), []);
+  });
+
+  test("a quit test can't be continued or scored", async () => {
+    await addFormat(2);
+    const attempt = await start(BEN);
+    await quit(BEN, attempt);
+    await assert.rejects(save(BEN, attempt, 1, "B"), /already_submitted/);
+    await assert.rejects(submit(BEN, attempt, { 1: "B" }), /already_quit/);
+    await secondsLate(attempt, 60);
+    await assert.rejects(submit(BEN, attempt), /already_quit/);
+    assert.equal((await attemptRow(attempt)).status, "quit");
+    assert.notEqual(await start(BEN), attempt);
+    assert.equal((await attemptRow(attempt)).status, "quit", "starting another doesn't grade it");
+  });
+
+  test("after quitting, the next test has different questions", async () => {
+    await as(OWNER, "update public.questions set verified = false");
+    await addQuestions(4);
+    await addFormat(2);
+    const first = await start(BEN);
+    const seen = (await responses(first)).map((r) => r.question_id);
+    await quit(BEN, first);
+    const next = (await responses(await start(BEN))).map((r) => r.question_id);
+    assert.ok(next.every((question) => !seen.includes(question)));
+  });
+
+  test("you can only quit your own test, and only while it's going", async () => {
+    await addFormat(2);
+    const attempt = await start(BEN);
+    for (const who of [ANA, COACH, ZOE, ADMIN]) await assert.rejects(quit(who, attempt), /attempt_not_found/);
+    await assert.rejects(quit("anon", attempt), DENIED);
+    await secondsLate(attempt, 60);
+    await assert.rejects(quit(BEN, attempt), /time_is_up/);
+    await submit(BEN, attempt);
+    await assert.rejects(quit(BEN, attempt), /already_submitted/);
+    assert.equal((await attemptRow(attempt)).status, "submitted");
+    // Free practice has no clock.
+    await as(OWNER, "update public.attempts set deadline_at = null where id = $1", [ATTEMPT_OPEN]);
+    await assert.rejects(quit(ANA, ATTEMPT_OPEN), /attempt_not_found/);
+  });
 });
 
 describe("seed.sql", () => {

@@ -198,7 +198,7 @@ skips that choice. Real topic names never go in the public repo, so there's one 
 "Topic test" format instead of one per topic.
 
 **attempts**: one sitting of a set by one student. Who, which template, start time,
-deadline, submit time, status (in progress / submitted), total score. It also keeps a **copy of
+deadline, submit time, status (in progress / submitted / quit), total score. It also keeps a **copy of
 the scoring rules used**, so if a coach changes scoring later, old scores don't change.
 
 **responses**: one row per question in an attempt: the question, its position, the
@@ -207,18 +207,22 @@ spent (ciphering scoring needs this). **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
 
 **Students can't write attempts, responses, points or daily activity**, so nobody can fake a
-score. Timed sets go through three database functions, which act as the signed-in student:
+score. Timed sets go through four database functions, which act as the signed-in student:
 
 | Function | What it does |
 |---|---|
 | `start_set` | Picks the questions and starts the clock. Questions the student hasn't had come first. If they already have a timed set going, it gives that one back. |
 | `save_answer` | Saves, changes or clears one answer, while there's time left. |
 | `submit_set` | Grades everything at once and returns the score. It can also take answers that never got saved because the Wi-Fi dropped. |
+| `quit_set` | Ends a set without a score, while there's time left. Nothing is graded, so the correct answers stay locked. |
 
 If there aren't enough verified questions to fill the format, `start_set` refuses. Answers get
 10 extra seconds after the deadline to arrive over slow Wi-Fi (our choice, not a FAMAT rule).
 If a student leaves and time runs out, the set stays open until `submit_set` or their next
 `start_set` grades it.
+
+**A quit set never counts.** Scores, points, streaks, the leaderboard and reports must only use
+submitted sets. Its questions do count as seen, so the next set starts with different ones.
 
 Two rules for these functions, and any we add later:
 - **They skip RLS** (`security definer`), so they must check for themselves who is asking, and
