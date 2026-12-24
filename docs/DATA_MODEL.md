@@ -212,6 +212,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
+| `free_practice` | A division, and if they want: a topic, a range of question numbers, only ones they missed |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
 skips that choice. Real topic names never go in the public repo, so there's one shared
@@ -243,6 +244,20 @@ If a student leaves and time runs out, the set stays open until `submit_set` or 
 
 **A quit set never counts.** Scores, points, streaks, the leaderboard and reports must only use
 submitted sets. Its questions do count as seen, so the next set starts with different ones.
+
+**Free practice** has no clock and grades one question at a time, so it has its own three:
+
+| Function | What it does |
+|---|---|
+| `start_practice` | Picks up to 10 questions that match, new ones first, and ends their last practice set. |
+| `check_answer` | Grades one question, which unlocks its answer. An empty answer means "show me" and counts as a miss. Checking the last one ends the set. |
+| `finish_practice` | Ends the set early. Questions they never got to are taken off it, so they still count as new. |
+
+- **It's locked while the student has a timed test going**, or they could look up a test
+  question's answer. `submit_set` refuses practice sets for the same reason.
+- **"Missed"** means wrong or blank the last time they were graded on it, in a test or in
+  practice. Getting it right takes it off the list.
+- The score is how many they got right. What that's worth in points gets decided in task 1.15.
 
 Two rules for these functions, and any we add later:
 - **They skip RLS** (`security definer`), so they must check for themselves who is asking, and

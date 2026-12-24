@@ -640,7 +640,7 @@ describe("divisions, topics and practice formats", () => {
     assert.deepEqual(await list(COACH, "select id from public.topics"), [TOPIC]);
     assert.deepEqual(await list(ANA, "select topic_id from public.topic_divisions"), [TOPIC]);
     assert.deepEqual(await list(ZOE, "select id from public.topics"), [TOPIC, TOPIC_TEAM_2]);
-    assert.deepEqual(await list(ANA, "select name from public.set_templates"), ["Shared format"]);
+    assert.deepEqual(await list(ANA, "select name from public.set_templates"), ["Free practice", "Shared format"]);
     assert.deepEqual(await list(ANA, "select id from public.sources"), [SOURCE_1]);
   });
 
@@ -664,46 +664,47 @@ describe("divisions, topics and practice formats", () => {
   });
 });
 
+// Used by both timed sets and free practice.
+const FORMAT = id("f1");
+const RULES = { shape: "per_answer", correct: 5, wrong: 0, blank: 1 };
+
+/** Adds a format that asks for this many questions, plus any changes. */
+const addFormat = (count, changes = {}) => {
+  const format = {
+    id: FORMAT, name: "Quick test", mode: "mock", question_count: count,
+    time_limit_seconds: 3600, scoring: RULES, ...changes,
+  };
+  const columns = Object.keys(format);
+  return as(OWNER, `insert into public.set_templates (${columns})
+    values (${columns.map((_, i) => `$${i + 1}`)})`, Object.values(format));
+};
+/** Adds verified questions to team 1. B is always correct. Returns their ids. */
+const addQuestions = async (count, choices = "{1,2,3,4,5}") => {
+  const added = await list(OWNER, `insert into public.questions
+    (team_id, division_id, source_id, prompt, choices)
+    select $1, $2, $3, 'Made-up question', $4::text[] from generate_series(1, ${count})
+    returning id`, [TEAM_1, DIVISION, SOURCE_1, choices]);
+  await as(OWNER, "insert into public.question_answers (question_id, correct_choice) select unnest($1::uuid[]), 'B'", [added]);
+  await as(OWNER, "update public.questions set verified = true where id = any($1::uuid[])", [added]);
+  return added;
+};
+const start = async (who, { team = TEAM_1, format = FORMAT, division = DIVISION, topic = null } = {}) =>
+  (await rows(who, "select public.start_set($1, $2, $3, $4) as id", [team, format, division, topic]))[0].id;
+const save = (who, attempt, position, answer) =>
+  as(who, "select public.save_answer($1, $2, $3)", [attempt, position, answer]);
+const submit = async (who, attempt, unsaved = {}) =>
+  (await rows(who, "select public.submit_set($1, $2) as score", [attempt, JSON.stringify(unsaved)]))[0].score;
+const attemptRow = async (attempt) =>
+  (await rows(OWNER, "select * from public.attempts where id = $1", [attempt]))[0];
+const responses = (attempt) =>
+  rows(OWNER, "select * from public.responses where attempt_id = $1 order by position", [attempt]);
+const answers = async (attempt) => (await responses(attempt)).map((r) => r.answer);
+/** Pretends this many seconds have passed since the deadline. */
+const secondsLate = (attempt, seconds) => as(OWNER, `update public.attempts set
+  started_at = now() - interval '2 hours',
+  deadline_at = now() - make_interval(secs => $2) where id = $1`, [attempt, seconds]);
+
 describe("timed sets", () => {
-  const FORMAT = id("f1");
-  const RULES = { shape: "per_answer", correct: 5, wrong: 0, blank: 1 };
-
-  /** Adds a format that asks for this many questions, plus any changes. */
-  const addFormat = (count, changes = {}) => {
-    const format = {
-      id: FORMAT, name: "Quick test", mode: "mock", question_count: count,
-      time_limit_seconds: 3600, scoring: RULES, ...changes,
-    };
-    const columns = Object.keys(format);
-    return as(OWNER, `insert into public.set_templates (${columns})
-      values (${columns.map((_, i) => `$${i + 1}`)})`, Object.values(format));
-  };
-  /** Adds verified questions to team 1. B is always correct. Returns their ids. */
-  const addQuestions = async (count, choices = "{1,2,3,4,5}") => {
-    const added = await list(OWNER, `insert into public.questions
-      (team_id, division_id, source_id, prompt, choices)
-      select $1, $2, $3, 'Made-up question', $4::text[] from generate_series(1, ${count})
-      returning id`, [TEAM_1, DIVISION, SOURCE_1, choices]);
-    await as(OWNER, "insert into public.question_answers (question_id, correct_choice) select unnest($1::uuid[]), 'B'", [added]);
-    await as(OWNER, "update public.questions set verified = true where id = any($1::uuid[])", [added]);
-    return added;
-  };
-  const start = async (who, { team = TEAM_1, format = FORMAT, division = DIVISION, topic = null } = {}) =>
-    (await rows(who, "select public.start_set($1, $2, $3, $4) as id", [team, format, division, topic]))[0].id;
-  const save = (who, attempt, position, answer) =>
-    as(who, "select public.save_answer($1, $2, $3)", [attempt, position, answer]);
-  const submit = async (who, attempt, unsaved = {}) =>
-    (await rows(who, "select public.submit_set($1, $2) as score", [attempt, JSON.stringify(unsaved)]))[0].score;
-  const attemptRow = async (attempt) =>
-    (await rows(OWNER, "select * from public.attempts where id = $1", [attempt]))[0];
-  const responses = (attempt) =>
-    rows(OWNER, "select * from public.responses where attempt_id = $1 order by position", [attempt]);
-  const answers = async (attempt) => (await responses(attempt)).map((r) => r.answer);
-  /** Pretends this many seconds have passed since the deadline. */
-  const secondsLate = (attempt, seconds) => as(OWNER, `update public.attempts set
-    started_at = now() - interval '2 hours',
-    deadline_at = now() - make_interval(secs => $2) where id = $1`, [attempt, seconds]);
-
   test("starting picks this team's verified questions and sets the clock", async () => {
     await addFormat(3);
     const attempt = await start(BEN);
@@ -972,7 +973,6 @@ describe("timed sets", () => {
   });
 
   test("questions that were already graded keep their grade", async () => {
-    // How free practice (task 1.12) will work: graded one at a time.
     await as(OWNER, "update public.attempts set scoring = $1 where id = $2", [RULES, ATTEMPT_OPEN]);
     await as("server", `update public.responses set answer = 'A', is_correct = false, points = 3, graded_at = now()
       where attempt_id = $1`, [ATTEMPT_OPEN]);
@@ -1039,14 +1039,313 @@ describe("timed sets", () => {
   });
 });
 
+describe("free practice", () => {
+  const PRACTICE = "00000000-0000-4000-8000-000000000203"; // added by the migration
+  const practice = async (who, { team = TEAM_1, format = PRACTICE, division = DIVISION, topic = null,
+    from = null, to = null, missed = false } = {}) =>
+    (await rows(who, "select public.start_practice($1, $2, $3, $4, $5, $6, $7) as id",
+      [team, format, division, topic, from, to, missed]))[0].id;
+  const check = (who, attempt, position, answer = null) =>
+    as(who, "select public.check_answer($1, $2, $3)", [attempt, position, answer]);
+  const finish = (who, attempt) => as(who, "select public.finish_practice($1)", [attempt]);
+  const questions = async (attempt) => (await responses(attempt)).map((r) => r.question_id);
+  const unlocked = (who) => list(who, "select question_id from public.question_answers");
+  /** Leaves only the questions a test adds itself. */
+  const hideOthers = () => as(OWNER, "update public.questions set verified = false");
+  /** A whole test runs at one frozen moment, so move earlier grades back to keep them in order. */
+  const anHourPasses = () => as(OWNER, "update public.responses set graded_at = graded_at - interval '1 hour'");
+
+  test("starting picks 10 of this team's verified questions, with no clock", async () => {
+    await addQuestions(20);
+    const attempt = await practice(BEN);
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.user_id, row.team_id, row.mode, row.status, row.deadline_at],
+      [BEN, TEAM_1, "free_practice", "in_progress", null]);
+    const picked = await responses(attempt);
+    assert.deepEqual(picked.map((r) => r.position), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.ok(picked.every((r) => r.graded_at === null));
+    assert.deepEqual(await unlocked(BEN), [Q_NEVER_SEEN], "only the one graded before");
+  });
+
+  test("a set is shorter if fewer questions match, but never empty", async () => {
+    const picked = await questions(await practice(BEN));
+    // The unverified one and team 2's stay out.
+    assert.deepEqual(picked.sort(), [Q_ANSWERED, Q_IN_PROGRESS, Q_NEVER_SEEN]);
+    await hideOthers();
+    await assert.rejects(practice(BEN), /no_questions/);
+    await assert.rejects(practice(BEN, { division: null }), /division_required/);
+    await assert.rejects(practice(BEN, { division: id("d9") }), /no_questions/);
+  });
+
+  test("only multiple choice questions, because there's nowhere to type an answer yet", async () => {
+    await hideOthers();
+    const [typed, tapped] = await addQuestions(2);
+    await as(OWNER, "update public.questions set verified = false where id = $1", [typed]);
+    await as(OWNER, "update public.question_answers set correct_choice = null, accepted_answers = '{2}' where question_id = $1", [typed]);
+    await as(OWNER, "update public.questions set question_type = 'free_response', choices = null where id = $1", [typed]);
+    await as(OWNER, "update public.questions set verified = true where id = $1", [typed]);
+    assert.deepEqual(await questions(await practice(BEN)), [tapped]);
+  });
+
+  test("questions you haven't had come first", async () => {
+    await hideOthers();
+    await addQuestions(10);
+    const first = await practice(BEN);
+    for (let n = 1; n <= 10; n++) await check(BEN, first, n, "B");
+    const fresh = await addQuestions(10);
+    assert.deepEqual((await questions(await practice(BEN))).sort(), fresh);
+  });
+
+  test("filters by the question's number on its test", async () => {
+    await hideOthers();
+    const added = await addQuestions(33);
+    const labels = [...Array.from({ length: 30 }, (_, i) => `#${i + 1}`), null, "Bonus", "#5a"];
+    for (const [i, label] of labels.entries()) {
+      await as(OWNER, "update public.questions set source_detail = $1 where id = $2", [label, added[i]]);
+    }
+    assert.deepEqual((await questions(await practice(BEN, { from: 1, to: 10 }))).sort(), added.slice(0, 10));
+    assert.deepEqual((await questions(await practice(BEN, { from: 21, to: 30 }))).sort(), added.slice(20, 30));
+    assert.deepEqual((await questions(await practice(BEN, { from: 29 }))).sort(), added.slice(28, 30));
+    assert.deepEqual((await questions(await practice(BEN, { to: 2 }))).sort(), added.slice(0, 2));
+    await assert.rejects(practice(BEN, { from: 31 }), /no_questions/);
+  });
+
+  test("filters by topic, and a format can choose for you", async () => {
+    await hideOthers();
+    const [tagged] = await addQuestions(3);
+    await as(OWNER, "insert into public.question_topics values ($1, $2)", [tagged, TOPIC]);
+    assert.deepEqual(await questions(await practice(BEN, { topic: TOPIC })), [tagged]);
+    await addFormat(5, { mode: "free_practice", time_limit_seconds: null,
+      filters: { division_id: DIVISION, topic_id: TOPIC } });
+    assert.deepEqual(await questions(await practice(BEN, { format: FORMAT, division: id("d9"), topic: id("709") })), [tagged]);
+  });
+
+  test("checking an answer grades and unlocks that question only", async () => {
+    await hideOthers();
+    await addQuestions(4);
+    const attempt = await practice(BEN);
+    const asked = await questions(attempt);
+    await check(BEN, attempt, 2, "B");
+    assert.deepEqual(await unlocked(BEN), [asked[1]]);
+    assert.deepEqual(await unlocked(ANA), [], "only for the student who checked it");
+    await check(BEN, attempt, 1, "A");
+    await check(BEN, attempt, 3); // "Show answer"
+    const graded = await responses(attempt);
+    assert.deepEqual(graded.map((r) => r.answer), ["A", "B", null, null]);
+    assert.deepEqual(graded.map((r) => r.is_correct), [false, true, false, null]);
+    assert.deepEqual(graded.map((r) => r.points), [0, 1, 0, null]);
+    assert.equal((await attemptRow(attempt)).status, "in_progress");
+  });
+
+  test("an answer can't be changed after seeing the right one", async () => {
+    await addQuestions(2);
+    const attempt = await practice(BEN);
+    await check(BEN, attempt, 1, "A");
+    await check(BEN, attempt, 1, "B"); // ignored, so a double tap is harmless
+    await assert.rejects(save(BEN, attempt, 1, "B"), /question_not_found/);
+    assert.deepEqual((await responses(attempt))[0].answer, "A");
+    assert.equal((await responses(attempt))[0].is_correct, false);
+  });
+
+  test("answers that make no sense are refused, and unlock nothing", async () => {
+    await hideOthers();
+    await addQuestions(2, "{1,2,3,4}");
+    const attempt = await practice(BEN);
+    for (const answer of ["E", "b", "", "AB"]) await assert.rejects(check(BEN, attempt, 1, answer), /invalid_answer/);
+    await assert.rejects(check(BEN, attempt, 3, "B"), /question_not_found/);
+    assert.deepEqual(await unlocked(BEN), []);
+  });
+
+  test("checking the last question ends the set, and the score is how many were right", async () => {
+    await hideOthers();
+    await addQuestions(3);
+    const attempt = await practice(BEN);
+    await check(BEN, attempt, 1, "B");
+    await check(BEN, attempt, 2, "A");
+    await check(BEN, attempt, 3, "B");
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.status, row.score], ["submitted", 2]);
+    assert.ok(row.submitted_at);
+    await check(BEN, attempt, 3, "A"); // a double tap on the last one
+    assert.equal((await attemptRow(attempt)).score, 2);
+  });
+
+  test("finishing early drops the questions they never got to", async () => {
+    await hideOthers();
+    await addQuestions(5);
+    const attempt = await practice(BEN);
+    const [first, second, ...rest] = await questions(attempt);
+    await check(BEN, attempt, 1, "B");
+    await check(BEN, attempt, 2, "A");
+    await finish(BEN, attempt);
+    await finish(BEN, attempt); // a double tap is harmless
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.status, row.score], ["submitted", 1]);
+    assert.deepEqual(await questions(attempt), [first, second]);
+    await assert.rejects(check(BEN, attempt, 3, "B"), /question_not_found/);
+    // They still count as new, so a mock test starts with them.
+    await addFormat(3);
+    assert.deepEqual((await questions(await start(BEN))).sort(), rest.sort());
+  });
+
+  test("a set with nothing checked doesn't count", async () => {
+    const attempt = await practice(BEN);
+    await finish(BEN, attempt);
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.status, row.score, row.submitted_at], ["quit", null, null]);
+    assert.deepEqual(await responses(attempt), []);
+  });
+
+  test("starting again ends the old set, unless nothing matches", async () => {
+    await addQuestions(5);
+    const old = await practice(BEN);
+    await check(BEN, old, 1, "B");
+    await assert.rejects(practice(BEN, { from: 999 }), /no_questions/);
+    assert.equal((await attemptRow(old)).status, "in_progress");
+    const next = await practice(BEN);
+    assert.notEqual(next, old);
+    assert.deepEqual([(await attemptRow(old)).status, (await attemptRow(old)).score], ["submitted", 1]);
+    assert.equal((await attemptRow(next)).status, "in_progress");
+    await practice(ANA);
+    assert.equal((await attemptRow(next)).status, "in_progress", "someone else's doesn't matter");
+    await assert.rejects(as("server", `insert into public.attempts (user_id, team_id, mode, scoring)
+      values ('${BEN}', '${TEAM_1}', 'free_practice', '{}')`), /one_practice_set_at_a_time/);
+  });
+
+  test("missed ones are those wrong or blank the last time", async () => {
+    await hideOthers();
+    const added = await addQuestions(4);
+    const missed = async () => (await questions(await practice(BEN, { missed: true }))).sort();
+    await assert.rejects(practice(BEN, { missed: true }), /no_questions/, "nothing graded yet");
+
+    // A mock test: one right, one wrong, one blank. The fourth never comes up.
+    await as(OWNER, "update public.questions set verified = false where id = $1", [added[3]]);
+    await addFormat(3);
+    const attempt = await start(BEN);
+    const [right, wrong, blank] = await questions(attempt);
+    await save(BEN, attempt, 1, "B");
+    await save(BEN, attempt, 2, "A");
+    await submit(BEN, attempt);
+    await as(OWNER, "update public.questions set verified = true where id = $1", [added[3]]);
+    await anHourPasses();
+    assert.deepEqual(await missed(), [wrong, blank].sort());
+    await assert.rejects(practice(ANA, { missed: true }), /no_questions/, "someone else's misses");
+
+    // Getting one right takes it off the list. Missing one puts it on.
+    const all = await practice(BEN);
+    const asked = await questions(all);
+    await check(BEN, all, asked.indexOf(wrong) + 1, "B");
+    await check(BEN, all, asked.indexOf(right) + 1, "A");
+    assert.deepEqual(await missed(), [right, blank].sort());
+  });
+
+  test("it's locked while you have a test going", async () => {
+    await hideOthers();
+    await addQuestions(3);
+    await addFormat(3);
+    const open = await practice(BEN);
+    const attempt = await start(BEN); // the same three questions
+    await assert.rejects(check(BEN, open, 1, "B"), /test_in_progress/);
+    await assert.rejects(check(BEN, open, 1), /test_in_progress/);
+    await assert.rejects(practice(BEN), /test_in_progress/);
+    // submit_set() grades everything at once, so it must not work on practice.
+    await assert.rejects(submit(BEN, open), /attempt_not_found/);
+    // Saving or finishing is fine, because neither one shows an answer.
+    await save(BEN, open, 1, "B");
+    await finish(BEN, open);
+    assert.deepEqual(await unlocked(BEN), []);
+    await practice(ANA); // someone else's test doesn't matter
+
+    // Answers can still arrive for 10 seconds after time runs out, so stay locked until then.
+    await secondsLate(attempt, 5);
+    await assert.rejects(practice(BEN), /test_in_progress/);
+    await secondsLate(attempt, 60);
+    await practice(BEN);
+  });
+
+  test("it opens again after handing in or quitting the test", async () => {
+    await addFormat(1);
+    await submit(BEN, await start(BEN));
+    await practice(BEN);
+    await as(BEN, "select public.quit_set($1)", [await start(BEN)]);
+    await practice(BEN);
+  });
+
+  test("nobody can touch someone else's practice, not even a coach", async () => {
+    const attempt = await practice(BEN);
+    for (const who of [ANA, COACH, ADMIN, ZOE]) {
+      await assert.rejects(check(who, attempt, 1, "B"), /attempt_not_found/);
+      await assert.rejects(finish(who, attempt), /attempt_not_found/);
+    }
+    await assert.rejects(practice("anon"), DENIED);
+    await assert.rejects(check("anon", attempt, 1, "B"), DENIED);
+    await assert.rejects(finish("anon", attempt), DENIED);
+    await as(COACH, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    await assert.rejects(check(BEN, attempt, 1, "B"), /attempt_not_found/);
+    await assert.rejects(finish(BEN, attempt), /attempt_not_found/);
+    await assert.rejects(practice(BEN), /not_on_team/);
+  });
+
+  test("a mock test can't be checked one question at a time", async () => {
+    await addFormat(2);
+    const attempt = await start(BEN);
+    await assert.rejects(check(BEN, attempt, 1, "B"), /attempt_not_found/);
+    await assert.rejects(finish(BEN, attempt), /attempt_not_found/);
+    await assert.rejects(practice(BEN, { team: TEAM_2 }), /not_on_team/);
+  });
+
+  test("only practice formats work, and only this team's active ones", async () => {
+    const untimed = { mode: "free_practice", time_limit_seconds: null };
+    const tryFormat = async (changes, error) => {
+      await as(OWNER, "delete from public.set_templates where id = $1", [FORMAT]);
+      await addFormat(2, changes);
+      if (error) await assert.rejects(practice(BEN, { format: FORMAT }), error, JSON.stringify(changes));
+      else await practice(BEN, { format: FORMAT });
+    };
+    await tryFormat(untimed);
+    await tryFormat({}, /format_not_supported/); // a mock test
+    await tryFormat({ mode: "free_practice" }, /format_not_supported/); // with a clock
+    await tryFormat({ ...untimed, question_time_limit_seconds: 60 }, /format_not_supported/);
+    await tryFormat({ ...untimed, question_count: null }, /format_not_supported/);
+    await tryFormat({ ...untimed, filters: { source_id: SOURCE_1 } }, /format_not_supported/);
+    await tryFormat({ ...untimed, scoring: { shape: "by_time" } }, /format_not_supported/);
+    await tryFormat({ ...untimed, scoring: { shape: "per_answer", correct: 1, wrong: 0 } }, /format_not_supported/);
+    await tryFormat({ ...untimed, is_active: false }, /format_not_found/);
+    await tryFormat({ ...untimed, team_id: TEAM_2 }, /format_not_found/);
+    await assert.rejects(start(BEN, { format: PRACTICE }), /format_not_supported/, "and it can't be a timed test");
+  });
+
+  test("a question unverified or left without a key partway through doesn't break it", async () => {
+    await hideOthers();
+    await addQuestions(2);
+    const attempt = await practice(BEN);
+    const [first, second] = await questions(attempt);
+    await as(OWNER, "update public.questions set verified = false where id = any($1::uuid[])", [[first, second]]);
+    await as("server", "delete from public.question_answers where question_id = $1", [second]);
+    await check(BEN, attempt, 1);
+    await check(BEN, attempt, 2, "B");
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.status, row.score], ["submitted", 0]);
+    assert.deepEqual(await unlocked(BEN), []);
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    const attempt = await practice(BEN);
+    for (const call of ["grade_responses($1)", "close_practice($1)", "lock_practice($1)", "require_no_timed_set($1, $1)"]) {
+      await assert.rejects(as(BEN, `select private.${call}`, [attempt]), DENIED, call);
+    }
+  });
+});
+
 describe("seed.sql", () => {
   const seed = readFileSync(here("../seed.sql"), "utf8");
   const load = () => db.exec(seed);
-  // Only the seed's own rows; the made-up ones above aren't part of it.
+  // Only the seed's own rows. The made-up ones above aren't part of it, and a migration adds
+  // free practice.
   const divisions = () => rows(OWNER, `select * from public.divisions
     where id <> '${DIVISION}' order by sort_order`);
   const formats = () => rows(OWNER, `select * from public.set_templates
-    where name not in ('Shared format', 'Team 2 format') order by sort_order`);
+    where name not in ('Shared format', 'Team 2 format', 'Free practice') order by sort_order`);
 
   test("adds the six divisions and two test formats, shared with every team", async () => {
     await load();
