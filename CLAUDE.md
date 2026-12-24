@@ -48,7 +48,7 @@ are building their first real app.
 | Framework | **Next.js** (App Router) + **TypeScript** | Web pages and server code in one project. TypeScript catches many mistakes before the app runs. |
 | Styling | **Tailwind CSS** | Styles written as short class names right in the page code. |
 | Database | **Supabase** (Postgres) | Stores everything in linked tables. |
-| Login | **Supabase Auth** | Google sign-in, plus email + password as a backup. |
+| Login | **Supabase Auth** | Email + password. No Google sign-in for now (see "Open decisions" in the roadmap). |
 | File storage | **Supabase Storage** | Question images and diagrams. |
 | Math | **KaTeX** | Renders LaTeX like `$\frac{1}{2}$` fast, on any device. |
 | Hosting | **Vercel** (free Hobby plan) | Builds and serves the app; every PR gets a preview link. |
