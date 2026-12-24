@@ -418,6 +418,23 @@ describe("joining a team", () => {
     await assert.rejects(as(COACH, `insert into public.site_admins (user_id) values ('${COACH}')`), DENIED);
   });
 
+  test("coaches and site admins can change roles and restore someone; students can't", async () => {
+    const roleOf = async () => (await rows(OWNER, "select role from public.team_memberships where user_id = $1", [BEN]))[0].role;
+    const promote = "update public.team_memberships set role = 'coach' where user_id = $1";
+    assert.equal(await changed(ANA, promote, [BEN]), 0);
+    for (const who of [COACH, ADMIN]) {
+      assert.equal(await changed(who, promote, [BEN]), 1);
+      assert.equal(await roleOf(), "coach");
+      assert.equal(await changed(who, "update public.team_memberships set role = 'student' where user_id = $1", [BEN]), 1);
+      assert.equal(await roleOf(), "student");
+
+      assert.equal(await changed(who, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]), 1);
+      assert.deepEqual(await rows(BEN, "select * from public.teams"), []);
+      assert.equal(await changed(who, "update public.team_memberships set removed_at = null where user_id = $1", [BEN]), 1);
+      assert.deepEqual(await list(BEN, "select name from public.teams"), ["Team One"]);
+    }
+  });
+
   test("a removed member loses access, keeps their scores, and can't rejoin", async () => {
     assert.equal(await changed(COACH, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]), 1);
     assert.deepEqual(await rows(ANA, "select * from public.questions"), []);
