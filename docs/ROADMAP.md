@@ -45,7 +45,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename (part 1 done: JSON files; still to do: CSV template, images) | 6 | Andy |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
-| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
+| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring (part 1 done: database functions; still to do: the test screens) | 6 | Andy |
 | [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before) | 3 | Shawn |
 | [ ] | 1.13 | Mock test and topic test as presets of the engine | 2 | Shawn |
 | [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Shawn |
