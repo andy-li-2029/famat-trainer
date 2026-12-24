@@ -34,6 +34,7 @@ async function Profile() {
       </p>
       {isEditor && (
         <div className="flex flex-wrap gap-x-6">
+          <TextLink href="/team">Team</TextLink>
           <TextLink href="/questions">Question bank</TextLink>
           <TextLink href="/questions/upload">Upload questions</TextLink>
         </div>

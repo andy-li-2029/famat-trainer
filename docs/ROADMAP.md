@@ -42,7 +42,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
 | [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
 | [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
-| [ ] | 1.7 | School/team admin: create school + team, show/replace/close invite code, set coach role, remove member | 2 | Andy |
+| [x] | 1.7 | Team admin: show/replace/close invite code, set coach role, remove or restore a member (making a school + team stays in SQL, see `supabase/README.md`; the form moved to 3.6) | 2 | Andy |
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename (part 1 done: JSON files; still to do: CSV template, images) | 6 | Andy |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
@@ -117,7 +117,7 @@ Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
 | [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | |
 | [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | |
 | [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer) | 12 | |
-| [ ] | 3.6 | Multi-school: school sign-up, coach approval, question sharing rules | 10 | |
+| [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | |
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | |
 | [ ] | 3.8 | Hustle (team of 4): 125-problem packet, 5 rounds, 6→2 points, 5-per-color cap | 12 | |
 | [ ] | 3.9 | Live group ciphering with the sliding scale | 6 | |

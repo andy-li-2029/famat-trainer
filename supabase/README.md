@@ -113,15 +113,15 @@ them every page shows an error.
 
 ## The first school and team
 
-Nobody can sign up without a team's code, and only a site admin can make a team in the app. So
-the first one is made in the SQL Editor. Put in the real names:
+Nobody can sign up without a team's code, and the app has no form for making a team yet (that's
+task 3.6). So make it in the SQL Editor. Put in the real names:
 
 ```sql
 with school as (insert into public.schools (name) values ('School name') returning id)
 insert into public.teams (school_id, name) select id, 'Team name' from school;
 ```
 
-Then see its code:
+Then see its code (after that, coaches and site admins find it in the app under Me → Team):
 
 ```sql
 select code from public.team_invites;
