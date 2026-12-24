@@ -21,9 +21,8 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [x] Andy: create Supabase organization + `famat-trainer-dev` project, invite Shawn
       (the `-prod` project comes later, at the first real launch)
 - [x] Both: decide **hosting**: public GitHub repo with fresh history + Vercel (see "Open decisions")
-- [x] Both: decide **sign-in methods**: email + password, plus optional Continue with Google (see "Open decisions")
+- [x] Both: decide **sign-in methods**: email + password (see "Open decisions")
 - [x] Vercel account + connect the repo: done together during task 1.1
-- [ ] Google sign-in app (Google Cloud console): done during task 1.5
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
 - [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
 - [ ] Andy: settle the topic list per division (needed before topics can be loaded; worked out in the private data repo)
@@ -40,13 +39,13 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
 | [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
 | [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
-| [ ] | 1.5 | Login: Google + email/password, sign-out, password reset | 4 | Andy |
+| [x] | 1.5 | Login: email/password, sign-out, password reset | 4 | Andy |
 | [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
 | [x] | 1.7 | Team admin: show/replace/close invite code, set coach role, remove or restore a member (making a school + team stays in SQL, see `supabase/README.md`; the form moved to 3.6) | 2 | Andy |
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename (part 1 done: JSON files; still to do: CSV template, images) | 6 | Andy |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
-| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Shawn |
+| [ ] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
 | [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before) | 3 | Shawn |
 | [ ] | 1.13 | Mock test and topic test as presets of the engine | 2 | Shawn |
 | [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Shawn |
@@ -72,8 +71,8 @@ It's doable only with both of you putting in real hours. Three things to know:
    read a PDF on your laptop and draft the upload file (questions in LaTeX, answer key,
    division, source), which you then check and mark verified. That's much faster than
    typing. Keep those files in the `private-content/` folder, which Git ignores.
-2. **Google sign-in may be blocked** by the school's Google settings. Email/password
-   is the fallback, so it stays in Phase 1.
+2. **The engine (1.11) holds up everything students do.** Mock tests, results, points and
+   the leaderboard all need it, so it comes first.
 3. **Cut line.** If you're behind on **Dec 30**, cut these in this order (the app is still
    useful without them):
    - 1.12 "missed before" filter → Phase 2 (saves ~1h)
@@ -163,10 +162,11 @@ discourages everyone else.
    started fresh from one cleaned commit. The earlier history (PRs #1–#5) is kept in
    the private, archived `famat-trainer-archive` repo as our record.
    (Rejected: private repo on Cloudflare, more setup; Vercel Pro, $20/month.)
-2. **Sign-in methods: decided Dec 18, 2026.** **Email + password** for
-   everyone (any email, personal or school), plus an optional **Continue with Google**
-   button (works with personal Gmail too). How someone signs in doesn't affect teams or
-   the coach view; those come from the team invite code. Catch: Supabase's free built-in
+2. **Sign-in methods: decided Dec 18, changed Dec 24, 2026.** **Email + password** for
+   everyone. The sign-up page asks for a personal email, but any email works. **No Google
+   sign-in for now:** everyone would still need email + password + code first, it only links
+   to an account with the same email address, and it saves people's Google name and photo
+   link. Maybe later, if teammates ask. Catch: Supabase's free built-in
    email only sends to our own Supabase team members, so sign-up confirmation and password-reset emails
    need a free outside email-sending service (adds ~1h to 1.5).
 3. **Leaked invite code: decided Dec 21, 2026** (Andy; Shawn confirms by approving the
@@ -175,9 +175,7 @@ discourages everyone else.
    code, but their scores are kept. The database part is in 1.3; the buttons are in 1.7.
 4. **Open sign-up: decided Dec 21, 2026.** You need a team's invite code to make an
    account, so strangers' empty accounts don't pile up. The database checks it, so skipping
-   our page doesn't help. Google can't pass a code along, so everyone signs up once with
-   email + password + code; after that, Continue with Google works for the same email
-   address. Closing joining or replacing a leaked code stops new accounts too.
+   our page doesn't help. Closing joining or replacing a leaked code stops new accounts too.
 5. **Search engines: open.** Nothing yet tells Google and other search engines not to
    list the site. A small `robots` setting fixes it. Decide: hide the site from search
    in Phase 1? (Probably yes, until other schools are invited.)

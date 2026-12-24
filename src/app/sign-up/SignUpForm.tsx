@@ -31,7 +31,14 @@ export function SignUpForm() {
             hint="8 letters and numbers"
             defaultValue={state.code}
           />
-          <TextField label="Email" name="email" type="email" autoComplete="email" defaultValue={state.email} />
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            hint="Use your personal email"
+            defaultValue={state.email}
+          />
           <TextField
             label="Password"
             name="password"

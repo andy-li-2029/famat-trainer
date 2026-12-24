@@ -46,7 +46,7 @@ and led the effort to load and verify the team's question bank.
 | # | Task | Hours |
 |---|---|---|
 | 1.4 | Seed data: divisions, topics, test formats | 1 |
-| 1.5 | Login: Google + email/password, sign-out, password reset | 4 |
+| 1.5 | Login: email/password, sign-out, password reset | 4 |
 | 1.6 | Onboarding: display name, invite code, pick division | 2 |
 | 1.7 | School/team admin: create team, invite code, coach/admin roles | 2 |
 | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import, images | 6 |
@@ -73,7 +73,7 @@ queue, 3.4 AI question drafting + verify queue, 3.6 multi-school sign-up,
 
 - Designing database tables and **Row Level Security**: making sure a student can only
   see their own team's data, enforced by the database itself.
-- **Authentication**: Google sign-in (OAuth), email + password, password resets, and
+- **Authentication**: email + password, password resets, and
   sending emails through an outside service.
 - **Role-based access**: student vs. coach vs. admin, invite codes.
 - **Data pipelines**: parsing and validating CSV/JSON, file and image storage, clear
@@ -107,7 +107,7 @@ day, the math display, the themes, and the points, streaks and leaderboard.
 |---|---|---|
 | 1.2 | Theme tokens, Notebook + Chalkboard themes, layout, mobile nav | 2 |
 | 1.8 | Question display: KaTeX math, images, choices A–E | 2 |
-| 1.11 | Timed-set engine: timer, save answers, submit, server-side scoring | 6 |
+| 1.11 | Timed-set engine: timer, save answers, submit, server-side scoring (**moved to Andy, Dec 24**) | 6 |
 | 1.12 | Free practice with filters | 3 |
 | 1.13 | Mock test and topic test presets | 2 |
 | 1.14 | Results screen | 2 |
@@ -144,7 +144,7 @@ Day, 3.1 async duels, 3.2 adaptive practice, 3.3 AI hints.
 |---|---|
 | Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. |
 | Dec 22–23 | 1.2 themes, 1.8 question display (Role 1's upload preview needs it). |
-| Dec 24–28 | 1.11 timed-set engine (the biggest and most important task). |
+| Dec 24–28 | 1.11 timed-set engine (**moved to Andy, Dec 24**). |
 | Dec 29–Jan 1 | 1.13 presets, 1.14 results, 1.12 free practice. **Dec 30: cut-line check.** |
 | Jan 1–2 | 1.15 points + streaks, 1.16 leaderboard. |
 | Jan 2–4 | Device testing (1.17) with Role 1, bug fixes. |
