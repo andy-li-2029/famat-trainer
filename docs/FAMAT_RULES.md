@@ -44,6 +44,10 @@ Scoring and question order were confirmed by Andy on Dec 21, 2026. In recent yea
 FAMAT test and Nationals use 5/0/1. The app uses it for **every** individual and topic
 test, even older tests that were first scored +4/−1/0.
 
+**Question numbers roughly show difficulty** (confirmed by Andy on Dec 24, 2026). Later
+questions are generally harder, with exceptions: some test writers don't follow this, and
+a test can have one or two easy questions late or one or two hard ones in the middle.
+
 **Topic tests** use the same format (30 questions, 60 minutes, same scoring) but cover
 one topic. They appear almost only at **state and national conventions**, not regionals.
 
