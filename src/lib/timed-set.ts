@@ -6,7 +6,7 @@ import { isId } from "@/lib/question-bank";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads timed sets (mock tests) for the student taking them. Everything that changes one goes
-// through the database functions start_set, save_answer and submit_set.
+// through the database functions start_set, save_answer, submit_set and quit_set.
 
 /** Points for one question. "Blank" is one the student never answered. */
 type Scoring = { correct: number; wrong: number; blank: number };
@@ -61,11 +61,15 @@ export async function getReadyDivisions(teamId: string): Promise<ReadyDivision[]
 const secondsUntil = (deadline: string) =>
   Math.max(0, Math.ceil((Date.parse(deadline) - Date.now()) / 1000));
 
-/** Grades a set whose time ran out while the student was away. Safe to call twice. */
-async function gradeExpired(id: string) {
+/**
+ * Grades a set whose time ran out while the student was away, and returns the score. Safe to
+ * call twice.
+ */
+async function gradeExpired(id: string): Promise<number> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("submit_set", { target_attempt_id: id });
+  const { data, error } = await supabase.rpc("submit_set", { target_attempt_id: id });
   if (error) throw new Error("Couldn't grade the test.");
+  return data;
 }
 
 /** The set this student has going, if any. `timeRanOut` means it was just graded instead. */
@@ -101,7 +105,7 @@ export async function getClock(userId: string, id: string) {
     .overrideTypes<{ status: string; deadline_at: string | null }, { merge: false }>();
   if (error) throw new Error("Couldn't check the time.");
   if (!data?.deadline_at) return null;
-  return { submitted: data.status === "submitted", secondsLeft: secondsUntil(data.deadline_at) };
+  return { over: data.status !== "in_progress", secondsLeft: secondsUntil(data.deadline_at) };
 }
 
 export type TestQuestion = {
@@ -112,13 +116,14 @@ export type TestQuestion = {
 };
 
 export type TimedSet =
-  | { submitted: true; score: number; best: number }
-  | { submitted: false; secondsLeft: number; questions: TestQuestion[] };
+  | { status: "submitted"; score: number; best: number }
+  | { status: "quit" }
+  | { status: "in_progress"; secondsLeft: number; questions: TestQuestion[] };
 
 /** One of this student's own timed sets, or null if there's no such thing. */
 export async function getTimedSet(userId: string, id: string): Promise<TimedSet | null> {
   type Row = {
-    status: "in_progress" | "submitted";
+    status: TimedSet["status"];
     deadline_at: string | null;
     score: number | null;
     scoring: Scoring;
@@ -143,21 +148,18 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
   if (error) throw new Error("Couldn't load the test.");
   if (!data?.deadline_at) return null;
 
-  if (data.status === "submitted") {
-    return {
-      submitted: true,
-      score: data.score ?? 0,
-      best: data.responses.length * data.scoring.correct,
-    };
-  }
+  if (data.status === "quit") return { status: "quit" };
+  const best = data.responses.length * data.scoring.correct;
+  if (data.status === "submitted") return { status: "submitted", score: data.score ?? 0, best };
 
   const secondsLeft = secondsUntil(data.deadline_at);
   if (secondsLeft === 0) {
-    await gradeExpired(id);
-    return getTimedSet(userId, id);
+    // Don't read the set again to get the score. Asking the same thing twice while drawing
+    // one page gives back the first answer, so it would still look unfinished.
+    return { status: "submitted", score: await gradeExpired(id), best };
   }
   return {
-    submitted: false,
+    status: "in_progress",
     secondsLeft,
     questions: data.responses
       .sort((a, b) => a.position - b.position)
