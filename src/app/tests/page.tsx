@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireMember } from "@/lib/account";
+import { requireMember, type DivisionChoice } from "@/lib/account";
+import { getRecentTests, type RecentTest } from "@/lib/results";
 import { getMockFormats, getReadyDivisions, getUnfinished } from "@/lib/timed-set";
 import { StartForm } from "./StartForm";
 
@@ -31,7 +32,11 @@ async function Tests() {
     );
   }
 
-  const [formats, divisions] = await Promise.all([getMockFormats(), getReadyDivisions(team.id)]);
+  const [formats, divisions, recent] = await Promise.all([
+    getMockFormats(),
+    getReadyDivisions(team.id),
+    getRecentTests(userId, team.id),
+  ]);
   return (
     <>
       {unfinished && (
@@ -49,6 +54,7 @@ async function Tests() {
           myDivisionId={division.id}
         />
       ))}
+      {recent.length > 0 && <RecentTests tests={recent} divisions={divisions} />}
     </>
   );
 }
@@ -66,5 +72,34 @@ function Notice({ text, href, link }: { text: string; href: string; link: string
         {link}
       </Link>
     </div>
+  );
+}
+
+function RecentTests({ tests, divisions }: { tests: RecentTest[]; divisions: DivisionChoice[] }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">Recent tests</h2>
+      <ul className="flex flex-col gap-2">
+        {tests.map((test) => (
+          <li key={test.id}>
+            <Link
+              href={`/tests/${test.id}`}
+              prefetch={false}
+              className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2"
+            >
+              <span>
+                <span className="block font-semibold">
+                  {divisions.find((division) => division.id === test.divisionId)?.name ?? "Mock test"}
+                </span>
+                <span className="text-sm text-muted">{test.date}</span>
+              </span>
+              <span className="font-semibold">
+                {test.score} <span className="text-sm text-muted">out of {test.best}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

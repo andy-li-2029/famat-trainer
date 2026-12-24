@@ -48,7 +48,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
 | [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md) | 3 | Shawn |
 | [ ] | 1.13 | Mock test and topic test as presets of the engine (mock test done with 1.11; topic test waits for topics to be loaded) | 2 | Shawn |
-| [ ] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Shawn |
+| [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy |
 | [ ] | 1.15 | Points and daily streaks | 2 | Shawn |
 | [ ] | 1.16 | Team leaderboard (this week + all time) | 2 | Shawn |
 | [ ] | 1.17 | Testing on phone, iPad, Chromebook, school computer; bug fixes | 5 | Andy + Shawn |
@@ -102,7 +102,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [ ] | 2.11 | Problem of the Day (see fun ideas) | 2 | |
 | [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
 | [ ] | 2.13 | Bookmarks: save a question and find it again later | 2 | |
-| [ ] | 2.14 | History: past tests with scores, and how many questions you've solved (do after 1.14) | 2 | |
+| [ ] | 2.14 | History: past tests with scores (the last 5 are on the Tests page already), and how many questions you've solved (do after 1.14) | 2 | |
 | | | **Total** | **43** | |
 
 Realistic during the school semester at ~5 to 8 hrs/week between the two of you.

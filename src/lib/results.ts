@@ -1,0 +1,121 @@
+import "server-only";
+import { CHOICE_LETTERS, type ChoiceLetter, type QuestionAnswer, type QuestionForDisplay } from "@/lib/question";
+import { createClient } from "@/lib/supabase/server";
+import type { Scoring } from "@/lib/timed-set";
+
+// Reads tests that have been handed in and graded. The database only gives out a correct
+// answer or solution once the student's own response to that question is graded.
+
+export type Outcome = "correct" | "wrong" | "blank";
+
+export type QuestionResult = {
+  position: number;
+  picked: ChoiceLetter | null;
+  outcome: Outcome;
+  points: number;
+  /** Missing if a coach has unverified the question since the test. */
+  question: QuestionForDisplay | null;
+  answer: QuestionAnswer | null;
+};
+
+/** Every question on one of this student's graded tests, in order. */
+export async function getResults(userId: string, attemptId: string): Promise<QuestionResult[]> {
+  type Row = {
+    responses: {
+      position: number;
+      answer: ChoiceLetter | null;
+      is_correct: boolean;
+      points: number;
+      question: {
+        id: string;
+        shared_stem: string | null;
+        prompt: string;
+        choices: string[];
+        key: { correct_choice: ChoiceLetter; solution: string | null } | null;
+      } | null;
+    }[];
+  };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("attempts")
+    .select(
+      "responses(position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution)))",
+    )
+    .eq("id", attemptId)
+    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    .eq("user_id", userId)
+    .eq("status", "submitted")
+    .single()
+    .overrideTypes<Row, { merge: false }>();
+  if (error) throw new Error("Couldn't load the results.");
+
+  return data.responses
+    .sort((a, b) => a.position - b.position)
+    .map(({ position, answer: picked, is_correct, points, question }) => ({
+      position,
+      picked,
+      outcome: is_correct ? "correct" : picked ? "wrong" : "blank",
+      points,
+      question: question && {
+        id: question.id,
+        sharedStem: question.shared_stem,
+        prompt: question.prompt,
+        choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+        images: [], // Diagrams arrive with the rest of task 1.9.
+      },
+      answer: question?.key
+        ? { correct: question.key.correct_choice, solution: question.key.solution }
+        : null,
+    }));
+}
+
+export type RecentTest = {
+  id: string;
+  /** Missing if every question on it has been unverified since. */
+  divisionId: string | null;
+  /** Like "Dec 24", in the team's time zone. */
+  date: string;
+  score: number;
+  best: number;
+};
+
+/** The last few tests this student handed in, newest first. Quit tests aren't included. */
+export async function getRecentTests(userId: string, teamId: string): Promise<RecentTest[]> {
+  type Row = {
+    id: string;
+    submitted_at: string;
+    score: number;
+    scoring: Scoring;
+    team: { time_zone: string };
+    responses: { question: { division_id: string } | null }[];
+  };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("attempts")
+    // An attempt doesn't store its division, so that comes from its questions.
+    .select(
+      "id, submitted_at, score, scoring, team:teams(time_zone), responses(question:questions(division_id))",
+    )
+    .eq("user_id", userId)
+    .eq("team_id", teamId)
+    .eq("status", "submitted")
+    .not("deadline_at", "is", null)
+    .order("submitted_at", { ascending: false })
+    .limit(5)
+    .overrideTypes<Row[], { merge: false }>();
+  if (error) throw new Error("Couldn't load your recent tests.");
+
+  return data.map(({ id, submitted_at, score, scoring, team, responses }) => ({
+    id,
+    divisionId: responses.find((r) => r.question)?.question?.division_id ?? null,
+    date: new Date(submitted_at).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: team.time_zone,
+    }),
+    score,
+    best: responses.length * scoring.correct,
+  }));
+}
