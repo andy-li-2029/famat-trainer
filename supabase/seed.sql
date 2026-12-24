@@ -20,6 +20,8 @@ insert into public.divisions (id, name, course, sort_order) values
   ('00000000-0000-4000-8000-000000000106', 'Statistics', 'Statistics',  6)
 on conflict do nothing;
 
+-- Free practice isn't here: its migration (free_practice.sql) adds it.
+--
 -- Both formats: 30 questions, 60 minutes (3600 seconds), all questions at once, and
 -- +5 correct / 0 wrong / +1 blank. What the scoring labels and the empty filters mean:
 -- docs/DATA_MODEL.md, under set_templates.
