@@ -60,6 +60,8 @@ the database: `supabase/README.md`.
  teams     1 ─ 1 team_invites (the invite code)
  profiles  1 ─ 1 site_admins (only for people who run the app)
  questions 1 ─ 1 question_answers (correct answer, solution)
+ questions 1 ─ 1 question_steps (worked step by step)
+ lessons   1 ───< question_steps (one lesson, shared by many questions)
  topics    many ─ many divisions, through topic_divisions
 ```
 
@@ -151,6 +153,23 @@ not columns.
 - solution (optional)
 
 **question_topics**: join table, one row per (question, topic) pair.
+
+**lessons**: longer explanations for students who need more than the short solution. Each one
+teaches one idea, is written once, and is shared by every question that uses it. It belongs
+to one team.
+- title, and the parts in the order they're shown: big idea, why it works, how to use it,
+  worked example, watch out for, try one (with its answer). Only the big idea is required.
+- drawings: SVG pictures stored as text. **Always show them through an `<img>` tag, never as
+  HTML**, because a drawing inside an `<img>` can't run scripts.
+- import key: a stable name from the upload file, like the one on questions
+
+**question_steps**: one row per question: the question worked step by step, the easy mistake
+to avoid (optional), its lesson, and a second lesson if it needs one. The question and its
+lessons must belong to the same team.
+
+Lessons and steps each have their own **verified** mark, because many are AI drafts, and
+students only see checked ones. They're kept apart from `questions`, so adding or fixing
+them never undoes a question's own check.
 
 ### Practice and scores
 
@@ -261,6 +280,7 @@ their own profile and the shared divisions, topics and formats.
 |---|---|---|---|
 | Questions | Verified only, own team | All, and edit | All, and edit |
 | Correct answers, solutions | Only after being graded on that question | Always, and edit | Always, and edit |
+| Lessons, steps | Checked ones, for questions they've been graded on | All, and edit | All, and edit |
 | Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
 | Profiles (name, division, join date) | Current teammates | Team, including removed members | All |

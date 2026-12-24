@@ -150,7 +150,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 18);
+    assert.equal(tables.length, 20);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -267,6 +267,147 @@ describe("correct answers", () => {
     assert.equal(await changed(ANA, "update public.question_answers set correct_choice = 'A'"), 0);
     await as(OWNER, "delete from public.question_answers where question_id = $1", [Q_UNVERIFIED]);
     await assert.rejects(as(ANA, "insert into public.question_answers (question_id, correct_choice) values ($1, 'A')", [Q_UNVERIFIED]), DENIED);
+  });
+});
+
+describe("lessons and steps", () => {
+  const LESSON = id("1e1"); // Ana's graded question uses it, and so does one she hasn't seen
+  const LESSON_EXTRA = id("1e2"); // the second lesson for her graded question
+  const LESSON_HIDDEN = id("1e3"); // only used by questions Ana hasn't been graded on
+  const LESSON_UNUSED = id("1e4");
+  const LESSON_TEAM_2 = id("1e5");
+  const lessons = "select id from public.lessons";
+  const steps = "select question_id from public.question_steps";
+
+  // Everything starts out checked, so each test shows what else keeps it hidden.
+  beforeEach(() => db.exec(`
+    insert into public.lessons (id, team_id, import_key, title, big_idea, verified)
+    select l::uuid, t::uuid, 'lesson-' || l, 'Made-up lesson', 'Count on your fingers.', true
+    from (values ('${LESSON}', '${TEAM_1}'), ('${LESSON_EXTRA}', '${TEAM_1}'),
+      ('${LESSON_HIDDEN}', '${TEAM_1}'), ('${LESSON_UNUSED}', '${TEAM_1}'),
+      ('${LESSON_TEAM_2}', '${TEAM_2}')) v(l, t);
+    insert into public.question_steps
+      (question_id, team_id, lesson_id, extra_lesson_id, steps, verified) values
+      ('${Q_ANSWERED}', '${TEAM_1}', '${LESSON}', '${LESSON_EXTRA}', '1. Count.', true),
+      ('${Q_IN_PROGRESS}', '${TEAM_1}', '${LESSON_HIDDEN}', null, '1. Count.', true),
+      ('${Q_NEVER_SEEN}', '${TEAM_1}', '${LESSON_HIDDEN}', '${LESSON}', '1. Count.', true),
+      ('${Q_UNVERIFIED}', '${TEAM_1}', '${LESSON_HIDDEN}', null, '1. Count.', true),
+      ('${Q_TEAM_2}', '${TEAM_2}', '${LESSON_TEAM_2}', null, '1. Count.', true);
+  `));
+
+  test("a student sees them only for questions they were graded on", async () => {
+    assert.deepEqual(await list(ANA, steps), [Q_ANSWERED]);
+    assert.deepEqual(await list(ANA, lessons), [LESSON, LESSON_EXTRA]);
+    assert.deepEqual(await list(BEN, steps), [Q_NEVER_SEEN]);
+    assert.deepEqual(await list(BEN, lessons), [LESSON, LESSON_HIDDEN]);
+    assert.deepEqual(await list(ZOE, steps), [Q_TEAM_2]);
+    assert.deepEqual(await list(ZOE, lessons), [LESSON_TEAM_2]);
+    assert.deepEqual(await list(NEWBIE, steps), []);
+    assert.deepEqual(await list(NEWBIE, lessons), []);
+  });
+
+  test("grading unlocks them", async () => {
+    await as("server", `update public.responses set is_correct = true, points = 5, graded_at = now()
+      where question_id = $1`, [Q_IN_PROGRESS]);
+    assert.deepEqual(await list(ANA, steps), [Q_ANSWERED, Q_IN_PROGRESS]);
+    assert.deepEqual(await list(ANA, lessons), [LESSON, LESSON_EXTRA, LESSON_HIDDEN]);
+  });
+
+  test("a student sees only checked ones", async () => {
+    await as(COACH, "update public.lessons set verified = false where id = $1", [LESSON]);
+    assert.deepEqual(await list(ANA, lessons), [LESSON_EXTRA]);
+    assert.deepEqual(await list(ANA, steps), [Q_ANSWERED], "the steps were checked separately");
+
+    await as(COACH, "update public.question_steps set verified = false where question_id = $1", [Q_ANSWERED]);
+    assert.deepEqual(await list(ANA, steps), []);
+    assert.deepEqual(await list(ANA, lessons), [], "nothing Ana can see uses these anymore");
+  });
+
+  test("they lock again if the question is unverified or the student is removed", async () => {
+    await as(OWNER, "update public.questions set verified = false where id = $1", [Q_ANSWERED]);
+    assert.deepEqual(await list(ANA, steps), []);
+    assert.deepEqual(await list(ANA, lessons), []);
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    assert.deepEqual(await list(BEN, steps), []);
+    assert.deepEqual(await list(BEN, lessons), []);
+  });
+
+  test("a coach sees and edits all of their own team's, and only those", async () => {
+    await as(OWNER, "update public.lessons set verified = false");
+    await as(OWNER, "update public.question_steps set verified = false");
+    assert.deepEqual(await list(COACH, lessons), [LESSON, LESSON_EXTRA, LESSON_HIDDEN, LESSON_UNUSED]);
+    assert.deepEqual(await list(COACH, steps), [Q_ANSWERED, Q_IN_PROGRESS, Q_NEVER_SEEN, Q_UNVERIFIED]);
+    assert.deepEqual(await list(COACH_2, lessons), [LESSON_TEAM_2]);
+    assert.deepEqual(await list(COACH_2, steps), [Q_TEAM_2]);
+    assert.equal((await list(ADMIN, lessons)).length, 5);
+
+    assert.equal(await changed(COACH, "update public.lessons set title = 'Better title'"), 4);
+    assert.equal(await changed(COACH, "update public.question_steps set easy_mistake = 'Miscounting'"), 4);
+    await assert.rejects(as(COACH, "update public.lessons set team_id = $1 where id = $2", [TEAM_2, LESSON_UNUSED]), DENIED);
+    await assert.rejects(as(COACH, `insert into public.lessons (team_id, import_key, title, big_idea)
+      values ($1, 'new', 'New', 'New')`, [TEAM_2]), DENIED);
+  });
+
+  test("a student can't add, edit, check or delete them", async () => {
+    for (const table of ["lessons", "question_steps"]) {
+      assert.equal(await changed(ANA, `update public.${table} set verified = false`), 0, table);
+      assert.equal(await changed(ANA, `delete from public.${table}`), 0, table);
+    }
+    await assert.rejects(as(ANA, `insert into public.lessons (team_id, import_key, title, big_idea)
+      values ($1, 'mine', 'Mine', 'Mine')`, [TEAM_1]), DENIED);
+    await as(OWNER, "delete from public.question_steps where question_id = $1", [Q_ANSWERED]);
+    await assert.rejects(as(ANA, `insert into public.question_steps (question_id, team_id, lesson_id, steps)
+      values ($1, $2, $3, 'Mine')`, [Q_ANSWERED, TEAM_1, LESSON]), DENIED);
+  });
+
+  test("a question can't use another team's lesson", async () => {
+    // Not even a site admin, who can edit both teams.
+    for (const column of ["lesson_id", "extra_lesson_id"]) {
+      await assert.rejects(as(ADMIN, `update public.question_steps set ${column} = $1 where question_id = $2`,
+        [LESSON_TEAM_2, Q_ANSWERED]), /foreign key/, column);
+    }
+    await assert.rejects(as(ADMIN, "update public.question_steps set team_id = $1 where question_id = $2",
+      [TEAM_2, Q_ANSWERED]), /foreign key/);
+    await assert.rejects(as(COACH, "update public.question_steps set extra_lesson_id = lesson_id"), /two_different_lessons/);
+  });
+
+  test("the database records who checked one, and forgets if it's unchecked", async () => {
+    for (const [table, key, row] of [["lessons", "id", LESSON_UNUSED], ["question_steps", "question_id", Q_ANSWERED]]) {
+      const check = (who, verified) => as(who, `update public.${table}
+        set verified = $1, verified_by = $2 where ${key} = $3`, [verified, BEN, row]);
+      const record = async () => (await rows(OWNER, `select verified_by, verified_at from public.${table} where ${key} = $1`, [row]))[0];
+
+      await check(COACH, false);
+      assert.deepEqual(await record(), { verified_by: null, verified_at: null }, table);
+      await check(COACH, true); // says it was Ben, but it wasn't
+      assert.equal((await record()).verified_by, COACH, table);
+      assert.ok((await record()).verified_at, table);
+      await check(ADMIN, true); // already checked, so the first person stays
+      assert.equal((await record()).verified_by, COACH, table);
+    }
+    await as(OWNER, "delete from auth.users where id = $1", [COACH]);
+    const [left] = await rows(OWNER, "select verified, verified_by from public.lessons where id = $1", [LESSON_UNUSED]);
+    assert.deepEqual(left, { verified: true, verified_by: null }, "deleting the checker's login keeps it checked");
+  });
+
+  test("adding or removing them leaves the question verified", async () => {
+    const question = async () =>
+      (await rows(OWNER, "select verified, verified_at from public.questions where id = $1", [Q_ANSWERED]))[0];
+    const original = await question();
+    await as(COACH, "update public.question_steps set steps = 'Better' where question_id = $1", [Q_ANSWERED]);
+    await as(COACH, "delete from public.question_steps where question_id = $1", [Q_ANSWERED]);
+    await as(COACH, `insert into public.question_steps (question_id, team_id, lesson_id, steps)
+      values ($1, $2, $3, '1. Count.')`, [Q_ANSWERED, TEAM_1, LESSON]);
+    assert.equal(original.verified, true);
+    assert.deepEqual(await question(), original);
+  });
+
+  test("a lesson in use can't be deleted, and a deleted question takes its steps along", async () => {
+    await assert.rejects(as(COACH, "delete from public.lessons where id = $1", [LESSON]), /foreign key/);
+    assert.equal(await changed(COACH, "delete from public.lessons where id = $1", [LESSON_UNUSED]), 1);
+    await as(COACH, "delete from public.questions where id = $1", [Q_UNVERIFIED]);
+    assert.deepEqual(await list(COACH, steps), [Q_ANSWERED, Q_IN_PROGRESS, Q_NEVER_SEEN]);
+    assert.ok((await list(COACH, lessons)).includes(LESSON_HIDDEN), "the shared lesson stays");
   });
 });
 
