@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { QuestionView } from "@/components/QuestionView";
+import { TeachMeLink } from "@/components/TeachMeLink";
 import { requireEditor } from "@/lib/account";
-import { findQuestions, forDisplay, getTests } from "@/lib/question-bank";
+import { findQuestions, forDisplay, getTests, teachMe } from "@/lib/question-bank";
 import { Checker } from "./Checker";
 
 export const metadata: Metadata = { title: "Check questions" };
@@ -36,13 +37,21 @@ async function Check({ searchParams }: Pick<PageProps<"/questions/check">, "sear
         key={userId + test.id} // start over for another person or test (see setup/page.tsx)
         total={test.total}
         // All of them at once, already drawn, so the next one shows without any waiting.
-        items={questions.map((row) => ({
-          id: row.id,
-          label: row.source_detail ?? "Question",
-          difficulty: row.difficulty,
-          hasAnswer: row.answer !== null,
-          content: <QuestionView {...forDisplay(row)} />,
-        }))}
+        items={questions.map((row) => {
+          const lesson = teachMe(row);
+          return {
+            id: row.id,
+            label: row.source_detail ?? "Question",
+            difficulty: row.difficulty,
+            hasAnswer: row.answer !== null,
+            content: (
+              <div className="flex flex-col gap-4">
+                <QuestionView {...forDisplay(row)} />
+                {lesson && <TeachMeLink {...lesson} />}
+              </div>
+            ),
+          };
+        })}
       />
     </>
   );

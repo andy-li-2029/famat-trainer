@@ -20,11 +20,14 @@ export type BankQuestion = {
   division: { id: string; name: string };
   /** Missing if an upload stopped partway. */
   answer: { correct_choice: ChoiceLetter; solution: string | null } | null;
+  /** Its longer explanation. The database sends a list, but there's one at most. */
+  steps: { verified: boolean; lesson: { title: string; verified: boolean } }[];
 };
 
 const COLUMNS = `id, source_detail, difficulty, shared_stem, prompt, choices, verified,
   source:sources(id, name), division:divisions(id, name),
-  answer:question_answers(correct_choice, solution)`;
+  answer:question_answers(correct_choice, solution),
+  steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))`;
 
 // Typed answers come later (task 2.12), and these pages can't show them yet.
 const TYPE = "multiple_choice";
@@ -136,5 +139,15 @@ export function forDisplay(question: BankQuestion): {
       images: [], // Diagrams arrive with the rest of task 1.9.
     },
     answer: answer ? { correct: answer.correct_choice, solution: answer.solution } : undefined,
+  };
+}
+
+/** What the "Teach me this" button needs, or null if the question has no lesson. */
+export function teachMe({ id, steps: [steps] }: BankQuestion) {
+  if (!steps) return null;
+  return {
+    href: `/learn/${id}`,
+    lessonTitle: steps.lesson.title,
+    note: steps.verified && steps.lesson.verified ? undefined : "Not checked yet",
   };
 }

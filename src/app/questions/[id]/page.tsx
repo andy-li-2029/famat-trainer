@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
+import { CheckButton } from "@/components/CheckButton";
 import { QuestionView } from "@/components/QuestionView";
+import { TeachMeLink } from "@/components/TeachMeLink";
 import { requireEditor } from "@/lib/account";
-import { forDisplay, getQuestion } from "@/lib/question-bank";
-import { VerifyButton } from "./VerifyButton";
+import { forDisplay, getQuestion, teachMe } from "@/lib/question-bank";
+import { setVerified } from "@/lib/question-bank-actions";
 
 export const metadata: Metadata = { title: "Question" };
 
@@ -30,6 +32,7 @@ async function Question({ params }: Pick<PageProps<"/questions/[id]">, "params">
     );
   }
 
+  const lesson = teachMe(row);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -48,8 +51,15 @@ async function Question({ params }: Pick<PageProps<"/questions/[id]">, "params">
         </p>
       )}
       <QuestionView {...forDisplay(row)} />
+      {lesson && <TeachMeLink {...lesson} />}
       <div className="flex flex-wrap gap-2">
-        <VerifyButton key={row.id} id={row.id} verified={row.verified} />
+        <CheckButton
+          key={row.id}
+          save={setVerified.bind(null, row.id, !row.verified)}
+          checked={row.verified}
+          checkLabel="Verify"
+          uncheckLabel="Unverify"
+        />
         <Link
           href={`/questions/${row.id}/edit`}
           className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-muted bg-surface px-4 font-semibold"

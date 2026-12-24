@@ -161,7 +161,8 @@ to one team.
   worked example, watch out for, try one (with its answer). Only the big idea is required.
 - drawings: SVG pictures stored as text. **Always show them through an `<img>` tag, never as
   HTML**, because a drawing inside an `<img>` can't run scripts.
-- import key: a stable name from the upload file, like the one on questions
+- import key: a stable name from the upload file, like the one on questions. The file's shape
+  is described in `src/lib/lesson-file.ts`. Uploading again never changes a checked one
 
 **question_steps**: one row per question: the question worked step by step, the easy mistake
 to avoid (optional), its lesson, and a second lesson if it needs one. The question and its

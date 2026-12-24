@@ -37,6 +37,7 @@ async function Profile() {
           <TextLink href="/team">Team</TextLink>
           <TextLink href="/questions">Question bank</TextLink>
           <TextLink href="/questions/upload">Upload questions</TextLink>
+          <TextLink href="/lessons">Lessons</TextLink>
         </div>
       )}
       <ProfileForm

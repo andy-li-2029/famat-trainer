@@ -103,7 +103,8 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
 | [ ] | 2.13 | Bookmarks: save a question and find it again later | 2 | |
 | [ ] | 2.14 | History: past tests with scores (the last 5 are on the Tests page already), and how many questions you've solved (do after 1.14) | 2 | |
-| | | **Total** | **43** | |
+| [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy |
+| | | **Total** | **47** | |
 
 Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
 
