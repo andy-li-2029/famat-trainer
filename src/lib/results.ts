@@ -16,6 +16,8 @@ export type QuestionResult = {
   /** Missing if a coach has unverified the question since the test. */
   question: QuestionForDisplay | null;
   answer: QuestionAnswer | null;
+  /** Its longer explanation, if a person has checked it. */
+  steps: { lessonTitle: string | null } | null;
 };
 
 /** Every question on one of this student's graded tests, in order. */
@@ -32,6 +34,8 @@ export async function getResults(userId: string, attemptId: string): Promise<Que
         prompt: string;
         choices: string[];
         key: { correct_choice: ChoiceLetter; solution: string | null } | null;
+        // The database sends a list, but there's one at most.
+        steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
       } | null;
     }[];
   };
@@ -40,7 +44,7 @@ export async function getResults(userId: string, attemptId: string): Promise<Que
   const { data, error } = await supabase
     .from("attempts")
     .select(
-      "responses(position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution)))",
+      "responses(position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))))",
     )
     .eq("id", attemptId)
     // Coaches can read their whole team's attempts, so always ask for this person's own.
@@ -67,7 +71,19 @@ export async function getResults(userId: string, attemptId: string): Promise<Que
       answer: question?.key
         ? { correct: question.key.correct_choice, solution: question.key.solution }
         : null,
+      steps: checkedSteps(question?.steps[0]),
     }));
+}
+
+/**
+ * Coaches and site admins can read unchecked lessons too. Their results screen leaves those
+ * out anyway, so everyone sees the same thing after a test.
+ */
+function checkedSteps(
+  steps?: { verified: boolean; lesson: { title: string; verified: boolean } | null },
+) {
+  if (!steps?.verified) return null;
+  return { lessonTitle: steps.lesson?.verified ? steps.lesson.title : null };
 }
 
 export type RecentTest = {

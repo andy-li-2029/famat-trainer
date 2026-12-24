@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Outcome } from "@/lib/results";
 
@@ -21,6 +21,13 @@ export function ResultsBrowser({
 }) {
   const [missedOnly, setMissedOnly] = useState(false);
   const missed = marks.filter((mark) => mark.outcome !== "correct").length;
+
+  // Coming back from a lesson, the address ends in "#question-12". The browser looks for that
+  // before the questions have arrived and gives up, so go there now that they're on the page.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (/^question-\d+$/.test(id)) document.getElementById(id)?.scrollIntoView();
+  }, []);
 
   function jumpTo(position: number, outcome: Outcome) {
     // Draw a hidden question first, or there's nothing to jump to.

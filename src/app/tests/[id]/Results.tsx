@@ -1,6 +1,7 @@
 import { TextLink } from "@/components/AuthForm";
 import { MathText } from "@/components/MathText";
 import { QuestionView } from "@/components/QuestionView";
+import { TeachMeLink } from "@/components/TeachMeLink";
 import { withSign } from "@/lib/points";
 import { getResults, type Outcome, type QuestionResult } from "@/lib/results";
 import { ResultsBrowser } from "./ResultsBrowser";
@@ -53,7 +54,7 @@ export async function Results({
 
       <ResultsBrowser marks={results.map(({ position, outcome }) => ({ position, outcome }))}>
         {results.map((result) => (
-          <Question key={result.position} result={result} />
+          <Question key={result.position} testId={id} result={result} />
         ))}
       </ResultsBrowser>
 
@@ -65,8 +66,8 @@ export async function Results({
 const pointsText = (points: number) =>
   `${withSign(points)} ${Math.abs(points) === 1 ? "point" : "points"}`;
 
-function Question({ result }: { result: QuestionResult }) {
-  const { position, picked, outcome, points, question, answer } = result;
+function Question({ testId, result }: { testId: string; result: QuestionResult }) {
+  const { position, picked, outcome, points, question, answer, steps } = result;
   const { label, color } = OUTCOMES.find((o) => o.outcome === outcome)!;
 
   return (
@@ -104,6 +105,12 @@ function Question({ result }: { result: QuestionResult }) {
                 <MathText text={answer.solution} />
               </div>
             </details>
+          )}
+          {steps && (
+            <TeachMeLink
+              href={`/learn/${question.id}?test=${testId}&n=${position}`}
+              lessonTitle={steps.lessonTitle}
+            />
           )}
         </>
       ) : (
