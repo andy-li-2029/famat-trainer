@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
+import { AnswerContext } from "@/components/AnswerContext";
 import type { ChoiceLetter } from "@/lib/question";
 
 // The A–E answer choices. This is the only part of a question that runs in
@@ -33,10 +34,14 @@ export function ChoiceList({
   reveal,
 }: Props) {
   const [picked, setPicked] = useState<ChoiceLetter | null>(defaultSelected);
-  const selected = reveal ? reveal.selected : picked;
+  // During a test, the page keeps track of the answer instead.
+  const page = useContext(AnswerContext);
+  const current = page ? page.selected : picked;
+  const selected = reveal ? reveal.selected : current;
 
   function choose(letter: ChoiceLetter | null) {
     setPicked(letter);
+    page?.onSelect(letter);
     onSelect?.(letter);
   }
 
@@ -76,12 +81,11 @@ export function ChoiceList({
               name={name}
               value={letter}
               checked={isSelected}
-              // A tap on an unpicked choice fires onChange: pick it.
-              onChange={() => choose(letter)}
-              // A tap on the already-picked choice fires only onClick: clear it.
-              onClick={() => {
-                if (picked === letter) choose(null);
-              }}
+              // A tap picks a choice, or clears it if it was already picked. Arrow keys
+              // count as clicks too. We don't use onChange: if someone taps before the page
+              // finishes loading, it never fires, and that choice gets stuck.
+              onClick={() => choose(current === letter ? null : letter)}
+              onChange={() => {}} // React wants one of these next to `checked`.
               className="sr-only"
             />
             <span

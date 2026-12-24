@@ -34,7 +34,7 @@ const LIST_LIMIT = 40;
 /** More than any one test has. */
 const TEST_LIMIT = 200;
 
-const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+export const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 /** Test by test, in the order on the paper: #2 before #10, which plain sorting gets wrong. */
 const inTestOrder = (a: BankQuestion, b: BankQuestion) =>
