@@ -203,10 +203,23 @@ student's answer (or blank), correct or not, points earned, when it was graded, 
 spent (ciphering scoring needs this). **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
 
-**Only the server writes attempts, responses, points and daily activity**, using the secret
-key. Browsers can only read them, so nobody can fake a score. Two rules for that code:
-- **The secret key skips RLS**, so the code must check for itself who is asking, and pick
-  only `verified` questions from the student's team.
+**Students can't write attempts, responses, points or daily activity**, so nobody can fake a
+score. Timed sets go through three database functions, which act as the signed-in student:
+
+| Function | What it does |
+|---|---|
+| `start_set` | Picks the questions and starts the clock. Questions the student hasn't had come first. If they already have a timed set going, it gives that one back. |
+| `save_answer` | Saves, changes or clears one answer, while there's time left. |
+| `submit_set` | Grades everything at once and returns the score. It can also take answers that never got saved because the Wi-Fi dropped. |
+
+If there aren't enough verified questions to fill the format, `start_set` refuses. Answers get
+10 extra seconds after the deadline to arrive over slow Wi-Fi (our choice, not a FAMAT rule).
+If a student leaves and time runs out, the set stays open until `submit_set` or their next
+`start_set` grades it.
+
+Two rules for these functions, and any we add later:
+- **They skip RLS** (`security definer`), so they must check for themselves who is asking, and
+  pick only `verified` questions from the student's team.
 - **Filling in `graded_at` unlocks the correct answer** for that student. In a timed set,
   grade every response together when the set is submitted, never one at a time.
 
