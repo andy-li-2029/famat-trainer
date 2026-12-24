@@ -1,10 +1,9 @@
 "use client";
 
 import { AuthForm } from "@/components/AuthForm";
+import { withSign } from "@/lib/points";
 import { startMock } from "@/lib/timed-set-actions";
 import type { ReadyDivision, TestFormat } from "@/lib/timed-set";
-
-const points = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 export function StartForm({
   format,
@@ -27,7 +26,7 @@ export function StartForm({
           {count} questions · {Math.round(format.time_limit_seconds / 60)} minutes
         </p>
         <p className="text-muted">
-          {points(scoring.correct)} right · {points(scoring.wrong)} wrong · {points(scoring.blank)} blank
+          {withSign(scoring.correct)} right · {withSign(scoring.wrong)} wrong · {withSign(scoring.blank)} blank
         </p>
       </div>
       {anyReady ? (

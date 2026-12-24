@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 // through the database functions start_set, save_answer, submit_set and quit_set.
 
 /** Points for one question. "Blank" is one the student never answered. */
-type Scoring = { correct: number; wrong: number; blank: number };
+export type Scoring = { correct: number; wrong: number; blank: number };
 
 export type TestFormat = {
   id: string;

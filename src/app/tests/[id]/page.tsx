@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
-import { ComingSoon } from "@/components/ComingSoon";
 import { QuestionView } from "@/components/QuestionView";
 import { requireMember } from "@/lib/account";
 import { getTimedSet } from "@/lib/timed-set";
+import { Results } from "./Results";
 import { AnswerSlot, TestRunner } from "./TestRunner";
 
 export const metadata: Metadata = { title: "Mock test" };
 
-// One test: the questions while it's going, then the score.
+// One test: the questions while it's going, then the results.
 export default function TestPage({ params }: PageProps<"/tests/[id]">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading…</p>}>
@@ -42,17 +42,7 @@ async function Test({ params }: Pick<PageProps<"/tests/[id]">, "params">) {
   }
 
   if (test.status === "submitted") {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Your score</h1>
-        <p className="text-4xl font-semibold">
-          {test.score} <span className="text-lg text-muted">out of {test.best}</span>
-        </p>
-        <p className="text-muted">You&apos;ll be able to go over each question here.</p>
-        <ComingSoon task="1.14" />
-        <TextLink href="/tests">Back to Tests</TextLink>
-      </div>
-    );
+    return <Results userId={userId} id={id} score={test.score} best={test.best} />;
   }
 
   return (

@@ -110,7 +110,7 @@ day, the math display, the themes, and the points, streaks and leaderboard.
 | 1.11 | Timed-set engine: timer, save answers, submit, server-side scoring (**moved to Andy, Dec 24**) | 6 |
 | 1.12 | Free practice with filters | 3 |
 | 1.13 | Mock test and topic test presets | 2 |
-| 1.14 | Results screen | 2 |
+| 1.14 | Results screen (**moved to Andy, Dec 24**) | 2 |
 | 1.15 | Points and daily streaks | 2 |
 | 1.16 | Team leaderboard | 2 |
 | 1.17 | Half of device testing | 2.5 |
@@ -145,7 +145,7 @@ Day, 3.1 async duels, 3.2 adaptive practice, 3.3 AI hints.
 | Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. |
 | Dec 22–23 | 1.2 themes, 1.8 question display (Role 1's upload preview needs it). |
 | Dec 24–28 | 1.11 timed-set engine (**moved to Andy, Dec 24**). |
-| Dec 29–Jan 1 | 1.13 presets, 1.14 results, 1.12 free practice. **Dec 30: cut-line check.** |
+| Dec 29–Jan 1 | 1.13 presets, 1.14 results (**moved to Andy, Dec 24**), 1.12 free practice. **Dec 30: cut-line check.** |
 | Jan 1–2 | 1.15 points + streaks, 1.16 leaderboard. |
 | Jan 2–4 | Device testing (1.17) with Role 1, bug fixes. |
 | Jan 5 | First practice. |
