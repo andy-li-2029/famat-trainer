@@ -60,9 +60,9 @@ const isObject = (value: unknown): value is Json =>
 const text = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 
-/** Permanent names stay plain, so they're safe to look up. */
+/** Permanent names stay plain. They allow "&" because question-file.ts does in a test's id. */
 const key = (value: unknown) =>
-  typeof value === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(value) ? value : null;
+  typeof value === "string" && /^[A-Za-z0-9_&-]{1,80}$/.test(value) ? value : null;
 
 /** Returns what's in the file, or a sentence saying why the whole file can't be used. */
 export function readLessonFile(contents: string): LessonFile | string {

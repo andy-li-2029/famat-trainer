@@ -659,6 +659,16 @@ describe("divisions, topics and practice formats", () => {
     await assert.rejects(as(ANA, "insert into public.topics (team_id, name) values ($1, 'x')", [TEAM_1]), DENIED);
   });
 
+  test("a test's level can be any the app offers, or empty, and nothing else", async () => {
+    // Reads the app's own list, so the two can't drift apart.
+    const { SOURCE_LEVELS } = await import("../../src/lib/source-levels.ts");
+    const add = (level) => as(COACH, "insert into public.sources (team_id, kind, level, name) values ($1, 'other', $2, $3)",
+      [TEAM_1, level, `Made-up ${level}`]);
+    for (const { id: level } of SOURCE_LEVELS) await add(level);
+    await add(null);
+    await assert.rejects(add("made_up"), /sources_level_check/);
+  });
+
   test("a scoring rule must have a known shape", async () => {
     await assert.rejects(as(ADMIN, "insert into public.set_templates (name, mode, scoring) values ('x', 'mock', '{}')"), /check constraint/);
   });

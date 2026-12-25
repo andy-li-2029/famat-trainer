@@ -122,7 +122,7 @@ sees it and its coaches edit it. That keeps team-only topic names private.
 
 **sources**: where questions come from. Kind (`famat_public_bank`,
 `team_private`, `coach_material`, `ai_generated`, `other`), competition level
-(`regional`, `statewide`, `state_convention`, `nationals`), year, name ("2025 State
+(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, name ("2025 State
 Convention, Alpha Individual"), and **visibility** (`team_only` is the only
 value allowed for now). Every source belongs to one team. This is how team-only materials
 stay private to our team even after other schools join.
