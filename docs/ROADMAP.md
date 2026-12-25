@@ -185,6 +185,10 @@ discourages everyone else.
 6. **Middle school consent: open.** Some middle schoolers may be under 13 (COPPA).
    Before any of them sign up, Coach confirms how the school handles parent consent.
    Decide before the first middle schooler gets the invite code.
+7. **Points for ciphering and team rounds: open.** Points match FAMAT scoring (decided
+   Dec 25, 2026), and new formats pay their own score automatically. Ciphering uses a different
+   scale (12/8/4), so decide before 2.7: count it on the same leaderboard, or give it its own?
+   Same question for team rounds (3.5, 3.8), where the points belong to a team, not one student.
 
 ## FAMAT questions
 

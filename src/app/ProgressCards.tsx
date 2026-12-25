@@ -17,7 +17,7 @@ export function ProgressCards({ progress }: { progress: Progress }) {
         <Stat label="All time" value={progress.points_total} />
       </div>
       <p className="text-sm text-muted">
-        Every right answer is worth 10 points, in tests and in practice.
+        A test earns its FAMAT score. In practice, each right answer earns 5 points.
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row">

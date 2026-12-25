@@ -257,7 +257,8 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   question's answer. `submit_set` refuses practice sets for the same reason.
 - **"Missed"** means wrong or blank the last time they were graded on it, in a test or in
   practice. Getting it right takes it off the list.
-- The score is how many they got right. What that's worth in points gets decided in task 1.15.
+- A right answer is worth 5, like on a test. Wrong and "show me" are worth 0: there are no points
+  for a blank here, or tapping "Show answer" would earn points.
 
 **Topic tests** use `start_set` with a topic. The picker gets its numbers from
 `topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice
@@ -282,10 +283,14 @@ zone). Streak = how many days in a row back from today.
 can't read each other's ledger rows, so task 1.16 adds a database function that returns
 only names and totals.
 
-**The game rules** (tasks 1.15 and 1.16; our own choices, not FAMAT rules):
+**The game rules** (tasks 1.15 and 1.16; our own choices, except that points copy FAMAT scoring):
 
-- **10 points per right answer**, in tests and in practice. Wrong and blank give nothing, so
-  an empty test earns 0 points (its FAMAT score is separate and doesn't change).
+- **Points match FAMAT scoring** (changed Dec 25, 2026; it was 10 per right answer). A test
+  earns exactly its score: +5 right, 0 wrong, +1 blank. Practice earns 5 per right answer.
+  The catch we accepted: an empty 30-question test earns 30 points.
+- **New formats pay their own score.** The points are copied from the graded score, never set
+  separately, so ciphering's 12/8/4 will work the same way. Each ledger row links to its
+  attempt, which knows the format, so a separate ciphering or team leaderboard stays possible.
 - **A streak day** is any day with a handed-in test or a checked practice question, in the
   team's time zone. A quit test doesn't count. The streak stays alive until midnight: if you
   haven't practiced yet today, it counts back from yesterday.
@@ -306,8 +311,8 @@ functions don't change:
 | `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
 | `get_leaderboard(team, this_week)` | Place, display name, points and "is this me" for the team's students. |
 
-Both refuse anyone who isn't a current member of that team. The points value (10) lives in
-`private.points_per_right_answer()`; change it with a new migration.
+Both refuse anyone who isn't a current member of that team. To change what an answer is worth,
+edit the format's `scoring`; there's no separate points setting.
 
 ### Later phases (not built in Phase 1)
 
