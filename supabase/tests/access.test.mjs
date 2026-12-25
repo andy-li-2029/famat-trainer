@@ -1337,6 +1337,143 @@ describe("free practice", () => {
   });
 });
 
+describe("points, streaks and the leaderboard", () => {
+  const PRACTICE = "00000000-0000-4000-8000-000000000203"; // added by the free practice migration
+  const practice = async (who) =>
+    (await rows(who, "select public.start_practice($1, $2, $3, null, null, null, false) as id",
+      [TEAM_1, PRACTICE, DIVISION]))[0].id;
+  const check = (who, attempt, position, answer) =>
+    as(who, "select public.check_answer($1, $2, $3)", [attempt, position, answer]);
+  const quit = (who, attempt) => as(who, "select public.quit_set($1)", [attempt]);
+  const paid = (attempt) =>
+    list(OWNER, "select amount from public.points_ledger where attempt_id = $1", [attempt]);
+  /** Days marked for someone, as YYYY-MM-DD, leaving out the made-up ones from setup. */
+  const days = async (who) =>
+    list(OWNER, `select activity_date::text from public.daily_activity
+      where user_id = $1 and activity_date < '2027-01-01'`, [who]);
+  /** A date for team 1 (New York time), this many days ago. */
+  const daysAgo = async (n) =>
+    (await rows(OWNER, `select ((now() at time zone 'America/New_York')::date - $1::int)::text as d`, [n]))[0].d;
+  const progress = async (who, team = TEAM_1) =>
+    (await rows(who, "select * from public.my_progress($1)", [team]))[0];
+  const board = (who, thisWeek = false, team = TEAM_1) =>
+    rows(who, "select * from public.get_leaderboard($1, $2)", [team, thisWeek]);
+
+  test("handing in a test gives 10 per right answer and marks today", async () => {
+    await addFormat(3);
+    const attempt = await start(BEN);
+    await save(BEN, attempt, 1, "B"); // right
+    await save(BEN, attempt, 2, "A"); // wrong; question 3 stays blank
+    assert.equal(await submit(BEN, attempt), 6, "the FAMAT score is still 5 + 0 + 1");
+    assert.deepEqual(await paid(attempt), [10]);
+    assert.deepEqual(await days(BEN), [await daysAgo(0)]);
+    await submit(BEN, attempt);
+    assert.deepEqual(await paid(attempt), [10], "handing in twice pays once");
+  });
+
+  test("an empty test earns no points but still counts the day", async () => {
+    await addFormat(3);
+    const attempt = await start(BEN);
+    await submit(BEN, attempt);
+    assert.deepEqual(await paid(attempt), []);
+    assert.deepEqual(await days(BEN), [await daysAgo(0)]);
+  });
+
+  test("a quit test earns nothing and doesn't count the day", async () => {
+    await addFormat(3);
+    const attempt = await start(BEN);
+    await save(BEN, attempt, 1, "B");
+    await quit(BEN, attempt);
+    assert.deepEqual(await paid(attempt), []);
+    assert.deepEqual(await days(BEN), []);
+  });
+
+  test("a test graded after time ran out counts on the day it was taken", async () => {
+    await addFormat(3);
+    const old = await start(BEN);
+    await save(BEN, old, 1, "B");
+    await secondsLate(old, 3 * 24 * 3600);
+    await start(BEN); // grades the old one
+    assert.deepEqual(await paid(old), [10]);
+    assert.deepEqual(await days(BEN), [await daysAgo(3)]);
+  });
+
+  test("practice pays each right answer the moment it's checked", async () => {
+    await addQuestions(5);
+    const attempt = await practice(BEN);
+    await check(BEN, attempt, 1, "B");
+    assert.deepEqual(await paid(attempt), [10], "paid before the set is over");
+    assert.deepEqual(await days(BEN), [await daysAgo(0)]);
+    await check(BEN, attempt, 2, "A"); // wrong
+    await check(BEN, attempt, 3, null); // "show me"
+    await as(BEN, "select public.finish_practice($1)", [attempt]);
+    assert.deepEqual(await paid(attempt), [10], "finishing pays nothing extra");
+  });
+
+  test("my_progress adds up points and counts the streak back from today", async () => {
+    // The admin is a normal student on team 1 with no points or days yet.
+    assert.deepEqual(await progress(ADMIN),
+      { points_total: 0, points_this_week: 0, streak_days: 0, practiced_today: false });
+
+    await as(OWNER, `insert into public.points_ledger (user_id, team_id, amount, reason, created_at)
+      values ($1, $2, 30, 'x', now()), ($1, $2, 20, 'x', now() - interval '10 days')`, [ADMIN, TEAM_1]);
+    for (const n of [1, 2, 4]) {
+      await as(OWNER, "insert into public.daily_activity values ($1, $2, $3)", [TEAM_1, ADMIN, await daysAgo(n)]);
+    }
+    // Yesterday and the day before, with a gap after: still alive today, not practiced yet.
+    assert.deepEqual(await progress(ADMIN),
+      { points_total: 50, points_this_week: 30, streak_days: 2, practiced_today: false });
+
+    await as(OWNER, "insert into public.daily_activity values ($1, $2, $3)", [TEAM_1, ADMIN, await daysAgo(0)]);
+    assert.equal((await progress(ADMIN)).streak_days, 3);
+    assert.equal((await progress(ADMIN)).practiced_today, true);
+  });
+
+  test("a missed day resets the streak", async () => {
+    await as(OWNER, "insert into public.daily_activity values ($1, $2, $3)", [TEAM_1, ADMIN, await daysAgo(2)]);
+    assert.equal((await progress(ADMIN)).streak_days, 0);
+  });
+
+  test("the leaderboard lists current students with totals, ties sharing a place", async () => {
+    // From setup: Ana 10, Ben 5. The admin has 0. The coach isn't listed.
+    assert.deepEqual(await board(BEN), [
+      { place: 1, display_name: "Ana", points: 10, is_me: false },
+      { place: 2, display_name: "Ben", points: 5, is_me: true },
+      { place: 3, display_name: "Admin", points: 0, is_me: false },
+    ]);
+    await as(OWNER, "insert into public.points_ledger (user_id, team_id, amount, reason) values ($1, $2, 5, 'x')", [ADMIN, TEAM_1]);
+    assert.deepEqual((await board(COACH)).map((r) => [r.place, r.display_name]),
+      [[1, "Ana"], [2, "Admin"], [2, "Ben"]], "a coach can see it too");
+  });
+
+  test("this week leaves out older points", async () => {
+    await as(OWNER, `insert into public.points_ledger (user_id, team_id, amount, reason, created_at)
+      values ($1, $2, 100, 'x', now() - interval '10 days')`, [BEN, TEAM_1]);
+    assert.deepEqual((await board(ANA)).map((r) => [r.display_name, r.points]),
+      [["Ben", 105], ["Ana", 10], ["Admin", 0]]);
+    assert.deepEqual((await board(ANA, true)).map((r) => [r.display_name, r.points]),
+      [["Ana", 10], ["Ben", 5], ["Admin", 0]]);
+  });
+
+  test("only current members can see their own team's numbers", async () => {
+    for (const call of [board, progress]) {
+      await assert.rejects(call(ZOE), /not_on_team/, "another team");
+      await assert.rejects(call(NEWBIE), /not_on_team/, "no team");
+      await assert.rejects(call("anon"), DENIED, "logged out");
+    }
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    await assert.rejects(board(BEN), /not_on_team/, "removed");
+    assert.deepEqual((await board(ANA)).map((r) => r.display_name), ["Ana", "Admin"]);
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    for (const call of ["points_per_right_answer()", `team_date('${TEAM_1}', now())`,
+      `week_start('${TEAM_1}')`, `mark_day('${TEAM_1}', '${ANA}', now())`]) {
+      await assert.rejects(as(ANA, `select private.${call}`), DENIED, call);
+    }
+  });
+});
+
 describe("seed.sql", () => {
   const seed = readFileSync(here("../seed.sql"), "utf8");
   const load = () => db.exec(seed);
