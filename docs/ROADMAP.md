@@ -46,7 +46,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename (part 1 done: JSON files; still to do: CSV template, images) | 6 | Andy |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
 | [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
-| [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Database part done; screens next | 3 | Andy |
+| [ ] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Working, with division, difficulty and missed-before filters; still to do: topic (waits for topics to be loaded) and source | 3 | Andy |
 | [ ] | 1.13 | Mock test and topic test as presets of the engine (mock test done with 1.11; topic test waits for topics to be loaded) | 2 | Shawn |
 | [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy |
 | [x] | 1.15 | Points and daily streaks | 2 | Shawn |

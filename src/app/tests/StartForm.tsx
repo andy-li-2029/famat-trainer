@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthForm } from "@/components/AuthForm";
+import { RadioCards } from "@/components/RadioCards";
 import { withSign } from "@/lib/points";
 import { startMock } from "@/lib/timed-set-actions";
 import type { ReadyDivision, TestFormat } from "@/lib/timed-set";
@@ -54,7 +55,6 @@ export function StartForm({
   );
 }
 
-/** Real radio buttons inside labels, so keyboards and screen readers just work. */
 function Divisions({
   divisions,
   count,
@@ -65,35 +65,16 @@ function Divisions({
   selected?: string;
 }) {
   return (
-    <fieldset>
-      <legend className="mb-2 font-semibold">Division</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {divisions.map((division) => {
-          const ready = division.ready >= count;
-          return (
-            <label
-              key={division.id}
-              className={`flex min-h-14 flex-col justify-center rounded-lg border border-line bg-surface px-3 py-2 has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
-                ready ? "cursor-pointer" : "border-dashed text-muted"
-              }`}
-            >
-              <input
-                type="radio"
-                name="division"
-                value={division.id}
-                required
-                disabled={!ready}
-                defaultChecked={division.id === selected}
-                className="sr-only"
-              />
-              <span className="font-semibold">{division.name}</span>
-              <span className="text-sm">
-                {ready ? "Ready" : `${division.ready} of ${count} questions ready`}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <RadioCards
+      legend="Division"
+      name="division"
+      selected={selected}
+      cards={divisions.map(({ id, name, ready }) => ({
+        value: id,
+        label: name,
+        note: ready >= count ? "Ready" : `${ready} of ${count} questions ready`,
+        disabled: ready < count,
+      }))}
+    />
   );
 }

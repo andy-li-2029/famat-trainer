@@ -11,6 +11,8 @@ export type FormState = {
   code?: string;
   name?: string;
   divisionId?: string;
+  level?: string;
+  onlyMissed?: boolean;
 };
 
 /** A text field from the form. Forms can be faked, so never trust that it's there. */
