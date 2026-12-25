@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { FilePicker } from "@/components/FilePicker";
+import type { TestDetails } from "@/lib/csv-file";
 import { MAX_FILE_BYTES } from "@/lib/question-file";
 import { uploadPicture } from "@/lib/picture-actions";
 import { PICTURE_TYPES } from "@/lib/question-images";
 import { shrinkPicture } from "@/lib/shrink-picture";
 import type { ImportResult, Pictures, Preview } from "@/lib/upload-actions";
+import { DetailsForm } from "./DetailsForm";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -14,6 +16,12 @@ const LOST_CONNECTION = { error: "Couldn't reach the app. Check your internet an
 
 /** "3.png" goes with question 3. */
 const numberIn = (fileName: string) => Number(/^#?0*(\d{1,3})\.\w+$/.exec(fileName)?.[1] ?? 0);
+
+type Upload<Result> = (
+  contents: string,
+  pictures: Pictures,
+  details: TestDetails | null,
+) => Promise<Result>;
 
 /** A picture waiting on this device. It's only sent when you import. */
 type Picture = {
@@ -24,15 +32,23 @@ type Picture = {
   path?: string;
 };
 
-// Pick a file -> the server checks it and sends back a preview -> add pictures -> import.
+const NO_DETAILS: TestDetails = { name: "", division: "", year: "", level: "" };
+
+// Pick a file (a spreadsheet also asks about the test) -> the server checks it and sends back a
+// preview -> add pictures -> import.
 export function UploadForm({
   previewUpload,
   importUpload,
+  divisions,
 }: {
-  previewUpload: (contents: string, pictures: Pictures) => Promise<Preview>;
-  importUpload: (contents: string, pictures: Pictures) => Promise<ImportResult>;
+  previewUpload: Upload<Preview>;
+  importUpload: Upload<ImportResult>;
+  /** Their names. */
+  divisions: string[];
 }) {
   const [contents, setContents] = useState("");
+  /** Only for a spreadsheet. Null means the file is JSON, which describes its own test. */
+  const [details, setDetails] = useState<TestDetails | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   /** By question number. */
   const [pictures, setPictures] = useState<Record<number, Picture>>({});
@@ -42,10 +58,15 @@ export function UploadForm({
   const [result, setResult] = useState<ImportResult | null>(null);
   const [busy, startTransition] = useTransition();
 
-  const check = (text: string, chosen: Record<number, Picture>) =>
+  const check = (
+    text: string,
+    chosen: Record<number, Picture>,
+    about: TestDetails | null,
+  ) =>
     previewUpload(
       text,
       Object.fromEntries(Object.entries(chosen).map(([n, { url }]) => [n, url])),
+      about,
     ).catch(() => LOST_CONNECTION);
 
   function pickFile([file]: File[]) {
@@ -55,15 +76,30 @@ export function UploadForm({
     // Another test's #3 is a different question, so the pictures start over too.
     for (const { url } of Object.values(pictures)) URL.revokeObjectURL(url);
     setPictures({});
+    setDetails(null);
     if (file.size > MAX_FILE_BYTES) {
       setPreview({ error: "This file is too big. Use one file per test." });
       return;
     }
     startTransition(async () => {
       const text = await file.text();
-      const checked = await check(text, {});
       setContents(text);
-      setPreview(checked);
+      // A spreadsheet needs its details first, and then the Preview button checks it.
+      if (/\.json$/i.test(file.name)) setPreview(await check(text, {}, null));
+      else setDetails(NO_DETAILS);
+    });
+  }
+
+  function changeDetails(next: TestDetails) {
+    setDetails(next);
+    // The preview was for the old details, so it has to be checked again.
+    setPreview(null);
+    setResult(null);
+  }
+
+  function previewSpreadsheet() {
+    startTransition(async () => {
+      setPreview(await check(contents, pictures, details));
     });
   }
 
@@ -92,7 +128,7 @@ export function UploadForm({
         picked.add(n);
         next[n] = { blob, url: URL.createObjectURL(blob) };
       }
-      const checked = await check(contents, next);
+      const checked = await check(contents, next, details);
       setPictureProblems(problems);
       // If the check didn't work, keep what's on screen so nothing has to be picked again.
       if ("error" in checked) {
@@ -133,8 +169,15 @@ export function UploadForm({
         paths[n] = path;
       }
       setProgress("Saving the questions…");
-      const done = await importUpload(contents, paths).catch(() => LOST_CONNECTION);
-      setPictures(sent);
+      const done = await importUpload(contents, paths, details).catch(() => LOST_CONNECTION);
+      // Each stored picture belongs to one question, so forget the paths once they're used.
+      setPictures(
+        "error" in done
+          ? sent
+          : Object.fromEntries(
+              Object.entries(sent).map(([n, { blob, url }]) => [n, { blob, url }]),
+            ),
+      );
       setProgress("");
       setResult(done);
     });
@@ -149,12 +192,23 @@ export function UploadForm({
   return (
     <div className="flex flex-col gap-6">
       <FilePicker
-        label={preview ? "Choose another file" : "Choose a file"}
-        accept=".json,application/json"
+        label={preview || details ? "Choose another file" : "Choose a file"}
+        accept=".csv,text/csv,.json,application/json"
         disabled={busy}
         onPick={pickFile}
         className="min-h-14 border-2 border-dashed border-muted bg-surface"
       />
+
+      {details && !imported && (
+        <DetailsForm
+          details={details}
+          divisions={divisions}
+          onChange={changeDetails}
+          onSubmit={previewSpreadsheet}
+          showButton={!preview || "error" in preview}
+          busy={busy}
+        />
+      )}
 
       {/* role="status" makes screen readers say each update as it appears. */}
       <div role="status" className="flex flex-col gap-4 empty:hidden">
@@ -175,6 +229,13 @@ export function UploadForm({
                 {preview.skipped.length > 0 && ` · ${preview.skipped.length} skipped`}
               </p>
             </div>
+            {preview.alreadyThere > 0 && !imported && (
+              <p className="rounded-lg border border-line p-3 text-sm">
+                {plural(preview.alreadyThere, "question")} with the same name and number{" "}
+                {preview.alreadyThere === 1 ? "is" : "are"} already in the bank. Importing replaces
+                any that nobody has verified. If these are new questions, change the name.
+              </p>
+            )}
             {preview.skipped.length > 0 && (
               <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
                 {preview.skipped.map(({ label, reason }, i) => (
