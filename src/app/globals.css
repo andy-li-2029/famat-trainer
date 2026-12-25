@@ -97,23 +97,6 @@
   --figure: #ffffff;
 }
 
-/* Blossom: pink. */
-[data-theme="blossom"] {
-  color-scheme: light;
-  --page: #fdf5f7;
-  --surface: #ffffff;
-  --ink: #33202a;
-  --muted: #74596a;
-  --line: #ecd3dc;
-  --grid: #fdf5f7;
-  --accent: #b8326b;
-  --on-accent: #ffffff;
-  --accent-2: #b8326b;
-  --correct: #1a7a3a;
-  --wrong: #b3261e;
-  --figure: #ffffff;
-}
-
 /* Sage: soft green. */
 [data-theme="sage"] {
   color-scheme: light;
@@ -197,6 +180,23 @@
   --correct: #7fe0a0;
   --wrong: #ff9a8f;
   --figure: #eff5ee;
+}
+
+/* Terminal: near-black and lime, like an old computer screen. */
+[data-theme="terminal"] {
+  color-scheme: dark;
+  --page: #0a0f0a;
+  --surface: #131b13;
+  --ink: #d9f5d6;
+  --muted: #93b893;
+  --line: #2c402c;
+  --grid: #0a0f0a;
+  --accent: #c3f53c;
+  --on-accent: #141c02;
+  --accent-2: #c3f53c;
+  --correct: #5fe08a;
+  --wrong: #ff9089;
+  --figure: #f2f2f2;
 }
 
 /*
