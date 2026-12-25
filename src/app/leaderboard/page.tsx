@@ -33,7 +33,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
         <Tab href="/leaderboard?period=all" label="All time" active={allTime} />
       </nav>
       <p className="text-sm text-muted">
-        {team.name}. 10 points per right answer.{" "}
+        {team.name}. Tests earn their FAMAT score, and practice earns 5 per right answer.{" "}
         {allTime ? "Every point since joining." : "The week starts Monday."}
       </p>
 

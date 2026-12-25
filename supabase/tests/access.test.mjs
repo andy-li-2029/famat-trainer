@@ -1159,7 +1159,7 @@ describe("free practice", () => {
     const graded = await responses(attempt);
     assert.deepEqual(graded.map((r) => r.answer), ["A", "B", null, null]);
     assert.deepEqual(graded.map((r) => r.is_correct), [false, true, false, null]);
-    assert.deepEqual(graded.map((r) => r.points), [0, 1, 0, null]);
+    assert.deepEqual(graded.map((r) => r.points), [0, 5, 0, null]);
     assert.equal((await attemptRow(attempt)).status, "in_progress");
   });
 
@@ -1182,7 +1182,7 @@ describe("free practice", () => {
     assert.deepEqual(await unlocked(BEN), []);
   });
 
-  test("checking the last question ends the set, and the score is how many were right", async () => {
+  test("checking the last question ends the set, and the score is 5 per right answer", async () => {
     await hideOthers();
     await addQuestions(3);
     const attempt = await practice(BEN);
@@ -1190,10 +1190,10 @@ describe("free practice", () => {
     await check(BEN, attempt, 2, "A");
     await check(BEN, attempt, 3, "B");
     const row = await attemptRow(attempt);
-    assert.deepEqual([row.status, row.score], ["submitted", 2]);
+    assert.deepEqual([row.status, row.score], ["submitted", 10]);
     assert.ok(row.submitted_at);
     await check(BEN, attempt, 3, "A"); // a double tap on the last one
-    assert.equal((await attemptRow(attempt)).score, 2);
+    assert.equal((await attemptRow(attempt)).score, 10);
   });
 
   test("finishing early drops the questions they never got to", async () => {
@@ -1206,7 +1206,7 @@ describe("free practice", () => {
     await finish(BEN, attempt);
     await finish(BEN, attempt); // a double tap is harmless
     const row = await attemptRow(attempt);
-    assert.deepEqual([row.status, row.score], ["submitted", 1]);
+    assert.deepEqual([row.status, row.score], ["submitted", 5]);
     assert.deepEqual(await questions(attempt), [first, second]);
     await assert.rejects(check(BEN, attempt, 3, "B"), /question_not_found/);
     // They still count as new, so a mock test starts with them.
@@ -1230,7 +1230,7 @@ describe("free practice", () => {
     assert.equal((await attemptRow(old)).status, "in_progress");
     const next = await practice(BEN);
     assert.notEqual(next, old);
-    assert.deepEqual([(await attemptRow(old)).status, (await attemptRow(old)).score], ["submitted", 1]);
+    assert.deepEqual([(await attemptRow(old)).status, (await attemptRow(old)).score], ["submitted", 5]);
     assert.equal((await attemptRow(next)).status, "in_progress");
     await practice(ANA);
     assert.equal((await attemptRow(next)).status, "in_progress", "someone else's doesn't matter");
@@ -1385,22 +1385,47 @@ describe("points, streaks and the leaderboard", () => {
   const board = (who, thisWeek = false, team = TEAM_1) =>
     rows(who, "select * from public.get_leaderboard($1, $2)", [team, thisWeek]);
 
-  test("handing in a test gives 10 per right answer and marks today", async () => {
+  test("handing in a test earns exactly its FAMAT score and marks today", async () => {
     await addFormat(3);
     const attempt = await start(BEN);
     await save(BEN, attempt, 1, "B"); // right
     await save(BEN, attempt, 2, "A"); // wrong; question 3 stays blank
-    assert.equal(await submit(BEN, attempt), 6, "the FAMAT score is still 5 + 0 + 1");
-    assert.deepEqual(await paid(attempt), [10]);
+    assert.equal(await submit(BEN, attempt), 6, "5 + 0 + 1");
+    assert.deepEqual(await paid(attempt), [6]);
     assert.deepEqual(await days(BEN), [await daysAgo(0)]);
     await submit(BEN, attempt);
-    assert.deepEqual(await paid(attempt), [10], "handing in twice pays once");
+    assert.deepEqual(await paid(attempt), [6], "handing in twice pays once");
   });
 
-  test("an empty test earns no points but still counts the day", async () => {
+  test("an empty test earns its blank points and counts the day", async () => {
     await addFormat(3);
     const attempt = await start(BEN);
     await submit(BEN, attempt);
+    assert.deepEqual(await paid(attempt), [3]);
+    assert.deepEqual(await days(BEN), [await daysAgo(0)]);
+  });
+
+  test("points follow the format's own scoring, even below zero", async () => {
+    await addFormat(3);
+    await as(OWNER, "update public.set_templates set scoring = $1 where id = $2",
+      [{ ...RULES, correct: 12, wrong: -1, blank: 0 }, FORMAT]);
+    const attempt = await start(BEN);
+    await save(BEN, attempt, 1, "B"); // right
+    await save(BEN, attempt, 2, "A"); // wrong; question 3 stays blank
+    assert.equal(await submit(BEN, attempt), 11);
+    assert.deepEqual(await paid(attempt), [11]);
+
+    const worse = await start(BEN);
+    await save(BEN, worse, 1, "A");
+    await submit(BEN, worse);
+    assert.deepEqual(await paid(worse), [-1]);
+  });
+
+  test("a test that scores 0 adds no row but still counts the day", async () => {
+    await addFormat(3);
+    const attempt = await start(BEN);
+    for (const position of [1, 2, 3]) await save(BEN, attempt, position, "A");
+    assert.equal(await submit(BEN, attempt), 0);
     assert.deepEqual(await paid(attempt), []);
     assert.deepEqual(await days(BEN), [await daysAgo(0)]);
   });
@@ -1420,20 +1445,20 @@ describe("points, streaks and the leaderboard", () => {
     await save(BEN, old, 1, "B");
     await secondsLate(old, 3 * 24 * 3600);
     await start(BEN); // grades the old one
-    assert.deepEqual(await paid(old), [10]);
+    assert.deepEqual(await paid(old), [7], "5 for the right one, 1 for each blank");
     assert.deepEqual(await days(BEN), [await daysAgo(3)]);
   });
 
-  test("practice pays each right answer the moment it's checked", async () => {
+  test("practice pays 5 for each right answer the moment it's checked", async () => {
     await addQuestions(5);
     const attempt = await practice(BEN);
     await check(BEN, attempt, 1, "B");
-    assert.deepEqual(await paid(attempt), [10], "paid before the set is over");
+    assert.deepEqual(await paid(attempt), [5], "paid before the set is over");
     assert.deepEqual(await days(BEN), [await daysAgo(0)]);
     await check(BEN, attempt, 2, "A"); // wrong
     await check(BEN, attempt, 3, null); // "show me"
     await as(BEN, "select public.finish_practice($1)", [attempt]);
-    assert.deepEqual(await paid(attempt), [10], "finishing pays nothing extra");
+    assert.deepEqual(await paid(attempt), [5], "wrong, shown and finishing pay nothing");
   });
 
   test("my_progress adds up points and counts the streak back from today", async () => {
@@ -1493,7 +1518,7 @@ describe("points, streaks and the leaderboard", () => {
   });
 
   test("the helper functions can't be called directly", async () => {
-    for (const call of ["points_per_right_answer()", `team_date('${TEAM_1}', now())`,
+    for (const call of [`team_date('${TEAM_1}', now())`,
       `week_start('${TEAM_1}')`, `mark_day('${TEAM_1}', '${ANA}', now())`]) {
       await assert.rejects(as(ANA, `select private.${call}`), DENIED, call);
     }
