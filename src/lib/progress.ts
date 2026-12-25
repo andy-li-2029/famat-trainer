@@ -1,0 +1,46 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+
+// Points, streaks and the leaderboard (tasks 1.15 and 1.16). The rules live in the
+// database (supabase/migrations/..._points_streaks_leaderboard.sql): 10 points per right
+// answer, and a streak day for every day with a handed-in test or a checked practice question.
+
+export type Progress = {
+  points_total: number;
+  points_this_week: number;
+  streak_days: number;
+  /** False means the streak is still alive but needs practice today to keep going. */
+  practiced_today: boolean;
+};
+
+/** The signed-in person's own points and streak on this team. */
+export async function getMyProgress(teamId: string): Promise<Progress> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("my_progress", { target_team_id: teamId })
+    .single<Progress>();
+  if (error) throw new Error("Couldn't load your points.");
+  return data;
+}
+
+export type LeaderboardRow = {
+  place: number;
+  display_name: string;
+  points: number;
+  is_me: boolean;
+};
+
+/** The team's students, best first. Names and totals only. */
+export async function getLeaderboard(teamId: string, thisWeek: boolean): Promise<LeaderboardRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_leaderboard", {
+    target_team_id: teamId,
+    this_week: thisWeek,
+  });
+  if (error) throw new Error("Couldn't load the leaderboard.");
+  // We have no generated database types, so this says what the function returns.
+  return (data ?? []) as LeaderboardRow[];
+}
+
+/** "1 day", "3 days". */
+export const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
