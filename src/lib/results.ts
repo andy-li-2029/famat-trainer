@@ -94,6 +94,8 @@ export type RecentTest = {
   id: string;
   /** Missing if every question on it has been unverified since. */
   divisionId: string | null;
+  /** A topic test (one topic) rather than a mock test. */
+  isTopic: boolean;
   /** Like "Dec 24", in the team's time zone. */
   date: string;
   score: number;
@@ -104,6 +106,7 @@ export type RecentTest = {
 export async function getRecentTests(userId: string, teamId: string): Promise<RecentTest[]> {
   type Row = {
     id: string;
+    mode: string;
     submitted_at: string;
     score: number;
     scoring: Scoring;
@@ -116,7 +119,7 @@ export async function getRecentTests(userId: string, teamId: string): Promise<Re
     .from("attempts")
     // An attempt doesn't store its division, so that comes from its questions.
     .select(
-      "id, submitted_at, score, scoring, team:teams(time_zone), responses(question:questions(division_id))",
+      "id, mode, submitted_at, score, scoring, team:teams(time_zone), responses(question:questions(division_id))",
     )
     .eq("user_id", userId)
     .eq("team_id", teamId)
@@ -127,9 +130,10 @@ export async function getRecentTests(userId: string, teamId: string): Promise<Re
     .overrideTypes<Row[], { merge: false }>();
   if (error) throw new Error("Couldn't load your recent tests.");
 
-  return data.map(({ id, submitted_at, score, scoring, team, responses }) => ({
+  return data.map(({ id, mode, submitted_at, score, scoring, team, responses }) => ({
     id,
     divisionId: responses.find((r) => r.question)?.question?.division_id ?? null,
+    isTopic: mode === "topic",
     date: new Date(submitted_at).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",

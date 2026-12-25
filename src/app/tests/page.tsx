@@ -4,8 +4,15 @@ import Link from "next/link";
 import { Notice } from "@/components/Notice";
 import { requireMember, type DivisionChoice } from "@/lib/account";
 import { getRecentTests, type RecentTest } from "@/lib/results";
-import { getMockFormats, getReadyDivisions, getUnfinished } from "@/lib/timed-set";
+import {
+  getMockFormats,
+  getReadyDivisions,
+  getTopicChoices,
+  getTopicFormats,
+  getUnfinished,
+} from "@/lib/timed-set";
 import { StartForm } from "./StartForm";
+import { TopicStartForm } from "./TopicStartForm";
 
 export const metadata: Metadata = { title: "Tests" };
 
@@ -14,7 +21,7 @@ export default function TestsPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Tests</h1>
-        <p className="text-muted">Timed mock tests, scored like the real thing.</p>
+        <p className="text-muted">Timed mock tests and topic tests, scored like the real thing.</p>
       </div>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Tests />
@@ -33,9 +40,11 @@ async function Tests() {
     );
   }
 
-  const [formats, divisions, recent] = await Promise.all([
+  const [formats, topicFormats, divisions, topics, recent] = await Promise.all([
     getMockFormats(),
+    getTopicFormats(),
     getReadyDivisions(team.id),
+    getTopicChoices(team.id),
     getRecentTests(userId, team.id),
   ]);
   return (
@@ -52,6 +61,15 @@ async function Tests() {
           key={`${userId}-${format.id}`} // a fresh form for each person (see setup/page.tsx)
           format={format}
           divisions={divisions}
+          myDivisionId={division.id}
+        />
+      ))}
+      {topicFormats.map((format) => (
+        <TopicStartForm
+          key={`${userId}-${format.id}`}
+          format={format}
+          divisions={divisions}
+          topics={topics}
           myDivisionId={division.id}
         />
       ))}
@@ -74,7 +92,8 @@ function RecentTests({ tests, divisions }: { tests: RecentTest[]; divisions: Div
             >
               <span>
                 <span className="block font-semibold">
-                  {divisions.find((division) => division.id === test.divisionId)?.name ?? "Mock test"}
+                  {divisions.find((division) => division.id === test.divisionId)?.name ?? "Test"}
+                  {test.isTopic ? " · Topic test" : " · Mock test"}
                 </span>
                 <span className="text-sm text-muted">{test.date}</span>
               </span>
