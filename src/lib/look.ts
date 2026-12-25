@@ -10,13 +10,13 @@ export const THEMES = [
   { value: "notebook", label: "Notebook", dark: false },
   { value: "paper", label: "Paper", dark: false },
   { value: "newsprint", label: "Newsprint", dark: false },
-  { value: "blossom", label: "Blossom", dark: false },
   { value: "sage", label: "Sage", dark: false },
   { value: "lagoon", label: "Lagoon", dark: false },
   { value: "chalkboard", label: "Chalkboard", dark: true },
   { value: "graphite", label: "Graphite", dark: true },
   { value: "blackout", label: "Blackout", dark: true },
   { value: "forest", label: "Forest", dark: true },
+  { value: "terminal", label: "Terminal", dark: true },
 ];
 
 export const FONTS = [
@@ -34,16 +34,22 @@ export const SIZES = [
   { value: "extra-large", label: "Extra large" },
 ];
 
-/** Follow the device: Notebook when it's in light mode, Chalkboard when it's in dark mode. */
+export const LIGHT_THEMES = THEMES.filter(({ dark }) => !dark);
+export const DARK_THEMES = THEMES.filter(({ dark }) => dark);
+
+/** Follow the device: the student's "light" theme when it's in light mode, "dark" in dark mode. */
 export const MATCH_DEVICE = "system";
 
-export type LookSetting = "theme" | "font" | "size";
+/** "light" and "dark" are the two themes MATCH_DEVICE switches between. */
+export type LookSetting = "theme" | "light" | "dark" | "font" | "size";
 
 const values = (options: { value: string }[]) => options.map(({ value }) => value);
 
 /** What can be saved for each setting. Anything else counts as nothing saved. */
 const ALLOWED: Record<LookSetting, string[]> = {
   theme: values(THEMES),
+  light: values(LIGHT_THEMES),
+  dark: values(DARK_THEMES),
   font: values(FONTS),
   size: values(SIZES),
 };
@@ -51,6 +57,8 @@ const ALLOWED: Record<LookSetting, string[]> = {
 /** What someone gets if they never picked. */
 const DEFAULTS: Record<LookSetting, string> = {
   theme: MATCH_DEVICE,
+  light: "notebook",
+  dark: "chalkboard",
   font: "standard",
   size: "normal",
 };
@@ -78,8 +86,8 @@ export function applyLook() {
   show("size", readChoice("size"));
 }
 
-function show(setting: LookSetting, choice: string) {
-  const device = () => (window.matchMedia(DARK_QUERY).matches ? "chalkboard" : "notebook");
+function show(setting: "theme" | "font" | "size", choice: string) {
+  const device = () => readChoice(window.matchMedia(DARK_QUERY).matches ? "dark" : "light");
   document.documentElement.setAttribute(
     `data-${setting}`,
     choice === MATCH_DEVICE ? device() : choice,
@@ -96,7 +104,7 @@ export function saveChoice(setting: LookSetting, choice: string) {
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
   // After the event, because LookWatcher shows what's saved, and maybe nothing could be.
-  show(setting, choice);
+  if (setting !== "light" && setting !== "dark") show(setting, choice);
 }
 
 /**
@@ -118,4 +126,4 @@ export function subscribeToLook(onChange: () => void) {
 
 // Runs in <head> before the page is drawn, so there's no flash of the wrong look. It must be
 // plain, self-contained JavaScript (it can't import code), so it repeats what applyLook does.
-export const LOOK_STARTUP_SCRIPT = `(function(){try{var a=${JSON.stringify(ALLOWED)},d=${JSON.stringify(DEFAULTS)};for(var s in a){var c=localStorage.getItem("famat-"+s);if(a[s].indexOf(c)<0)c=d[s];if(c==="${MATCH_DEVICE}")c=window.matchMedia("${DARK_QUERY}").matches?"chalkboard":"notebook";document.documentElement.setAttribute("data-"+s,c)}}catch(e){}})()`;
+export const LOOK_STARTUP_SCRIPT = `(function(){try{var a=${JSON.stringify(ALLOWED)},v=${JSON.stringify(DEFAULTS)},s;for(s in a){var c=localStorage.getItem("famat-"+s);if(a[s].indexOf(c)>=0)v[s]=c}if(v.theme==="${MATCH_DEVICE}")v.theme=window.matchMedia("${DARK_QUERY}").matches?v.dark:v.light;["theme","font","size"].forEach(function(s){document.documentElement.setAttribute("data-"+s,v[s])})}catch(e){}})()`;
