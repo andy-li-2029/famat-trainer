@@ -1,5 +1,6 @@
 import "server-only";
 import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
+import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads questions for the question bank pages. Those pages are for coaches and site admins:
@@ -15,6 +16,7 @@ export type BankQuestion = {
   shared_stem: string | null;
   prompt: string;
   choices: string[];
+  images: StoredImage[];
   verified: boolean;
   source: { id: string; name: string };
   division: { id: string; name: string };
@@ -24,7 +26,7 @@ export type BankQuestion = {
   steps: { verified: boolean; lesson: { title: string; verified: boolean } }[];
 };
 
-const COLUMNS = `id, source_detail, difficulty, shared_stem, prompt, choices, verified,
+const COLUMNS = `id, source_detail, difficulty, shared_stem, prompt, choices, images, verified,
   source:sources(id, name), division:divisions(id, name),
   answer:question_answers(correct_choice, solution),
   steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))`;
@@ -129,14 +131,14 @@ export function forDisplay(question: BankQuestion): {
   question: QuestionForDisplay;
   answer?: { correct: ChoiceLetter; solution: string | null };
 } {
-  const { id, shared_stem, prompt, choices, answer } = question;
+  const { id, shared_stem, prompt, choices, images, answer } = question;
   return {
     question: {
       id,
       sharedStem: shared_stem,
       prompt,
       choices: choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-      images: [], // Diagrams arrive with the rest of task 1.9.
+      images: imagesForDisplay(images),
     },
     answer: answer ? { correct: answer.correct_choice, solution: answer.solution } : undefined,
   };

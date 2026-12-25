@@ -1726,3 +1726,78 @@ describe("seed.sql", () => {
     assert.deepEqual(await list(OWNER, "select id from public.topics"), before);
   });
 });
+
+describe("question pictures", () => {
+  const file = (team, short) => `${team}/${id(short)}.png`;
+  const add = (who, name, bucket = "question-images") =>
+    as(who, "insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+  const seenBy = (who) => list(who, "select name from storage.objects");
+  const attach = (question, name) =>
+    as(OWNER, "update public.questions set images = $1 where id = $2", [
+      JSON.stringify([{ path: name }]), question,
+    ]);
+
+  test("the bucket is private and only takes small pictures", async () => {
+    const [bucket] = await rows(OWNER, "select * from storage.buckets");
+    assert.equal(bucket.public, false);
+    assert.equal(bucket.file_size_limit, 1000000);
+    assert.deepEqual(bucket.allowed_mime_types, ["image/png", "image/jpeg"]);
+  });
+
+  test("only a team's coaches and site admins add pictures, to that team only", async () => {
+    await add(COACH, file(TEAM_1, "f1"));
+    await add(ADMIN, file(TEAM_1, "f2"));
+    await assert.rejects(add(COACH_2, file(TEAM_1, "f3")), DENIED);
+    await assert.rejects(add(ANA, file(TEAM_1, "f3")), DENIED);
+    await assert.rejects(add("anon", file(TEAM_1, "f3")), DENIED);
+    for (const name of ["f3.png", `${TEAM_1}/cat.png`, `${TEAM_1}/${id("f3")}.svg`,
+      `${TEAM_1}/x/${id("f3")}.png`]) {
+      await assert.rejects(add(COACH, name), DENIED, name);
+    }
+  });
+
+  test("students see a picture only while it's on a verified question of their team", async () => {
+    const [verified, unverified, loose, other] =
+      [file(TEAM_1, "f1"), file(TEAM_1, "f2"), file(TEAM_1, "f3"), file(TEAM_2, "f4")];
+    for (const name of [verified, unverified, loose, other]) await add(OWNER, name);
+    await attach(Q_NEVER_SEEN, verified);
+    await attach(Q_UNVERIFIED, unverified);
+    await attach(Q_TEAM_2, other);
+
+    assert.deepEqual(await seenBy(ANA), [verified]);
+    assert.deepEqual(await seenBy(COACH), [verified, unverified, loose].sort());
+    assert.deepEqual(await seenBy(ZOE), [other]);
+    assert.deepEqual(await seenBy(COACH_2), [other]);
+    assert.deepEqual(await seenBy(NEWBIE), []);
+    assert.deepEqual(await seenBy(ADMIN), [verified, unverified, loose, other].sort());
+    assert.deepEqual(await seenBy("anon").catch(() => []), []);
+
+    await as(OWNER, "update public.questions set verified = false where id = $1", [Q_NEVER_SEEN]);
+    assert.deepEqual(await seenBy(ANA), []);
+  });
+
+  test("listing another team's file on your own question doesn't open it", async () => {
+    await add(OWNER, file(TEAM_1, "f1"));
+    await attach(Q_TEAM_2, file(TEAM_1, "f1"));
+    assert.deepEqual(await seenBy(COACH_2), []);
+    assert.deepEqual(await seenBy(ZOE), []);
+  });
+
+  test("nobody can change a file, and only editors delete them", async () => {
+    await add(OWNER, file(TEAM_1, "f1"));
+    await attach(Q_NEVER_SEEN, file(TEAM_1, "f1"));
+    for (const who of [ANA, COACH, COACH_2, ADMIN]) {
+      assert.equal(await changed(who, "update storage.objects set name = 'x'"), 0);
+    }
+    assert.equal(await changed(ANA, "delete from storage.objects"), 0);
+    assert.equal(await changed(COACH_2, "delete from storage.objects"), 0);
+    assert.equal(await changed(COACH, "delete from storage.objects"), 1);
+  });
+
+  test("other buckets stay closed", async () => {
+    await as(OWNER, "insert into storage.buckets (id, name) values ('other', 'other')");
+    await assert.rejects(add(ADMIN, file(TEAM_1, "f1"), "other"), DENIED);
+    await add(OWNER, file(TEAM_1, "f1"), "other");
+    assert.deepEqual(await seenBy(ADMIN), []);
+  });
+});

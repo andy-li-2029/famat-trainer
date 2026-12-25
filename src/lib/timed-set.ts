@@ -3,6 +3,7 @@ import type { DivisionChoice } from "@/lib/account";
 import { getDivisions } from "@/lib/account";
 import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
+import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads timed sets (mock tests) for the student taking them. Everything that changes one goes
@@ -161,7 +162,13 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
     responses: {
       position: number;
       answer: ChoiceLetter | null;
-      question: { id: string; shared_stem: string | null; prompt: string; choices: string[] } | null;
+      question: {
+        id: string;
+        shared_stem: string | null;
+        prompt: string;
+        choices: string[];
+        images: StoredImage[];
+      } | null;
     }[];
   };
 
@@ -170,7 +177,7 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
   const { data, error } = await supabase
     .from("attempts")
     .select(
-      "status, deadline_at, score, scoring, responses(position, answer, question:questions(id, shared_stem, prompt, choices))",
+      "status, deadline_at, score, scoring, responses(position, answer, question:questions(id, shared_stem, prompt, choices, images))",
     )
     .eq("id", id)
     .eq("user_id", userId)
@@ -202,7 +209,7 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
           sharedStem: question.shared_stem,
           prompt: question.prompt,
           choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-          images: [], // Diagrams arrive with the rest of task 1.9.
+          images: imagesForDisplay(question.images),
         },
       })),
   };

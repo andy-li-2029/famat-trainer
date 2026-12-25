@@ -27,7 +27,7 @@ async function Upload() {
     <>
       <p className="text-muted">
         Pick one test file (.json) to add to {team.name}&apos;s questions. You&apos;ll see a
-        preview first.
+        preview first, and you can add pictures there.
       </p>
       <UploadForm
         key={userId} // a fresh form for each person (see setup/page.tsx)

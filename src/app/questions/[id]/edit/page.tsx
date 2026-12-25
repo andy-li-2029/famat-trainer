@@ -4,6 +4,7 @@ import { TextLink } from "@/components/AuthForm";
 import { requireEditor } from "@/lib/account";
 import { getQuestion } from "@/lib/question-bank";
 import { EditForm } from "./EditForm";
+import { PictureEditor } from "./PictureEditor";
 
 export const metadata: Metadata = { title: "Edit question" };
 
@@ -40,10 +41,17 @@ async function Edit({ params, searchParams }: PageProps<"/questions/[id]/edit">)
       <p className="text-muted">
         {question.source_detail} · {question.source.name}
       </p>
+      <PictureEditor
+        key={userId + question.id}
+        questionId={question.id}
+        saved={question.images}
+        verified={question.verified}
+      />
       <EditForm
         // A fresh form for each person (see setup/page.tsx), and whenever the saved question
-        // changes, so old typing can't overwrite a newer version.
-        key={userId + JSON.stringify(question)}
+        // changes, so old typing can't overwrite a newer version. Pictures save by themselves
+        // (and unverify the question), and that shouldn't throw away what someone is typing.
+        key={userId + JSON.stringify({ ...question, images: null, verified: null })}
         question={question}
         backTo={
           from === "check"

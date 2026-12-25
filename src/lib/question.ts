@@ -18,7 +18,7 @@ export type QuestionForDisplay = {
   prompt: string;
   /** Up to five choices, A–E. Each text is Markdown + LaTeX. */
   choices: { letter: ChoiceLetter; text: string }[];
-  /** Diagrams shown under the prompt (Supabase Storage URLs). */
+  /** Diagrams shown under the prompt (see question-images.ts). */
   images: { src: string; alt?: string }[];
 };
 

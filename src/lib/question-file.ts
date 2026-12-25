@@ -12,6 +12,7 @@
 //         "needs_image": false, "flags": [] }
 //     ]
 //   }
+// `needs_image` means it can't load without its picture, which is uploaded next to the file.
 // `match` is whether Claude's own answer agreed with the answer key.
 
 import type { ChoiceLetter } from "@/lib/question";
@@ -61,8 +62,11 @@ const isObject = (value: unknown): value is Json =>
 const text = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 
-/** Returns the file's questions, or a sentence saying why the whole file can't be used. */
-export function readQuestionFile(contents: string): QuestionFile | string {
+/**
+ * Returns the file's questions, or a sentence saying why the whole file can't be used.
+ * `pictured` is the numbers of the questions that have a picture to go with them.
+ */
+export function readQuestionFile(contents: string, pictured: number[] = []): QuestionFile | string {
   let file: unknown;
   try {
     file = JSON.parse(contents);
@@ -89,7 +93,7 @@ export function readQuestionFile(contents: string): QuestionFile | string {
       skipped.push({ label: `Item ${i + 1} in the file`, reason: "It has no question number." });
       return;
     }
-    const question = seen.has(n) ? "This number is used twice." : readQuestion(n, raw);
+    const question = seen.has(n) ? "This number is used twice." : readQuestion(n, raw, pictured.includes(n));
     seen.add(n);
     if (typeof question === "string") skipped.push({ label: `#${n}`, reason: question });
     else ready.push(question);
@@ -119,12 +123,12 @@ function readTest(raw: Json): FileTest | string {
 }
 
 /** Returns the question, or why it's skipped. */
-function readQuestion(n: number, raw: Json): FileQuestion | string {
+function readQuestion(n: number, raw: Json, hasPicture: boolean): FileQuestion | string {
   // Our rule: a question with a doubt attached stays out of the bank.
   if (raw.flags !== undefined && !Array.isArray(raw.flags)) return "Its flags aren't a list.";
   if (raw.flags?.length) return `Flagged: ${raw.flags.join("; ")}`;
   if (raw.match === false) return "Claude's answer doesn't match the answer key.";
-  if (raw.needs_image) return "It needs its diagram, and uploading those isn't built yet.";
+  if (raw.needs_image && !hasPicture) return `It needs its picture. Add one named ${n}.png.`;
 
   const prompt = text(raw.prompt);
   if (!prompt) return "It has no question text.";
