@@ -5,6 +5,8 @@ import { requireMember } from "@/lib/account";
 import { field, type FormState } from "@/lib/form-state";
 import { LEVELS } from "@/lib/practice-levels";
 import type { ChoiceLetter } from "@/lib/question";
+import { isId } from "@/lib/question-bank";
+import { SOURCE_LEVELS } from "@/lib/source-levels";
 import { createClient } from "@/lib/supabase/server";
 
 /** Starts a practice set. If they had one going, the database ends it. */
@@ -13,7 +15,10 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   const divisionId = field(form, "division");
   const level = LEVELS.find(({ id }) => id === field(form, "level")) ?? LEVELS[0];
   const onlyMissed = field(form, "missed") === "on";
-  const refill = { divisionId, level: level.id, onlyMissed };
+  const topicId = field(form, "topic");
+  // One dropdown for both: a level's name, or one test's id.
+  const source = field(form, "source");
+  const refill = { divisionId, level: level.id, onlyMissed, topicId, source };
   if (!divisionId) return { ...refill, error: "Pick a division." };
 
   const supabase = await createClient();
@@ -21,6 +26,9 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
     target_team_id: team.id,
     target_template_id: field(form, "format"),
     target_division_id: divisionId,
+    target_topic_id: isId(topicId) ? topicId : null,
+    target_source_level: SOURCE_LEVELS.find(({ id }) => id === source)?.id ?? null,
+    target_source_id: isId(source) ? source : null,
     lowest_number: level.lowest,
     highest_number: level.highest,
     only_missed: onlyMissed,
@@ -29,8 +37,8 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
     return {
       ...refill,
       error: onlyMissed
-        ? "You don't have any missed questions here. Try another level, or turn off “Only ones I missed.”"
-        : "There aren't any questions like that yet. Try another level.",
+        ? "You don't have any missed questions here. Change a filter, or turn off “Only ones I missed.”"
+        : "No questions match all of those filters. Try changing one.",
     };
   }
   if (error?.message.includes("test_in_progress")) return { ...refill, error: LOCKED };

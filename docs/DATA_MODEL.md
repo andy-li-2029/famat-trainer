@@ -212,7 +212,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
-| `free_practice` | A division, and if they want: a topic, a range of question numbers, only ones they missed |
+| `free_practice` | A division, and if they want: a topic, one test or a whole level (such as every regional), a range of question numbers, only ones they missed |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
 skips that choice. Real topic names never go in the public repo, so there's one shared
@@ -259,6 +259,8 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   practice. Getting it right takes it off the list.
 - A right answer is worth 5, like on a test. Wrong and "show me" are worth 0: there are no points
   for a blank here, or tapping "Show answer" would earn points.
+- **The list of tests** comes from `source_question_counts(team)`: each test with verified multiple
+  choice questions, and how many it has per division. It runs as the caller (RLS applies).
 
 **Topic tests** use `start_set` with a topic. The picker gets its numbers from
 `topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice

@@ -12,6 +12,9 @@ export type FormState = {
   name?: string;
   divisionId?: string;
   level?: string;
+  topicId?: string;
+  /** A test's id, or a whole level such as "regional". */
+  source?: string;
   onlyMissed?: boolean;
 };
 
