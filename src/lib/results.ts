@@ -92,20 +92,25 @@ function checkedSteps(
   return { lessonTitle: steps.lesson?.verified ? steps.lesson.title : null };
 }
 
-export type RecentTest = {
+export type PastTest = {
   id: string;
   /** Missing if every question on it has been unverified since. */
   divisionId: string | null;
   /** A topic test (one topic) rather than a mock test. */
   isTopic: boolean;
-  /** Like "Dec 24", in the team's time zone. */
+  /** Like "Dec 24", in the team's time zone. Other years get the year too. */
   date: string;
   score: number;
   best: number;
 };
 
-/** The last few tests this student handed in, newest first. Quit tests aren't included. */
-export async function getRecentTests(userId: string, teamId: string): Promise<RecentTest[]> {
+/** Tests this student handed in, newest first: all of them, or the last few. Quit tests aren't
+ *  included. */
+export async function getPastTests(
+  userId: string,
+  teamId: string,
+  howMany?: number,
+): Promise<PastTest[]> {
   type Row = {
     id: string;
     mode: string;
@@ -113,35 +118,59 @@ export async function getRecentTests(userId: string, teamId: string): Promise<Re
     score: number;
     scoring: Scoring;
     team: { time_zone: string };
-    responses: { question: { division_id: string } | null }[];
+    total: { count: number }[];
+    sample: { question: { division_id: string } }[];
   };
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("attempts")
-    // An attempt doesn't store its division, so that comes from its questions.
+    // An attempt doesn't store its division, so that comes from one of its questions. One is
+    // enough, and asking for all 30 would add up over a season of tests.
     .select(
-      "id, mode, submitted_at, score, scoring, team:teams(time_zone), responses(question:questions(division_id))",
+      "id, mode, submitted_at, score, scoring, team:teams(time_zone), total:responses(count), sample:responses(question:questions!inner(division_id))",
     )
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("status", "submitted")
     .not("deadline_at", "is", null)
     .order("submitted_at", { ascending: false })
-    .limit(5)
-    .overrideTypes<Row[], { merge: false }>();
-  if (error) throw new Error("Couldn't load your recent tests.");
+    .limit(1, { referencedTable: "sample" });
+  if (howMany) query = query.limit(howMany);
+  const { data, error } = await query.overrideTypes<Row[], { merge: false }>();
+  if (error) throw new Error("Couldn't load your past tests.");
 
-  return data.map(({ id, mode, submitted_at, score, scoring, team, responses }) => ({
+  return data.map(({ id, mode, submitted_at, score, scoring, team, total, sample }) => ({
     id,
-    divisionId: responses.find((r) => r.question)?.question?.division_id ?? null,
+    divisionId: sample[0]?.question.division_id ?? null,
     isTopic: mode === "topic",
-    date: new Date(submitted_at).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: team.time_zone,
-    }),
+    date: shortDate(new Date(submitted_at), team.time_zone),
     score,
-    best: responses.length * scoring.correct,
+    best: (total[0]?.count ?? 0) * scoring.correct,
   }));
+}
+
+function shortDate(date: Date, timeZone: string) {
+  const year = (day: Date) => day.toLocaleDateString("en-US", { year: "numeric", timeZone });
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: year(date) === year(new Date()) ? undefined : "numeric",
+    timeZone,
+  });
+}
+
+/** How many different questions they've gotten right at least once, in tests and practice. */
+export async function countSolved(userId: string, teamId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("questions")
+    .select("id, responses!inner(attempt:attempts!inner(user_id))", { count: "exact", head: true })
+    .eq("team_id", teamId)
+    .eq("verified", true)
+    .eq("responses.is_correct", true)
+    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    .eq("responses.attempt.user_id", userId);
+  if (error) throw new Error("Couldn't count the questions you've solved.");
+  return count ?? 0;
 }
