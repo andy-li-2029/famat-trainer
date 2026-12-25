@@ -259,6 +259,10 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   practice. Getting it right takes it off the list.
 - The score is how many they got right. What that's worth in points gets decided in task 1.15.
 
+**Topic tests** use `start_set` with a topic. The picker gets its numbers from
+`topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice
+questions this team has per division. It runs as the caller (RLS applies), so it reveals nothing new.
+
 Two rules for these functions, and any we add later:
 - **They skip RLS** (`security definer`), so they must check for themselves who is asking, and
   pick only `verified` questions from the student's team.
