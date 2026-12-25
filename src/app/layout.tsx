@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AppNav } from "@/components/AppNav";
-import { ThemeWatcher } from "@/components/ThemeWatcher";
-import { THEME_STARTUP_SCRIPT } from "@/lib/theme";
+import { LookWatcher } from "@/components/LookWatcher";
+import { FONT_VARIABLES } from "@/lib/fonts";
+import { LOOK_STARTUP_SCRIPT } from "@/lib/look";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,15 +19,15 @@ export const viewport: Viewport = { viewportFit: "cover" };
 // The root layout wraps every page in the app.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the startup script changes data-theme on
-    // <html> before React loads, and that difference is expected.
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    // suppressHydrationWarning: the startup script changes attributes
+    // on <html> before React loads, and that difference is expected.
+    <html lang="en" className={`h-full antialiased ${FONT_VARIABLES}`} suppressHydrationWarning>
       <head>
-        {/* Sets the theme before anything is drawn (see src/lib/theme.ts). */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_STARTUP_SCRIPT }} />
+        {/* Sets the theme, font and text size before anything is drawn (see src/lib/look.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: LOOK_STARTUP_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
-        <ThemeWatcher />
+        <LookWatcher />
         {/* The menu needs to know the page's address. For addresses with an id in them, such as
             /questions/[id], that isn't known when the app is built, so the menu fills in when
             someone opens the page. The empty bar holds its place. */}

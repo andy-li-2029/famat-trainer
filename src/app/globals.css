@@ -15,14 +15,15 @@
     grid       faint background grid lines
     accent     main highlight: active tab, buttons, links
     on-accent  text drawn on top of accent
-    accent-2   second highlight (Chalkboard teal; same as accent in Notebook)
+    accent-2   second highlight (Chalkboard teal; same as accent in the others)
     correct    right answers in show-answer mode (text, borders, light tints)
     wrong      wrong answers and math errors
     figure     background behind question diagrams; light in every theme,
                because diagrams are drawn in dark ink for paper
 
   Every text/background pair was checked for at least 4.5:1 contrast (WCAG AA).
-  When adding a theme, copy a block below and check contrast again.
+  When adding a theme, copy a block below, check contrast again, and add it to the list in
+  src/lib/look.ts.
 */
 
 /* Notebook (light), also the fallback if the startup script can't run. */
@@ -60,6 +61,182 @@
   --figure: #f3f1e7;
 }
 
+/* The themes below have no grid: like Chalkboard's, theirs matches the page. */
+
+/* Paper: black on plain white. */
+[data-theme="paper"] {
+  color-scheme: light;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --ink: #111111;
+  --muted: #5a5a5a;
+  --line: #d4d4d4;
+  --grid: #ffffff;
+  --accent: #111111;
+  --on-accent: #ffffff;
+  --accent-2: #111111;
+  --correct: #1a7a3a;
+  --wrong: #b3261e;
+  --figure: #ffffff;
+}
+
+/* Newsprint: soft gray. */
+[data-theme="newsprint"] {
+  color-scheme: light;
+  --page: #ebebeb;
+  --surface: #f8f8f8;
+  --ink: #1c1c1c;
+  --muted: #555555;
+  --line: #c9c9c9;
+  --grid: #ebebeb;
+  --accent: #3d3d3d;
+  --on-accent: #ffffff;
+  --accent-2: #3d3d3d;
+  --correct: #166b32;
+  --wrong: #a8231c;
+  --figure: #ffffff;
+}
+
+/* Blossom: pink. */
+[data-theme="blossom"] {
+  color-scheme: light;
+  --page: #fdf5f7;
+  --surface: #ffffff;
+  --ink: #33202a;
+  --muted: #74596a;
+  --line: #ecd3dc;
+  --grid: #fdf5f7;
+  --accent: #b8326b;
+  --on-accent: #ffffff;
+  --accent-2: #b8326b;
+  --correct: #1a7a3a;
+  --wrong: #b3261e;
+  --figure: #ffffff;
+}
+
+/* Sage: soft green. */
+[data-theme="sage"] {
+  color-scheme: light;
+  --page: #f3f7f1;
+  --surface: #ffffff;
+  --ink: #1f2b22;
+  --muted: #56655a;
+  --line: #cfdccf;
+  --grid: #f3f7f1;
+  --accent: #2b6e4f;
+  --on-accent: #ffffff;
+  --accent-2: #2b6e4f;
+  --correct: #1a7a3a;
+  --wrong: #b3261e;
+  --figure: #ffffff;
+}
+
+/* Lagoon: aqua and orange. */
+[data-theme="lagoon"] {
+  color-scheme: light;
+  --page: #e6f6f7;
+  --surface: #ffffff;
+  --ink: #0f2c33;
+  --muted: #44636a;
+  --line: #b5dbdf;
+  --grid: #e6f6f7;
+  --accent: #c2410c;
+  --on-accent: #ffffff;
+  --accent-2: #c2410c;
+  --correct: #1a7040;
+  --wrong: #b01f3c;
+  --figure: #ffffff;
+}
+
+/* Graphite: charcoal gray. */
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --page: #232323;
+  --surface: #2f2f2f;
+  --ink: #f2f2f2;
+  --muted: #bdbdbd;
+  --line: #4a4a4a;
+  --grid: #232323;
+  --accent: #d6d6d6;
+  --on-accent: #1a1a1a;
+  --accent-2: #d6d6d6;
+  --correct: #7fdc94;
+  --wrong: #ff9c95;
+  --figure: #f2f2f2;
+}
+
+/* Blackout: white on black. */
+[data-theme="blackout"] {
+  color-scheme: dark;
+  --page: #000000;
+  --surface: #0f0f0f;
+  --ink: #ffffff;
+  --muted: #b0b0b0;
+  --line: #383838;
+  --grid: #000000;
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --accent-2: #ffffff;
+  --correct: #6fdc8c;
+  --wrong: #ff8f85;
+  --figure: #f2f2f2;
+}
+
+/* Forest: deep green and gold. */
+[data-theme="forest"] {
+  color-scheme: dark;
+  --page: #10211b;
+  --surface: #183027;
+  --ink: #eff5ee;
+  --muted: #afc2b6;
+  --line: #31503f;
+  --grid: #10211b;
+  --accent: #f0b45a;
+  --on-accent: #20160a;
+  --accent-2: #f0b45a;
+  --correct: #7fe0a0;
+  --wrong: #ff9a8f;
+  --figure: #eff5ee;
+}
+
+/*
+  FONTS
+  One block per choice in src/lib/look.ts. The --font-... variables are fonts we serve
+  ourselves (src/lib/fonts.ts); the rest are built into the device. Math keeps KaTeX's font.
+*/
+:root,
+[data-font="standard"] {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+[data-font="book"] {
+  --font-body: Georgia, "Noto Serif", serif;
+}
+[data-font="times"] {
+  --font-body: "Times New Roman", var(--font-tinos), serif;
+}
+[data-font="wide"] {
+  --font-body: var(--font-lexend), sans-serif;
+}
+[data-font="handwritten"] {
+  --font-body: var(--font-patrick-hand), cursive;
+}
+[data-font="comic"] {
+  --font-body: var(--font-comic-neue), cursive;
+}
+
+/*
+  TEXT SIZE
+  Tailwind measures text and spacing in rem, which means "times the size set here". So this one
+  number scales the whole app. In percent, so it adds to the text size set in the browser.
+  Usually 16px, 19px and 22px.
+*/
+:root[data-size="large"] {
+  font-size: 118.75%;
+}
+:root[data-size="extra-large"] {
+  font-size: 137.5%;
+}
+
 /*
   Wire the tokens into Tailwind. The "initial" lines switch off Tailwind's
   built-in palette and fonts, so a hard-coded color like bg-red-500
@@ -79,16 +256,15 @@
   --color-wrong: var(--wrong);
   --color-figure: var(--figure);
 
-  /* System fonts: built into every device, nothing to download. */
   --font-*: initial;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
 }
 
 body {
   background-color: var(--page);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   /* Faint notebook grid: thin lines every 24px, both directions. */
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),

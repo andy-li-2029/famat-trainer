@@ -98,7 +98,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [ ] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | |
 | [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | |
 | [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy |
-| [ ] | 2.10 | More preset themes (2 to 3 light, 2 to 3 dark) + text size setting | 2 | |
+| [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy |
 | [ ] | 2.11 | Problem of the Day (see fun ideas) | 2 | |
 | [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
 | [ ] | 2.13 | Bookmarks: save a question and find it again later | 2 | |
