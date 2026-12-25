@@ -150,7 +150,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 20);
+    assert.equal(tables.length, 21);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -1799,5 +1799,89 @@ describe("question pictures", () => {
     await assert.rejects(add(ADMIN, file(TEAM_1, "f1"), "other"), DENIED);
     await add(OWNER, file(TEAM_1, "f1"), "other");
     assert.deepEqual(await seenBy(ADMIN), []);
+  });
+});
+
+describe("question reports", () => {
+  const report = (who, question, reason = "typo", note = null) =>
+    as(who, "select public.report_question($1, $2, $3)", [question, reason, note]);
+  const seenBy = (who) => list(who, "select question_id from public.question_reports");
+
+  test("a student can report a question once they've been graded on it", async () => {
+    await report(ANA, Q_ANSWERED, "wrong_answer", "  It should be C.  ");
+    const saved = await rows(OWNER, "select * from public.question_reports");
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].reporter_id, ANA);
+    assert.equal(saved[0].reason, "wrong_answer");
+    assert.equal(saved[0].note, "It should be C.");
+    assert.equal(saved[0].resolved_at, null);
+  });
+
+  test("anything else is refused the same way, so it gives nothing away", async () => {
+    for (const question of [Q_IN_PROGRESS, Q_NEVER_SEEN, Q_UNVERIFIED, Q_TEAM_2, id("99")]) {
+      await assert.rejects(report(ANA, question), /question_not_found/);
+    }
+    await assert.rejects(report(NEWBIE, Q_ANSWERED), /question_not_found/);
+    await assert.rejects(report("anon", Q_ANSWERED), /permission denied/);
+    await as(OWNER, "update public.questions set verified = false where id = $1", [Q_ANSWERED]);
+    await assert.rejects(report(ANA, Q_ANSWERED), /question_not_found/);
+  });
+
+  test("someone removed from the team can't report", async () => {
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]);
+    await assert.rejects(report(ANA, Q_ANSWERED), /question_not_found/);
+  });
+
+  test("the reason must be on the list, and notes have a limit", async () => {
+    await assert.rejects(report(ANA, Q_ANSWERED, "boring"), /violates check/);
+    await assert.rejects(report(ANA, Q_ANSWERED, null), /not-null/);
+    await assert.rejects(report(ANA, Q_ANSWERED, "other", "x".repeat(501)), /violates check/);
+    await report(ANA, Q_ANSWERED, "other", "x".repeat(500));
+    await report(ANA, Q_ANSWERED, "other", "   ");
+    assert.deepEqual(await list(OWNER, "select note from public.question_reports"), [null]);
+  });
+
+  test("reporting again replaces the open report, but not a resolved one", async () => {
+    await report(ANA, Q_ANSWERED, "typo");
+    await report(ANA, Q_ANSWERED, "picture");
+    assert.deepEqual(await list(COACH, "select reason from public.question_reports"), ["picture"]);
+    await as(COACH, "update public.question_reports set resolved_at = now()");
+    await report(ANA, Q_ANSWERED, "other");
+    assert.deepEqual(await list(COACH, "select reason from public.question_reports"), ["other", "picture"]);
+  });
+
+  test("only that team's coaches and site admins see reports", async () => {
+    await report(ANA, Q_ANSWERED);
+    await report(BEN, Q_NEVER_SEEN);
+    await report(ZOE, Q_TEAM_2);
+    assert.deepEqual(await seenBy(COACH), [Q_ANSWERED, Q_NEVER_SEEN]);
+    assert.deepEqual(await seenBy(COACH_2), [Q_TEAM_2]);
+    assert.deepEqual(await seenBy(ADMIN), [Q_ANSWERED, Q_NEVER_SEEN, Q_TEAM_2]);
+    for (const who of [ANA, BEN, ZOE, NEWBIE]) assert.deepEqual(await seenBy(who), []);
+  });
+
+  test("editors see who reported, even after that student is removed", async () => {
+    await report(ANA, Q_ANSWERED);
+    const names = `select p.display_name from public.question_reports r
+      join public.profiles p on p.id = r.reporter_id`;
+    for (const who of [COACH, ADMIN]) assert.deepEqual(await list(who, names), ["Ana"]);
+    for (const who of [ANA, BEN, COACH_2]) assert.deepEqual(await list(who, names), []);
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]);
+    for (const who of [COACH, ADMIN]) assert.deepEqual(await list(who, names), ["Ana"]);
+  });
+
+  test("editors can resolve a report and change nothing else", async () => {
+    await report(ANA, Q_ANSWERED);
+    const resolve = "update public.question_reports set resolved_at = now()";
+    for (const who of [ANA, BEN, COACH_2]) assert.equal(await changed(who, resolve), 0);
+    await assert.rejects(as("anon", resolve), /permission denied/);
+    for (const who of [ANA, COACH, ADMIN]) {
+      await assert.rejects(as(who, "update public.question_reports set note = 'x'"), /permission denied/);
+      await assert.rejects(as(who, "delete from public.question_reports"), /permission denied/);
+      await assert.rejects(as(who, `insert into public.question_reports (question_id, reporter_id, reason)
+        values ('${Q_ANSWERED}', '${BEN}', 'typo')`), /permission denied/);
+    }
+    assert.equal(await changed(COACH, resolve), 1);
+    assert.equal(await changed(ADMIN, resolve), 1);
   });
 });

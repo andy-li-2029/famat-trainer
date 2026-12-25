@@ -1,5 +1,6 @@
 import { MathText } from "@/components/MathText";
 import { QuestionView } from "@/components/QuestionView";
+import { ReportProblem } from "@/components/ReportProblem";
 import { TeachMeLink } from "@/components/TeachMeLink";
 import type { Outcome, QuestionResult } from "@/lib/results";
 
@@ -63,6 +64,7 @@ export function ResultQuestion({
               lessonTitle={steps.lessonTitle}
             />
           )}
+          <ReportProblem questionId={question.id} />
         </>
       ) : (
         <p className="text-muted">

@@ -176,6 +176,13 @@ Lessons and steps each have their own **verified** mark, because many are AI dra
 students only see checked ones. They're kept apart from `questions`, so adding or fixing
 them never undoes a question's own check.
 
+**question_reports**: a student saying a question looks wrong: a reason (`wrong_answer`, `typo`,
+`picture` or `other`), an optional note of up to 500 characters, who sent it, and when someone
+marked it done.
+Students send one with the `report_question(question, reason, note)` function, only for a question
+they've been graded on. Reporting it again replaces their open report. Coaches and site admins see
+the student's name, so they can ask about it and say when it's fixed. The form says so.
+
 ### Practice and scores
 
 **set_templates**: the "timed set engine" settings. One row = one practice format:
@@ -333,7 +340,6 @@ edit the format's `scoring`; there's no separate points setting.
 
 - `assignments` (Phase 2): coach assigns a set_template to a team with a due date.
 - `badges`, `user_badges`, topic levels (Phase 2).
-- `question_reports` (Phase 2): "this question looks wrong."
 - `duels` (Phase 3): two attempts on the same question list.
 - AI hint slot (Phase 3): an `ai_hints` table caching generated hints per question,
   so the same hint isn't paid for twice. Designed for now, not built.
@@ -347,6 +353,7 @@ their own profile and the shared divisions, topics and formats.
 |---|---|---|---|
 | Questions | Verified only, own team | All, and edit | All, and edit |
 | Correct answers, solutions | Only after being graded on that question | Always, and edit | Always, and edit |
+| Reports of a problem with a question | Can send one, can't read any | All of it, and mark done | Same, for any team |
 | Lessons, steps | Checked ones, for questions they've been graded on | All, and edit | All, and edit |
 | Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
