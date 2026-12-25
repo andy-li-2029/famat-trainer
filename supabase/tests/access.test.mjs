@@ -1885,3 +1885,95 @@ describe("question reports", () => {
     assert.equal(await changed(ADMIN, resolve), 1);
   });
 });
+
+describe("topic progress", () => {
+  const topics = (who, team = TEAM_1, division = DIVISION) =>
+    rows(who, "select * from public.my_topic_progress($1, $2)", [team, division]);
+  const mine = async (who) => {
+    const [{ answered, correct, first_tries }] = await topics(who);
+    return [answered, correct, first_tries];
+  };
+  let next = 0;
+  /** Adds one graded answer. `minute` puts them in order. */
+  async function answer(who, question, minute, isCorrect, { mode = "free_practice", blank = false } = {}) {
+    const attempt = id(`f0${++next}`);
+    const at = `2027-01-06 10:${String(minute).padStart(2, "0")}:00+00`;
+    await as(OWNER, `insert into public.attempts
+      (id, user_id, team_id, mode, scoring, status, submitted_at, started_at)
+      values ($1, $2, '${TEAM_1}', $3, '{}', 'submitted', $4, $4)`, [attempt, who, mode, at]);
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      values ($1, $2, 1, $3, $4, 0, $5)`, [attempt, question, blank ? null : "A", isCorrect, at]);
+  }
+  // Start without the answers every other test uses.
+  beforeEach(() => as(OWNER, "delete from public.attempts"));
+
+  test("lists every topic with a verified question, tried or not", async () => {
+    assert.deepEqual(await topics(ANA), [{
+      topic_id: TOPIC, topic_name: "Made-up shared topic", answered: 0, correct: 0, first_tries: [],
+    }]);
+    assert.deepEqual(await topics(ANA, TEAM_1, id("99")), []);
+  });
+
+  test("the total uses the latest answer, and the graph uses the first", async () => {
+    await answer(ANA, Q_ANSWERED, 1, false);
+    await answer(ANA, Q_NEVER_SEEN, 2, true);
+    assert.deepEqual(await mine(ANA), [2, 1, [false, true]]);
+    await answer(ANA, Q_ANSWERED, 3, true);
+    assert.deepEqual(await mine(ANA), [2, 2, [false, true]]);
+    await answer(ANA, Q_NEVER_SEEN, 4, false);
+    assert.deepEqual(await mine(ANA), [2, 1, [false, true]]);
+  });
+
+  test("a blank counts as a miss in practice, but not on a test", async () => {
+    await answer(ANA, Q_ANSWERED, 1, false, { blank: true });
+    assert.deepEqual(await mine(ANA), [1, 0, [false]]);
+    await answer(ANA, Q_NEVER_SEEN, 2, false, { mode: "mock", blank: true });
+    assert.deepEqual(await mine(ANA), [1, 0, [false]]);
+    // They've seen the answer by now, so this counts for the total and not for the graph.
+    await answer(ANA, Q_NEVER_SEEN, 3, true);
+    assert.deepEqual(await mine(ANA), [2, 1, [false]]);
+    // Leaving it blank on a later test doesn't undo that.
+    await answer(ANA, Q_NEVER_SEEN, 4, false, { mode: "topic", blank: true });
+    assert.deepEqual(await mine(ANA), [2, 1, [false]]);
+  });
+
+  test("answers that aren't graded yet don't count", async () => {
+    await answer(ANA, Q_ANSWERED, 1, true);
+    await as(OWNER, "update public.responses set graded_at = null, is_correct = null, points = null");
+    assert.deepEqual(await mine(ANA), [0, 0, []]);
+  });
+
+  test("a question that gets unverified stops counting", async () => {
+    await answer(ANA, Q_ANSWERED, 1, true);
+    await as(OWNER, "update public.questions set verified = false where id = $1", [Q_ANSWERED]);
+    assert.deepEqual(await mine(ANA), [0, 0, []]);
+    await answer(COACH, Q_ANSWERED, 1, true);
+    assert.deepEqual(await mine(COACH), [0, 0, []], "a coach can still see the question");
+  });
+
+  test("a question with two topics counts for both", async () => {
+    await as(OWNER, `insert into public.topics (id, team_id, name) values ('${id("703")}', null, 'Another')`);
+    await as(OWNER, `insert into public.question_topics values ('${Q_ANSWERED}', '${id("703")}')`);
+    await answer(ANA, Q_ANSWERED, 1, true);
+    assert.deepEqual((await topics(ANA)).map((t) => [t.topic_name, t.answered]),
+      [["Another", 1], ["Made-up shared topic", 1]]);
+  });
+
+  test("everyone gets only their own numbers, coaches and admins too", async () => {
+    await answer(ANA, Q_ANSWERED, 1, true);
+    await answer(BEN, Q_ANSWERED, 2, false);
+    assert.deepEqual(await mine(ANA), [1, 1, [true]]);
+    assert.deepEqual(await mine(BEN), [1, 0, [false]]);
+    for (const who of [COACH, ADMIN]) assert.deepEqual(await mine(who), [0, 0, []]);
+  });
+
+  test("nothing for another team, someone with no team, or someone signed out", async () => {
+    await answer(ANA, Q_ANSWERED, 1, true);
+    assert.deepEqual(await topics(ANA, TEAM_2), []);
+    assert.deepEqual(await topics(NEWBIE), []);
+    await assert.rejects(topics("anon"), /permission denied/);
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]);
+    assert.deepEqual(await topics(ANA), []);
+  });
+});

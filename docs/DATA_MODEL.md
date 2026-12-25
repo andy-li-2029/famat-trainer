@@ -333,7 +333,17 @@ functions don't change:
 | `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
 | `get_leaderboard(team, this_week)` | Place, display name, points and "is this me" for the team's students. |
 
-Both refuse anyone who isn't a current member of that team. To change what an answer is worth,
+Both refuse anyone who isn't a current member of that team.
+
+`my_topic_progress(team, division)` is behind the "Your topics" page. It only looks at the
+caller's own answers, even for a coach. For each topic it gives:
+
+- **questions answered and right.** Each question counts once, by its latest answer.
+- **first tries, oldest first**, for the graph: right or wrong the first time they had each question.
+
+A blank on a test isn't counted. "Show answer" in free practice counts as a miss.
+
+To change what an answer is worth,
 edit the format's `scoring`; there's no separate points setting.
 
 ### Later phases (not built in Phase 1)

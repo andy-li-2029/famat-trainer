@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { TextLink } from "@/components/AuthForm";
+import { requireMember } from "@/lib/account";
+import { getTopicProgress } from "@/lib/topic-progress";
+import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
+import { TopicBrowser } from "./TopicBrowser";
+
+export const metadata: Metadata = { title: "Your topics" };
+
+// How the student is doing on each topic, weakest first. Only they can see it.
+export default function TopicsPage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Your topics</h1>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <Topics />
+      </Suspense>
+      <TextLink href="/">Back to Home</TextLink>
+    </div>
+  );
+}
+
+async function Topics() {
+  const { userId, team, division } = await requireMember();
+  const { ranked, rest } = sortTopics(await getTopicProgress(team.id, division.id));
+
+  if (ranked.length + rest.length === 0) {
+    return <p>There aren&apos;t any {division.name} topics to practice yet.</p>;
+  }
+  return (
+    <>
+      <p className="text-muted">
+        {division.name}
+        {ranked.length > 0 && ", weakest first"}. Only you can see this page.
+      </p>
+      {ranked.length > 0 && <TopicBrowser key={userId + division.id} topics={ranked} />}
+      {rest.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Not enough answers yet</h2>
+          <p className="text-muted">
+            Answer {ENOUGH_ANSWERS} questions in a topic to see how you&apos;re doing. Tap one to
+            practice it.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {rest.map(({ id, name, answered }) => (
+              <li key={id}>
+                <Link
+                  href={`/practice?topic=${id}`}
+                  className="flex min-h-11 items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-2"
+                >
+                  <span className="min-w-0 break-words">{name}</span>
+                  <span className="shrink-0 text-sm text-muted">
+                    {answered} of {ENOUGH_ANSWERS}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="text-sm text-muted">
+        Each question counts once, using your latest answer. Blanks on tests don&apos;t count, but
+        “Show answer” in practice counts as a miss.
+      </p>
+    </>
+  );
+}

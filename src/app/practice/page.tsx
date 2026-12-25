@@ -9,7 +9,8 @@ import { PracticeForm } from "./PracticeForm";
 
 export const metadata: Metadata = { title: "Practice" };
 
-export default function PracticePage() {
+// "?topic=..." starts with that topic picked. The links on "Your topics" use it.
+export default function PracticePage({ searchParams }: PageProps<"/practice">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -17,14 +18,17 @@ export default function PracticePage() {
         <p className="text-muted">No timer. See the answer after each question.</p>
       </div>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
-        <Practice />
+        <Practice searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Practice() {
-  const { userId, team, division } = await requireMember();
+async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchParams">) {
+  const [{ userId, team, division }, { topic }] = await Promise.all([
+    requireMember(),
+    searchParams,
+  ]);
   const test = await getUnfinished(userId, team.id);
   // The database refuses too. This just says so before they try.
   if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
@@ -49,12 +53,14 @@ async function Practice() {
       )}
       {format ? (
         <PracticeForm
-          key={userId} // a fresh form for each person (see setup/page.tsx)
+          // A fresh form for each person (see setup/page.tsx) and each topic link.
+          key={`${userId}|${topic}`}
           format={format}
           divisions={divisions}
           counts={counts}
           sources={sources}
           myDivisionId={division.id}
+          startTopicId={typeof topic === "string" ? topic : ""}
           endsOldSet={open !== null}
         />
       ) : (

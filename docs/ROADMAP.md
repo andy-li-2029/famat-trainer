@@ -92,7 +92,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [ ] | 2.1 | Coach dashboard: who practiced this week, scores by student | 5 | |
 | [ ] | 2.2 | Coach dashboard: scores by topic (team and per student) | 3 | |
 | [ ] | 2.3 | Assign practice sets to the team with a due date; student "assigned" list | 5 | |
-| [ ] | 2.4 | Weak-topic report for students (accuracy by topic over time) | 4 | |
+| [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy |
 | [ ] | 2.5 | Levels per topic | 3 | |
 | [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | |
 | [ ] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | |
