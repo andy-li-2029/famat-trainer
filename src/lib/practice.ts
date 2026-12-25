@@ -25,6 +25,38 @@ export async function getPracticeFormat(): Promise<PracticeFormat | null> {
   return data[0] ?? null;
 }
 
+/** One test in one division, with how many of its questions students can practice. */
+export type SourceChoice = {
+  id: string;
+  name: string;
+  /** Such as "regional" (source-levels.ts). Some tests don't have one. */
+  level: string | null;
+  divisionId: string;
+  ready: number;
+};
+
+/** Every test with questions to practice, newest first. The database does the counting. */
+export async function getSourceChoices(teamId: string): Promise<SourceChoice[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("source_question_counts", { target_team_id: teamId });
+  if (error) throw new Error("Couldn't count the tests.");
+  // We have no generated database types, so this says what the function returns.
+  const rows = (data ?? []) as {
+    division_id: string;
+    source_id: string;
+    source_name: string;
+    level: string | null;
+    ready: number;
+  }[];
+  return rows.map((row) => ({
+    id: row.source_id,
+    name: row.source_name,
+    level: row.level,
+    divisionId: row.division_id,
+    ready: row.ready,
+  }));
+}
+
 /** The set this student hasn't finished, if any, and how far they got. */
 export async function getOpenPractice(userId: string, teamId: string) {
   const supabase = await createClient();

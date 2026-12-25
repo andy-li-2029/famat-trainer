@@ -1065,12 +1065,35 @@ describe("topic test picker counts", () => {
   });
 });
 
+describe("practice test picker counts", () => {
+  const counts = (who, team = TEAM_1) =>
+    rows(who, "select * from public.source_question_counts($1)", [team]);
+
+  test("counts this team's verified questions per test, for students and coaches", async () => {
+    const expected = [{ division_id: DIVISION, source_id: SOURCE_1, source_name: "Made-up test",
+      level: null, year: null, ready: 3 }];
+    assert.deepEqual(await counts(BEN), expected);
+    assert.deepEqual(await counts(COACH), expected, "a coach sees unverified ones, but they don't count");
+  });
+
+  test("a test with nothing verified isn't listed", async () => {
+    await as(OWNER, "update public.questions set verified = false");
+    assert.deepEqual(await counts(BEN), []);
+  });
+
+  test("nobody learns about another team's tests", async () => {
+    assert.deepEqual(await counts(BEN, TEAM_2), []);
+    assert.deepEqual((await counts(ZOE, TEAM_2)).map((r) => r.source_name), ["Another made-up test"]);
+    await assert.rejects(counts("anon"), DENIED);
+  });
+});
+
 describe("free practice", () => {
   const PRACTICE = "00000000-0000-4000-8000-000000000203"; // added by the migration
   const practice = async (who, { team = TEAM_1, format = PRACTICE, division = DIVISION, topic = null,
-    from = null, to = null, missed = false } = {}) =>
-    (await rows(who, "select public.start_practice($1, $2, $3, $4, $5, $6, $7) as id",
-      [team, format, division, topic, from, to, missed]))[0].id;
+    from = null, to = null, missed = false, level = null, source = null } = {}) =>
+    (await rows(who, "select public.start_practice($1, $2, $3, $4, $5, $6, $7, $8, $9) as id",
+      [team, format, division, topic, from, to, missed, level, source]))[0].id;
   const check = (who, attempt, position, answer = null) =>
     as(who, "select public.check_answer($1, $2, $3)", [attempt, position, answer]);
   const finish = (who, attempt) => as(who, "select public.finish_practice($1)", [attempt]);
@@ -1144,6 +1167,28 @@ describe("free practice", () => {
     await addFormat(5, { mode: "free_practice", time_limit_seconds: null,
       filters: { division_id: DIVISION, topic_id: TOPIC } });
     assert.deepEqual(await questions(await practice(BEN, { format: FORMAT, division: id("d9"), topic: id("709") })), [tagged]);
+  });
+
+  test("filters by test and by level, together with the other filters", async () => {
+    await hideOthers();
+    const [a, b, c, d] = await addQuestions(4);
+    const REGIONAL = id("53");
+    const REGIONAL_2 = id("54");
+    await as(OWNER, `insert into public.sources (id, team_id, kind, level, name) values
+      ('${REGIONAL}', '${TEAM_1}', 'other', 'regional', 'Made-up regional'),
+      ('${REGIONAL_2}', '${TEAM_1}', 'other', 'regional', 'Second made-up regional')`);
+    await as(OWNER, "update public.questions set source_id = $1 where id = any($2::uuid[])", [REGIONAL, [a, b]]);
+    await as(OWNER, "update public.questions set source_id = $1 where id = $2", [REGIONAL_2, c]);
+    await as(OWNER, "insert into public.question_topics values ($1, $3), ($2, $3)", [b, d, TOPIC]);
+    const pick = async (options) => (await questions(await practice(BEN, options))).sort();
+
+    assert.deepEqual(await pick({}), [a, b, c, d]);
+    assert.deepEqual(await pick({ source: REGIONAL }), [a, b]);
+    assert.deepEqual(await pick({ source: SOURCE_1 }), [d], "a test without a level");
+    assert.deepEqual(await pick({ level: "regional" }), [a, b, c]);
+    assert.deepEqual(await pick({ level: "regional", topic: TOPIC }), [b]);
+    await assert.rejects(practice(BEN, { level: "nationals" }), /no_questions/);
+    await assert.rejects(practice(BEN, { source: SOURCE_2 }), /no_questions/, "another team's test");
   });
 
   test("checking an answer grades and unlocks that question only", async () => {
