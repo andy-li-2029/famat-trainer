@@ -14,19 +14,29 @@ const MARKS: Record<Outcome, { symbol: string; box: string }> = {
 // and passed in as `children`. They're all on the page already, so hiding some is instant.
 export function ResultsBrowser({
   marks,
+  startWithMissed = false,
   children,
 }: {
   marks: { position: number; outcome: Outcome }[];
+  /** Start with the switch on. */
+  startWithMissed?: boolean;
   children: ReactNode;
 }) {
-  const [missedOnly, setMissedOnly] = useState(false);
   const missed = marks.filter((mark) => mark.outcome !== "correct").length;
+  const [missedOnly, setMissedOnly] = useState(startWithMissed && missed > 0);
 
   // Coming back from a lesson, the address ends in "#question-12". The browser looks for that
   // before the questions have arrived and gives up, so go there now that they're on the page.
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (/^question-\d+$/.test(id)) document.getElementById(id)?.scrollIntoView();
+    if (!/^question-\d+$/.test(id)) return;
+    const frame = requestAnimationFrame(() => {
+      const question = document.getElementById(id);
+      // It has no size if the switch is hiding it, and then there's nothing to scroll to.
+      if (question?.offsetHeight === 0) flushSync(() => setMissedOnly(false));
+      question?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   function jumpTo(position: number, outcome: Outcome) {

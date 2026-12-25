@@ -20,59 +20,63 @@ export type QuestionResult = {
   steps: { lessonTitle: string | null } | null;
 };
 
+/** What to ask the database for about each response. toResult() turns it into the above. */
+export const RESPONSE_COLUMNS =
+  "position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified)))";
+
+export type ResponseRow = {
+  position: number;
+  answer: ChoiceLetter | null;
+  /** This and `points` are empty until it's graded. */
+  is_correct: boolean | null;
+  points: number | null;
+  question: {
+    id: string;
+    shared_stem: string | null;
+    prompt: string;
+    choices: string[];
+    key: { correct_choice: ChoiceLetter; solution: string | null } | null;
+    // The database sends a list, but there's one at most.
+    steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
+  } | null;
+};
+
+export function toResult(row: ResponseRow): QuestionResult {
+  const { position, answer: picked, is_correct, points, question } = row;
+  return {
+    position,
+    picked,
+    outcome: is_correct ? "correct" : picked ? "wrong" : "blank",
+    points: points ?? 0,
+    question: question && {
+      id: question.id,
+      sharedStem: question.shared_stem,
+      prompt: question.prompt,
+      choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+      images: [], // Diagrams arrive with the rest of task 1.9.
+    },
+    answer: question?.key
+      ? { correct: question.key.correct_choice, solution: question.key.solution }
+      : null,
+    steps: checkedSteps(question?.steps[0]),
+  };
+}
+
 /** Every question on one of this student's graded tests, in order. */
 export async function getResults(userId: string, attemptId: string): Promise<QuestionResult[]> {
-  type Row = {
-    responses: {
-      position: number;
-      answer: ChoiceLetter | null;
-      is_correct: boolean;
-      points: number;
-      question: {
-        id: string;
-        shared_stem: string | null;
-        prompt: string;
-        choices: string[];
-        key: { correct_choice: ChoiceLetter; solution: string | null } | null;
-        // The database sends a list, but there's one at most.
-        steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
-      } | null;
-    }[];
-  };
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("attempts")
-    .select(
-      "responses(position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))))",
-    )
+    .select(`responses(${RESPONSE_COLUMNS})`)
     .eq("id", attemptId)
     // Coaches can read their whole team's attempts, so always ask for this person's own.
     .eq("user_id", userId)
     .eq("status", "submitted")
     .single()
-    .overrideTypes<Row, { merge: false }>();
+    .overrideTypes<{ responses: ResponseRow[] }, { merge: false }>();
   if (error) throw new Error("Couldn't load the results.");
 
-  return data.responses
-    .sort((a, b) => a.position - b.position)
-    .map(({ position, answer: picked, is_correct, points, question }) => ({
-      position,
-      picked,
-      outcome: is_correct ? "correct" : picked ? "wrong" : "blank",
-      points,
-      question: question && {
-        id: question.id,
-        sharedStem: question.shared_stem,
-        prompt: question.prompt,
-        choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-        images: [], // Diagrams arrive with the rest of task 1.9.
-      },
-      answer: question?.key
-        ? { correct: question.key.correct_choice, solution: question.key.solution }
-        : null,
-      steps: checkedSteps(question?.steps[0]),
-    }));
+  return data.responses.sort((a, b) => a.position - b.position).map(toResult);
 }
 
 /**

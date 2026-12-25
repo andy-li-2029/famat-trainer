@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { Notice } from "@/components/Notice";
 import { requireMember, type DivisionChoice } from "@/lib/account";
 import { getRecentTests, type RecentTest } from "@/lib/results";
 import { getMockFormats, getReadyDivisions, getUnfinished } from "@/lib/timed-set";
@@ -56,22 +57,6 @@ async function Tests() {
       ))}
       {recent.length > 0 && <RecentTests tests={recent} divisions={divisions} />}
     </>
-  );
-}
-
-function Notice({ text, href, link }: { text: string; href: string; link: string }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-      <p>{text}</p>
-      <Link
-        href={href}
-        // Loading a test early would be wasted work, and could show old answers.
-        prefetch={false}
-        className="flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
-      >
-        {link}
-      </Link>
-    </div>
   );
 }
 
