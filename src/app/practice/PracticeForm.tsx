@@ -18,6 +18,7 @@ export function PracticeForm({
   counts,
   sources,
   myDivisionId,
+  startTopicId,
   endsOldSet,
 }: {
   format: PracticeFormat;
@@ -25,6 +26,8 @@ export function PracticeForm({
   counts: PracticeCount[];
   sources: SourceChoice[];
   myDivisionId: string;
+  /** Picked from the start, if their division has it. */
+  startTopicId: string;
   endsOldSet: boolean;
 }) {
   const usable = divisions.filter((division) => division.ready > 0);
@@ -34,7 +37,11 @@ export function PracticeForm({
   );
   // An empty string means "any".
   const [contest, setContest] = useState("");
-  const [topicId, setTopicId] = useState("");
+  const [topicId, setTopicId] = useState(() =>
+    counts.some(({ divisionId: id, topic }) => id === myDivisionId && topic?.id === startTopicId)
+      ? startTopicId
+      : "",
+  );
   const [year, setYear] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [length, setLength] = useState(String(format.question_count));
