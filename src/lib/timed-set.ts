@@ -20,12 +20,17 @@ export type TestFormat = {
 };
 
 /** The mock tests this team can take. */
-export async function getMockFormats(): Promise<TestFormat[]> {
+export const getMockFormats = () => getFormats("mock");
+
+/** The topic tests this team can take (task 1.13). */
+export const getTopicFormats = () => getFormats("topic");
+
+async function getFormats(mode: "mock" | "topic"): Promise<TestFormat[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("set_templates")
     .select("id, name, question_count, time_limit_seconds, scoring")
-    .eq("mode", "mock")
+    .eq("mode", mode)
     .eq("is_active", true)
     .not("question_count", "is", null)
     .not("time_limit_seconds", "is", null)
@@ -55,6 +60,32 @@ export async function getReadyDivisions(teamId: string): Promise<ReadyDivision[]
   if (counts.error) throw new Error("Couldn't count the questions.");
   const ready = new Map(counts.data.map((row) => [row.id, row.ready[0]?.count ?? 0]));
   return divisions.map((division) => ({ ...division, ready: ready.get(division.id) ?? 0 }));
+}
+
+/** One topic in one division, with how many questions students can get in it. */
+export type TopicChoice = { id: string; name: string; divisionId: string; ready: number };
+
+/**
+ * Every topic this team can see, per division, with its question count. The counting
+ * happens in the database (topic_question_counts), so this stays one small request.
+ */
+export async function getTopicChoices(teamId: string): Promise<TopicChoice[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("topic_question_counts", { target_team_id: teamId });
+  if (error) throw new Error("Couldn't count the topics.");
+  // We have no generated database types, so this says what the function returns.
+  const rows = (data ?? []) as {
+    division_id: string;
+    topic_id: string;
+    topic_name: string;
+    ready: number;
+  }[];
+  return rows.map((row) => ({
+    id: row.topic_id,
+    name: row.topic_name,
+    divisionId: row.division_id,
+    ready: row.ready,
+  }));
 }
 
 /** Whole seconds until the deadline. Zero once it has passed. */
