@@ -2,6 +2,7 @@ import "server-only";
 import type { LessonText } from "@/lib/lesson-file";
 import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
+import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads lessons and steps. The database decides who gets what: students only get checked
@@ -23,7 +24,7 @@ export type WorkedQuestion = {
 const LESSON = `id, title, big_idea, why_it_works, how_to_use_it, worked_example, watch_out_for,
   try_one, try_one_answer, drawings, verified`;
 const STEPS = `steps, easy_mistake, verified,
-  question:questions(id, source_detail, shared_stem, prompt, choices, source:sources(name),
+  question:questions(id, source_detail, shared_stem, prompt, choices, images, source:sources(name),
     key:question_answers(correct_choice))`;
 
 // Two links go from steps to lessons (the main one and the extra one), so every query has to
@@ -42,6 +43,7 @@ type StepsRow = {
     shared_stem: string | null;
     prompt: string;
     choices: string[];
+    images: StoredImage[];
     source: { name: string };
     key: { correct_choice: ChoiceLetter } | null;
   };
@@ -53,7 +55,7 @@ const toWorked = ({ steps, easy_mistake, verified, question }: StepsRow): Worked
     sharedStem: question.shared_stem,
     prompt: question.prompt,
     choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-    images: [], // Diagrams arrive with the rest of task 1.9.
+    images: imagesForDisplay(question.images),
   },
   correct: question.key?.correct_choice ?? null,
   label: [question.source.name, question.source_detail].filter(Boolean).join(" "),

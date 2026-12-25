@@ -8,6 +8,7 @@ import { QuestionView } from "@/components/QuestionView";
 import { getDivisions, requireEditor } from "@/lib/account";
 import { CHOICE_LETTERS } from "@/lib/question";
 import { MAX_FILE_BYTES, readQuestionFile, type QuestionFile } from "@/lib/question-file";
+import { isPicturePath, PICTURE_BUCKET, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 
 export type Preview =
@@ -17,6 +18,8 @@ export type Preview =
       division: string;
       readyCount: number;
       skipped: QuestionFile["skipped"];
+      /** Numbers whose picture has no question to go on. */
+      unusedPictures: number[];
       /** The questions, already drawn. The math is done here so the browser doesn't have to. */
       questions: ReactNode;
     };
@@ -25,12 +28,16 @@ export type ImportResult =
   | { error: string }
   | { added: number; updated: number; alreadyVerified: number };
 
+/** One picture per question number. In a preview it's a link that only works in that browser.
+ *  In an import it's the path uploadPicture() gave back. */
+export type Pictures = Record<number, string>;
+
 /** The parts both actions need: a readable file, and a division that exists. */
-async function openFile(contents: string) {
+async function openFile(contents: string, pictures: Pictures) {
   if (typeof contents !== "string" || contents.length > MAX_FILE_BYTES) {
     return "This file is too big. Use one file per test.";
   }
-  const file = readQuestionFile(contents);
+  const file = readQuestionFile(contents, Object.keys(pictures).map(Number));
   if (typeof file === "string") return file;
   const wanted = file.test.division.toLowerCase();
   const division = (await getDivisions()).find((d) => d.name.toLowerCase() === wanted);
@@ -38,9 +45,9 @@ async function openFile(contents: string) {
   return { ...file, division };
 }
 
-export async function previewUpload(contents: string): Promise<Preview> {
+export async function previewUpload(contents: string, pictures: Pictures = {}): Promise<Preview> {
   await requireEditor();
-  const file = await openFile(contents);
+  const file = await openFile(contents, pictures);
   if (typeof file === "string") return { error: file };
 
   return {
@@ -48,6 +55,9 @@ export async function previewUpload(contents: string): Promise<Preview> {
     division: file.division.name,
     readyCount: file.ready.length,
     skipped: file.skipped,
+    unusedPictures: Object.keys(pictures)
+      .map(Number)
+      .filter((n) => !file.ready.some((question) => question.n === n)),
     questions: file.ready.map((question) => (
       <QuestionView
         key={question.n}
@@ -57,7 +67,8 @@ export async function previewUpload(contents: string): Promise<Preview> {
           sharedStem: question.sharedStem,
           prompt: question.prompt,
           choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-          images: [],
+          // "blob:" is a file still on this person's device. Nothing else belongs here.
+          images: pictures[question.n]?.startsWith("blob:") ? [{ src: pictures[question.n] }] : [],
         }}
         answer={{ correct: question.answer, solution: question.solution }}
       />
@@ -65,11 +76,17 @@ export async function previewUpload(contents: string): Promise<Preview> {
   };
 }
 
-export async function importUpload(contents: string): Promise<ImportResult> {
+export async function importUpload(
+  contents: string,
+  pictures: Pictures = {},
+): Promise<ImportResult> {
   const { team } = await requireEditor();
   // Check the file again: what arrives here might not be what was previewed.
-  const file = await openFile(contents);
+  const file = await openFile(contents, pictures);
   if (typeof file === "string") return { error: file };
+  if (Object.values(pictures).some((path) => !isPicturePath(path, team.id))) {
+    return { error: "One of the pictures didn't upload. Please pick the pictures again." };
+  }
   if (file.ready.length === 0) return { error: "This file has no questions that can load." };
 
   // Saving takes a few steps, and one could fail partway. That's safe: everything arrives
@@ -81,9 +98,13 @@ export async function importUpload(contents: string): Promise<ImportResult> {
   const keyFor = (n: number) => `${file.test.id}-${n}`;
   const existing = await supabase
     .from("questions")
-    .select("import_key, verified")
+    .select("import_key, verified, images")
     .eq("team_id", team.id)
-    .in("import_key", file.ready.map((question) => keyFor(question.n)));
+    .in("import_key", file.ready.map((question) => keyFor(question.n)))
+    .overrideTypes<
+      { import_key: string; verified: boolean; images: StoredImage[] }[],
+      { merge: false }
+    >();
   if (existing.error) return FAILED;
 
   // Someone already checked the verified ones, so a file never changes them.
@@ -91,7 +112,27 @@ export async function importUpload(contents: string): Promise<ImportResult> {
   const toSave = file.ready.filter((question) => !verified.has(keyFor(question.n)));
   const updated = existing.data.length - verified.size;
   const result = { added: toSave.length - updated, updated, alreadyVerified: verified.size };
-  if (toSave.length === 0) return result;
+
+  // Pictures that end up on no question: new ones for verified questions, and replaced ones.
+  const oldImages = new Map(existing.data.map((q) => [q.import_key, q.images]));
+  const saving = new Set(toSave.map(({ n }) => n));
+  const leftOver = [
+    ...Object.entries(pictures).flatMap(([n, path]) => (saving.has(Number(n)) ? [] : [path])),
+    ...toSave.flatMap(({ n }) =>
+      (pictures[n] ? (oldImages.get(keyFor(n)) ?? []) : [])
+        .map(({ path }) => path)
+        // Trying again after a problem sends the same path, which is still in use.
+        .filter((path) => path !== pictures[n]),
+    ),
+  ];
+  // If this fails, files nobody can find are left behind, which does no harm.
+  const cleanUp = async () => {
+    if (leftOver.length > 0) await supabase.storage.from(PICTURE_BUCKET).remove(leftOver);
+  };
+  if (toSave.length === 0) {
+    await cleanUp();
+    return result;
+  }
 
   // "Upsert" = add the row, or update it if one with the same name is already there.
   const source = await supabase
@@ -122,6 +163,10 @@ export async function importUpload(contents: string): Promise<ImportResult> {
         shared_stem: question.sharedStem,
         prompt: question.prompt,
         choices: question.choices,
+        // A file without pictures leaves the ones a question already has.
+        images: pictures[question.n]
+          ? [{ path: pictures[question.n] }]
+          : (oldImages.get(keyFor(question.n)) ?? []),
         // If someone verified it in the last second, the text just changed: check it again.
         verified: false,
       })),
@@ -139,5 +184,7 @@ export async function importUpload(contents: string): Promise<ImportResult> {
     })),
     { onConflict: "question_id" },
   );
-  return answers.error ? FAILED : result;
+  if (answers.error) return FAILED;
+  await cleanUp();
+  return result;
 }

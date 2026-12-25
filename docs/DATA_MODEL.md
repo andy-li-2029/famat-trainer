@@ -141,7 +141,11 @@ stay private to our team even after other schools join.
 - shared stem (optional): text used by a group of questions. Each question keeps its own
   copy, so it makes sense by itself in free practice.
 - answer format note (optional, shown to students): "Give an improper fraction."
-- image file references (optional)
+- images (optional, up to 4): a list of file paths. The files are in a **private** Supabase
+  Storage bucket, `question-images`, named `<team id>/<random id>.png` or `.jpg`. Coaches and
+  site admins manage their team's files. Students can only open one that's on a verified
+  question of their own team. Browsers get them from our own `/question-images/...` address,
+  which checks who's asking. Changing a picture unverifies the question
 - **verified** (yes/no), who verified it and when. The database refuses to verify a
   question that has no answer, or whose answer doesn't fit it (E with four choices).
 

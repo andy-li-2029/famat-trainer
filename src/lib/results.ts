@@ -1,5 +1,6 @@
 import "server-only";
 import { CHOICE_LETTERS, type ChoiceLetter, type QuestionAnswer, type QuestionForDisplay } from "@/lib/question";
+import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 import type { Scoring } from "@/lib/timed-set";
 
@@ -22,7 +23,7 @@ export type QuestionResult = {
 
 /** What to ask the database for about each response. toResult() turns it into the above. */
 export const RESPONSE_COLUMNS =
-  "position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified)))";
+  "position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, images, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified)))";
 
 export type ResponseRow = {
   position: number;
@@ -35,6 +36,7 @@ export type ResponseRow = {
     shared_stem: string | null;
     prompt: string;
     choices: string[];
+    images: StoredImage[];
     key: { correct_choice: ChoiceLetter; solution: string | null } | null;
     // The database sends a list, but there's one at most.
     steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
@@ -53,7 +55,7 @@ export function toResult(row: ResponseRow): QuestionResult {
       sharedStem: question.shared_stem,
       prompt: question.prompt,
       choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-      images: [], // Diagrams arrive with the rest of task 1.9.
+      images: imagesForDisplay(question.images),
     },
     answer: question?.key
       ? { correct: question.key.correct_choice, solution: question.key.solution }
