@@ -66,7 +66,8 @@ export function AppNav() {
       </header>
 
       {/* Bottom tab bar: phones only. The extra bottom padding keeps it
-          clear of the iPhone home bar (the "safe area"). */}
+          clear of the iPhone home bar (the "safe area"). The labels don't grow with the
+          text size setting, because five of them have to fit side by side. */}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
@@ -79,7 +80,7 @@ export function AppNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] ${
                     active ? "font-semibold text-accent" : "text-muted"
                   }`}
                 >

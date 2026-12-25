@@ -208,7 +208,7 @@ export function TestRunner({
       <h1 className="sr-only">Mock test</h1>
       {/* Sticks below the app's own header (3.5rem tall), so the clock is always in view. */}
       <div className="sticky top-14 z-10 -mx-4 flex flex-col gap-2 border-b border-line bg-surface px-4 py-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex min-h-11 min-w-16 items-center">
             {showTime && (
               <p role="timer" aria-label="Time left" className="sr-only">
@@ -231,7 +231,7 @@ export function TestRunner({
               <Time left={left} />
             )}
           </div>
-          <p className="text-muted">
+          <p className="text-sm text-muted">
             {positions.length - blanks.length} of {positions.length} answered
           </p>
           <button

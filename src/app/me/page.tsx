@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
+import { LookPicker } from "@/components/LookPicker";
 import { SignOutButton } from "@/components/SignOutButton";
-import { ThemePicker } from "@/components/ThemePicker";
 import { canEditQuestions, getDivisions, requireMember } from "@/lib/account";
 import { ProfileForm } from "./ProfileForm";
 
@@ -18,7 +18,7 @@ export default function MePage() {
           <Profile />
         </Suspense>
       </section>
-      <ThemePicker />
+      <LookPicker />
       <SignOutButton />
     </div>
   );

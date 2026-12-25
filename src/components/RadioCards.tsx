@@ -16,7 +16,8 @@ export function RadioCards({
   return (
     <fieldset>
       <legend className="mb-2 font-semibold">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2">
+      {/* 2 across, or 1 when large text needs the room. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(max(8rem,calc((100%-0.5rem)/2)),1fr))] gap-2">
         {cards.map(({ value, label, note, disabled = false }) => (
           <label
             key={value}
