@@ -15,10 +15,11 @@
 // `match` is whether Claude's own answer agreed with the answer key.
 
 import type { ChoiceLetter } from "@/lib/question";
+import { SOURCE_LEVELS } from "@/lib/source-levels";
 
-// These two lists must match the checks on the `sources` table.
+// Must match the check on the `sources` table.
 const KINDS = ["famat_public_bank", "team_private", "coach_material", "ai_generated", "other"];
-const LEVELS = ["regional", "statewide", "state_convention", "nationals"];
+const LEVELS: string[] = SOURCE_LEVELS.map(({ id }) => id);
 const LETTERS: ChoiceLetter[] = ["A", "B", "C", "D", "E"];
 const MAX_QUESTIONS = 100;
 
@@ -99,8 +100,8 @@ export function readQuestionFile(contents: string): QuestionFile | string {
 function readTest(raw: Json): FileTest | string {
   const id = text(raw.id);
   // The id becomes part of each question's permanent name, so keep it plain.
-  if (!id || !/^[A-Za-z0-9_-]{1,60}$/.test(id)) {
-    return "The test needs an id made of letters, numbers, - and _ only.";
+  if (!id || !/^[A-Za-z0-9_&-]{1,60}$/.test(id)) {
+    return "The test needs an id made of letters, numbers, -, _ and & only.";
   }
   const name = text(raw.name);
   if (!name) return "The test needs a name.";
