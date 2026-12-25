@@ -6,6 +6,7 @@ import { TextLink } from "@/components/AuthForm";
 import { MathText } from "@/components/MathText";
 import { getDivisions, requireEditor } from "@/lib/account";
 import { findQuestions, getTests, type BankQuestion } from "@/lib/question-bank";
+import { countReports } from "@/lib/reports";
 
 export const metadata: Metadata = { title: "Question bank" };
 
@@ -35,9 +36,10 @@ async function Bank({ searchParams }: Pick<PageProps<"/questions">, "searchParam
   const sourceId = param("source");
   const status = param("status");
 
-  const [divisions, tests, found] = await Promise.all([
+  const [divisions, tests, reports, found] = await Promise.all([
     getDivisions(),
     getTests(team.id),
+    countReports(team.id),
     findQuestions(team.id, {
       words,
       divisionId,
@@ -49,6 +51,14 @@ async function Bank({ searchParams }: Pick<PageProps<"/questions">, "searchParam
 
   return (
     <>
+      {reports > 0 && (
+        <Link
+          href="/questions/reports"
+          className="flex min-h-12 items-center justify-center rounded-lg border border-wrong bg-surface px-4 font-semibold text-wrong"
+        >
+          Problems reported by students ({reports})
+        </Link>
+      )}
       {unchecked > 0 && (
         <Link
           href="/questions/check"

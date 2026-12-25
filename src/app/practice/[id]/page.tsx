@@ -6,6 +6,7 @@ import { TextLink } from "@/components/AuthForm";
 import { MathText } from "@/components/MathText";
 import { QuestionView } from "@/components/QuestionView";
 import { OUTCOMES, ResultQuestion } from "@/components/ResultQuestion";
+import { ReportProblem } from "@/components/ReportProblem";
 import { ResultsBrowser } from "@/components/ResultsBrowser";
 import { TeachMeLink } from "@/components/TeachMeLink";
 import { requireMember } from "@/lib/account";
@@ -135,6 +136,7 @@ function Question({
           >
             {next ? "Next question" : "See how you did"}
           </Link>
+          {question && <ReportProblem key={question.id} questionId={question.id} />}
         </>
       )}
       {next && <StopButton id={id} />}
