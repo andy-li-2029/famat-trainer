@@ -19,23 +19,18 @@ export default function LearnPage(props: PageProps<"/learn/[id]">) {
 }
 
 async function Learn({ params, searchParams }: PageProps<"/learn/[id]">) {
-  const [member, { id }, { test, n }] = await Promise.all([requireMember(), params, searchParams]);
+  const [member, { id }, from] = await Promise.all([requireMember(), params, searchParams]);
   const [explanation, isEditor] = await Promise.all([
     getExplanation(member.team.id, id),
     canEditQuestions(member),
   ]);
 
-  // Which results screen they came from, so "Back" lands on the same question.
-  const back =
-    typeof test === "string" && isId(test) ? (
-      <TextLink href={`/tests/${test}${Number(n) > 0 ? `#question-${Number(n)}` : ""}`}>
-        Back to your results
-      </TextLink>
-    ) : isEditor ? (
-      <TextLink href={`/questions/${id}`}>Back to the question</TextLink>
-    ) : (
-      <TextLink href="/tests">Back to Tests</TextLink>
-    );
+  const backTo =
+    whereFrom(from) ??
+    (isEditor
+      ? { href: `/questions/${id}`, text: "Back to the question" }
+      : { href: "/tests", text: "Back to Tests" });
+  const back = <TextLink href={backTo.href}>{backTo.text}</TextLink>;
 
   if (!explanation) {
     return (
@@ -93,4 +88,21 @@ async function Learn({ params, searchParams }: PageProps<"/learn/[id]">) {
       {back}
     </div>
   );
+}
+
+/** The page they came from, so "Back" lands on the same question. */
+function whereFrom({ test, practice, summary, n }: Awaited<PageProps<"/learn/[id]">["searchParams"]>) {
+  const position = Number(n) > 0 ? Number(n) : null;
+  const hash = position ? `#question-${position}` : "";
+  if (typeof test === "string" && isId(test)) {
+    return { href: `/tests/${test}${hash}`, text: "Back to your results" };
+  }
+  // In the middle of a practice set, or from the list at the end of one.
+  if (typeof practice === "string" && isId(practice)) {
+    return { href: `/practice/${practice}${position ? `?q=${position}` : ""}`, text: "Back to practice" };
+  }
+  if (typeof summary === "string" && isId(summary)) {
+    return { href: `/practice/${summary}${hash}`, text: "Back to your results" };
+  }
+  return null;
 }
