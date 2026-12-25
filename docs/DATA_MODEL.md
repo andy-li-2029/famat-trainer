@@ -278,6 +278,33 @@ zone). Streak = how many days in a row back from today.
 can't read each other's ledger rows, so task 1.16 adds a database function that returns
 only names and totals.
 
+**The game rules** (tasks 1.15 and 1.16; our own choices, not FAMAT rules):
+
+- **10 points per right answer**, in tests and in practice. Wrong and blank give nothing, so
+  an empty test earns 0 points (its FAMAT score is separate and doesn't change).
+- **A streak day** is any day with a handed-in test or a checked practice question, in the
+  team's time zone. A quit test doesn't count. The streak stays alive until midnight: if you
+  haven't practiced yet today, it counts back from yesterday.
+- **The week** starts Monday at midnight, team time.
+- **The leaderboard** lists the team's current students (not coaches, not removed members),
+  including those with 0 points. Ties share a place. Coaches can view it too.
+
+Triggers write the points and days when answers are graded, so the engine and practice
+functions don't change:
+
+- A test pays once, when it's handed in or graded after time ran out. The day is the day it
+  was taken (`submitted_at`).
+- Practice pays each question the moment it's checked, so leaving halfway still counts, on the
+  right day.
+
+| Function | What it does |
+|---|---|
+| `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
+| `get_leaderboard(team, this_week)` | Place, display name, points and "is this me" for the team's students. |
+
+Both refuse anyone who isn't a current member of that team. The points value (10) lives in
+`private.points_per_right_answer()`; change it with a new migration.
+
 ### Later phases (not built in Phase 1)
 
 - `assignments` (Phase 2): coach assigns a set_template to a team with a due date.
