@@ -2,11 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/account";
+import { CONTESTS } from "@/lib/contests";
 import { field, type FormState } from "@/lib/form-state";
+import { UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
 import type { ChoiceLetter } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
-import { SOURCE_LEVELS } from "@/lib/source-levels";
 import { createClient } from "@/lib/supabase/server";
 
 /** Starts a practice set. If they had one going, the database ends it. */
@@ -16,22 +17,29 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   const level = LEVELS.find(({ id }) => id === field(form, "level")) ?? LEVELS[0];
   const onlyMissed = field(form, "missed") === "on";
   const topicId = field(form, "topic");
-  // One dropdown for both: a level's name, or one test's id.
-  const source = field(form, "source");
-  const refill = { divisionId, level: level.id, onlyMissed, topicId, source };
+  const sourceId = field(form, "source");
+  const length = field(form, "length");
+  // The form remembers its dropdowns by itself. These go back so the rest stays filled in.
+  const refill = { level: level.id, onlyMissed };
   if (!divisionId) return { ...refill, error: "Pick a division." };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_practice", {
     target_team_id: team.id,
     target_template_id: field(form, "format"),
-    target_division_id: divisionId,
-    target_topic_id: isId(topicId) ? topicId : null,
-    target_source_level: SOURCE_LEVELS.find(({ id }) => id === source)?.id ?? null,
-    target_source_id: isId(source) ? source : null,
-    lowest_number: level.lowest,
-    highest_number: level.highest,
-    only_missed: onlyMissed,
+    filters: {
+      division_id: divisionId,
+      topic_id: isId(topicId) ? topicId : null,
+      source_id: isId(sourceId) ? sourceId : null,
+      contest: CONTESTS.find(({ id }) => id === field(form, "contest"))?.id ?? null,
+      lowest_number: level.lowest,
+      highest_number: level.highest,
+      only_missed: onlyMissed,
+    },
+    // Anything that isn't a whole number falls back to the format's own length.
+    wanted_count: /^\d{1,3}$/.test(length) ? Number(length) : null,
+    endless: length === UNLIMITED,
+    easy_first: field(form, "order") === "easy_first",
   });
   if (error?.message.includes("no_questions")) {
     return {

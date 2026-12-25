@@ -17,7 +17,8 @@ export function ProgressCards({ progress }: { progress: Progress }) {
         <Stat label="All time" value={progress.points_total} />
       </div>
       <p className="text-sm text-muted">
-        A test earns its FAMAT score. In practice, each right answer earns 5 points.
+        A test earns its FAMAT score. In practice, a question earns 5 points
+        the first time you get it right.
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row">

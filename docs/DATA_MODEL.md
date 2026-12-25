@@ -122,7 +122,7 @@ sees it and its coaches edit it. That keeps team-only topic names private.
 
 **sources**: where questions come from. Kind (`famat_public_bank`,
 `team_private`, `coach_material`, `ai_generated`, `other`), competition level
-(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, name ("2025 State
+(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, month (worked out from the name), name ("2025 State
 Convention, Alpha Individual"), and **visibility** (`team_only` is the only
 value allowed for now). Every source belongs to one team. This is how team-only materials
 stay private to our team even after other schools join.
@@ -212,7 +212,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
-| `free_practice` | A division, and if they want: a topic, one test or a whole level (such as every regional), a range of question numbers, only ones they missed |
+| `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed, how many questions, and the order |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
 skips that choice. Real topic names never go in the public repo, so there's one shared
@@ -249,8 +249,8 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
 
 | Function | What it does |
 |---|---|
-| `start_practice` | Picks up to 10 questions that match, new ones first, and ends their last practice set. |
-| `check_answer` | Grades one question, which unlocks its answer. An empty answer means "show me" and counts as a miss. Checking the last one ends the set. |
+| `start_practice` | Picks the questions that match, new ones first, and ends their last practice set. 10 unless they ask for another number. |
+| `check_answer` | Grades one question, which unlocks its answer. An empty answer means "show me" and counts as a miss. Checking the last one ends the set, unless it's unlimited: then it adds the next question. |
 | `finish_practice` | Ends the set early. Questions they never got to are taken off it, so they still count as new. |
 
 - **It's locked while the student has a timed test going**, or they could look up a test
@@ -259,8 +259,16 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   practice. Getting it right takes it off the list.
 - A right answer is worth 5, like on a test. Wrong and "show me" are worth 0: there are no points
   for a blank here, or tapping "Show answer" would earn points.
-- **The list of tests** comes from `source_question_counts(team)`: each test with verified multiple
-  choice questions, and how many it has per division. It runs as the caller (RLS applies).
+- **Contests:** regionals and statewides in the same month cover the same topics, so they count as
+  one contest (`month_1` is January). State Convention, Nationals and invitationals are one each.
+  `private.contest()` decides, and `src/lib/contests.ts` has the names.
+- **Easy to hard** goes by question number, like the difficulty filter, so it's only a rough guide.
+- **Unlimited sets** start with one question. Their filters are kept in `attempts.endless_filters`,
+  and each answer adds the next question. They end when nothing else matches, or after 100.
+- **The dropdowns** get their numbers from `practice_counts(team)` (contests and topics) and
+  `source_question_counts(team)` (single tests). Both run as the caller (RLS applies).
+- **Two versions of `start_practice` exist for now.** The app uses the one that takes `filters`.
+  Remove the older one in a later migration, once the live app has updated.
 
 **Topic tests** use `start_set` with a topic. The picker gets its numbers from
 `topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice
@@ -288,7 +296,8 @@ only names and totals.
 **The game rules** (tasks 1.15 and 1.16; our own choices, except that points copy FAMAT scoring):
 
 - **Points match FAMAT scoring** (changed Dec 25, 2026; it was 10 per right answer). A test
-  earns exactly its score: +5 right, 0 wrong, +1 blank. Practice earns 5 per right answer.
+  earns exactly its score: +5 right, 0 wrong, +1 blank. Practice earns 5
+  for each question, the first time the student gets it right in practice.
   The catch we accepted: an empty 30-question test earns 30 points.
 - **New formats pay their own score.** The points are copied from the graded score, never set
   separately, so ciphering's 12/8/4 will work the same way. Each ledger row links to its
