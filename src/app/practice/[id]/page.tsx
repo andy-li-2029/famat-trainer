@@ -89,7 +89,8 @@ function Question({
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-semibold text-muted">
-        Question {position} of {set.questions.length}
+        Question {position}
+        {!set.endless && ` of ${set.questions.length}`}
       </h1>
 
       {!checked ? (

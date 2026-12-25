@@ -2,8 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 // Points, streaks and the leaderboard (tasks 1.15 and 1.16). The rules live in the
-// database (supabase/migrations/..._famat_points.sql): a test earns its FAMAT score, a right
-// practice answer earns 5, and a day counts for the streak with a handed-in test or a checked
+// database (supabase/migrations/): a test earns its FAMAT score, a practice question earns 5 the
+// first time you get it right, and a day counts for the streak with a handed-in test or a checked
 // practice question.
 
 export type Progress = {

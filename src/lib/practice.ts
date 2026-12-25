@@ -25,36 +25,84 @@ export async function getPracticeFormat(): Promise<PracticeFormat | null> {
   return data[0] ?? null;
 }
 
+/** How many questions students can get for one mix of division, contest and topic. */
+export type PracticeCount = {
+  divisionId: string;
+  /** Such as "month_1" (contests.ts). Null means any contest. */
+  contest: string | null;
+  /** Null means any topic. */
+  topic: { id: string; name: string } | null;
+  ready: number;
+};
+
+/** Every mix that has at least one question. The database does the counting. */
+export async function getPracticeCounts(teamId: string): Promise<PracticeCount[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("practice_counts", { target_team_id: teamId });
+  if (error) throw new Error("Couldn't count the questions.");
+  // We have no generated database types, so this says what the function returns.
+  const rows = (data ?? []) as {
+    division_id: string;
+    contest: string | null;
+    topic_id: string | null;
+    topic_name: string | null;
+    ready: number;
+  }[];
+  return rows.map((row) => ({
+    divisionId: row.division_id,
+    contest: row.contest,
+    topic: row.topic_id ? { id: row.topic_id, name: row.topic_name ?? "" } : null,
+    ready: row.ready,
+  }));
+}
+
 /** One test in one division, with how many of its questions students can practice. */
 export type SourceChoice = {
   id: string;
   name: string;
-  /** Such as "regional" (source-levels.ts). Some tests don't have one. */
-  level: string | null;
   divisionId: string;
+  year: number | null;
   ready: number;
 };
 
-/** Every test with questions to practice, newest first. The database does the counting. */
+const LEVEL_ORDER = ["invitational", "regional", "statewide", "state_convention", "nationals"];
+
+/** Every test with questions to practice: newest year first, then in school-year order. */
 export async function getSourceChoices(teamId: string): Promise<SourceChoice[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("source_question_counts", { target_team_id: teamId });
   if (error) throw new Error("Couldn't count the tests.");
-  // We have no generated database types, so this says what the function returns.
   const rows = (data ?? []) as {
     division_id: string;
     source_id: string;
     source_name: string;
     level: string | null;
+    year: number | null;
+    month: number | null;
     ready: number;
   }[];
-  return rows.map((row) => ({
-    id: row.source_id,
-    name: row.source_name,
-    level: row.level,
-    divisionId: row.division_id,
-    ready: row.ready,
-  }));
+  // Invitationals first, then January to March, then State Convention and Nationals.
+  const season = (row: (typeof rows)[number]) => {
+    if (row.level === "invitational") return 0;
+    if (row.level === "state_convention") return 13;
+    if (row.level === "nationals") return 14;
+    return row.month ?? 15;
+  };
+  return rows
+    .sort(
+      (a, b) =>
+        (b.year ?? 0) - (a.year ?? 0) ||
+        season(a) - season(b) ||
+        LEVEL_ORDER.indexOf(a.level ?? "") - LEVEL_ORDER.indexOf(b.level ?? "") ||
+        a.source_name.localeCompare(b.source_name),
+    )
+    .map((row) => ({
+      id: row.source_id,
+      name: row.source_name,
+      divisionId: row.division_id,
+      year: row.year,
+      ready: row.ready,
+    }));
 }
 
 /** The set this student hasn't finished, if any, and how far they got. */
@@ -62,26 +110,32 @@ export async function getOpenPractice(userId: string, teamId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("attempts")
-    .select("id, responses(graded_at)")
+    .select("id, endless_filters, responses(graded_at)")
     // Coaches can read their whole team's attempts, so always ask for this person's own.
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("mode", "free_practice")
     .eq("status", "in_progress")
     .maybeSingle()
-    .overrideTypes<{ id: string; responses: { graded_at: string | null }[] }, { merge: false }>();
+    .overrideTypes<
+      { id: string; endless_filters: object | null; responses: { graded_at: string | null }[] },
+      { merge: false }
+    >();
   if (error) throw new Error("Couldn't check for unfinished practice.");
   if (!data) return null;
   return {
     id: data.id,
     done: data.responses.filter((response) => response.graded_at).length,
-    total: data.responses.length,
+    /** Null for an unlimited set. */
+    total: data.endless_filters ? null : data.responses.length,
   };
 }
 
 export type PracticeSet = {
   /** "quit" means they stopped before checking anything. */
   status: "in_progress" | "submitted" | "quit";
+  /** Unlimited: another question gets added after each answer. */
+  endless: boolean;
   questions: (QuestionResult & { checked: boolean })[];
 };
 
@@ -91,13 +145,17 @@ export async function getPractice(userId: string, id: string): Promise<PracticeS
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("attempts")
-    .select(`status, responses(graded_at, ${RESPONSE_COLUMNS})`)
+    .select(`status, endless_filters, responses(graded_at, ${RESPONSE_COLUMNS})`)
     .eq("id", id)
     .eq("user_id", userId)
     .eq("mode", "free_practice")
     .maybeSingle()
     .overrideTypes<
-      { status: PracticeSet["status"]; responses: (ResponseRow & { graded_at: string | null })[] },
+      {
+        status: PracticeSet["status"];
+        endless_filters: object | null;
+        responses: (ResponseRow & { graded_at: string | null })[];
+      },
       { merge: false }
     >();
   if (error) throw new Error("Couldn't load the practice set.");
@@ -105,6 +163,7 @@ export async function getPractice(userId: string, id: string): Promise<PracticeS
 
   return {
     status: data.status,
+    endless: data.endless_filters !== null,
     questions: data.responses
       .sort((a, b) => a.position - b.position)
       .map((row) => {

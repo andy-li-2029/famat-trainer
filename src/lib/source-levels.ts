@@ -1,11 +1,11 @@
-// The kinds of contest a question can come from. (practice-levels.ts is something else: how
-// hard a question is.) The ids must match the check on the "level" column of the sources
-// table, so adding one here needs a migration too.
+// The kinds of contest a test can come from. These must match the check on the "level" column
+// of the sources table, so adding one here needs a migration too. (practice-levels.ts is
+// something else: how hard a question is.)
 
 export const SOURCE_LEVELS = [
-  { id: "regional", name: "Regionals" },
-  { id: "statewide", name: "Statewides" },
-  { id: "state_convention", name: "State Convention" },
-  { id: "nationals", name: "Nationals" },
-  { id: "invitational", name: "Invitationals" },
+  "regional",
+  "statewide",
+  "state_convention",
+  "nationals",
+  "invitational",
 ] as const;

@@ -19,7 +19,7 @@ import { SOURCE_LEVELS } from "@/lib/source-levels";
 
 // Must match the check on the `sources` table.
 const KINDS = ["famat_public_bank", "team_private", "coach_material", "ai_generated", "other"];
-const LEVELS: string[] = SOURCE_LEVELS.map(({ id }) => id);
+const LEVELS: readonly string[] = SOURCE_LEVELS;
 const LETTERS: ChoiceLetter[] = ["A", "B", "C", "D", "E"];
 const MAX_QUESTIONS = 100;
 
