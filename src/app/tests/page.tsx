@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
+import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
-import { requireMember, type DivisionChoice } from "@/lib/account";
-import { getRecentTests, type RecentTest } from "@/lib/results";
+import { requireMember } from "@/lib/account";
+import { getPastTests } from "@/lib/results";
 import {
   getMockFormats,
   getReadyDivisions,
@@ -12,6 +12,7 @@ import {
   getUnfinished,
 } from "@/lib/timed-set";
 import { StartForm } from "./StartForm";
+import { TestList } from "./TestList";
 import { TopicStartForm } from "./TopicStartForm";
 
 export const metadata: Metadata = { title: "Tests" };
@@ -45,7 +46,7 @@ async function Tests() {
     getTopicFormats(),
     getReadyDivisions(team.id),
     getTopicChoices(team.id),
-    getRecentTests(userId, team.id),
+    getPastTests(userId, team.id, 5),
   ]);
   return (
     <>
@@ -73,37 +74,13 @@ async function Tests() {
           myDivisionId={division.id}
         />
       ))}
-      {recent.length > 0 && <RecentTests tests={recent} divisions={divisions} />}
+      {recent.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Recent tests</h2>
+          <TestList tests={recent} divisions={divisions} />
+          <TextLink href="/tests/history">All past tests and your score graph</TextLink>
+        </section>
+      )}
     </>
-  );
-}
-
-function RecentTests({ tests, divisions }: { tests: RecentTest[]; divisions: DivisionChoice[] }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Recent tests</h2>
-      <ul className="flex flex-col gap-2">
-        {tests.map((test) => (
-          <li key={test.id}>
-            <Link
-              href={`/tests/${test.id}`}
-              prefetch={false}
-              className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2"
-            >
-              <span>
-                <span className="block font-semibold">
-                  {divisions.find((division) => division.id === test.divisionId)?.name ?? "Test"}
-                  {test.isTopic ? " · Topic test" : " · Mock test"}
-                </span>
-                <span className="text-sm text-muted">{test.date}</span>
-              </span>
-              <span className="font-semibold">
-                {test.score} <span className="text-sm text-muted">out of {test.best}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { TextLink } from "@/components/AuthForm";
+import { Notice } from "@/components/Notice";
+import { getDivisions, requireMember } from "@/lib/account";
+import { countSolved, getPastTests } from "@/lib/results";
+import { getUnfinished } from "@/lib/timed-set";
+import { TestList } from "../TestList";
+import { ScoreGraph } from "./ScoreGraph";
+
+export const metadata: Metadata = { title: "Past tests" };
+
+// Every test the student has handed in, and a graph of their mock test scores.
+export default function HistoryPage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Past tests</h1>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <History />
+      </Suspense>
+      <TextLink href="/tests">Back to Tests</TextLink>
+    </div>
+  );
+}
+
+async function History() {
+  const { userId, team, division } = await requireMember();
+  // Old tests show their answers, so they wait until this one is over.
+  const unfinished = await getUnfinished(userId, team.id);
+  if (unfinished && !unfinished.timeRanOut) {
+    return (
+      <Notice
+        text="You can look at past tests after you finish this one."
+        href={`/tests/${unfinished.id}`}
+        link="Go back to your test"
+      />
+    );
+  }
+
+  const [tests, solved, divisions] = await Promise.all([
+    getPastTests(userId, team.id),
+    countSolved(userId, team.id),
+    getDivisions(),
+  ]);
+  // One division at a time, because a score means something different in each. Someone who just
+  // switched sees their old division until they take a mock test in the new one.
+  const mocks = tests.filter(({ isTopic, divisionId }) => !isTopic && divisionId);
+  const shown = mocks.some(({ divisionId }) => divisionId === division.id)
+    ? division.id
+    : mocks[0]?.divisionId;
+  const graphed = mocks.filter(({ divisionId }) => divisionId === shown).reverse();
+
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-3">
+        <Stat label="Tests handed in" value={tests.length} />
+        <Stat label="Questions solved" value={solved} />
+      </dl>
+      <p className="text-sm text-muted">
+        “Solved” means different questions you&apos;ve gotten right, in tests and practice.
+      </p>
+      {graphed.length > 0 ? (
+        <ScoreGraph
+          division={divisions.find(({ id }) => id === shown)?.name ?? "Your"}
+          tests={graphed}
+        />
+      ) : (
+        <p>Hand in a mock test to start your score graph.</p>
+      )}
+      {tests.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">All tests</h2>
+          <TestList tests={tests} divisions={divisions} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+      <dt className="text-sm font-semibold text-muted">{label}</dt>
+      <dd className="text-2xl font-semibold">{value.toLocaleString("en-US")}</dd>
+    </div>
+  );
+}
