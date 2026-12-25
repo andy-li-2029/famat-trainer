@@ -1039,6 +1039,32 @@ describe("timed sets", () => {
   });
 });
 
+describe("topic test picker counts", () => {
+  const counts = (who, team = TEAM_1) =>
+    rows(who, "select * from public.topic_question_counts($1)", [team]);
+
+  test("counts this team's verified questions per topic and division", async () => {
+    // Team 1 has three verified questions, all tagged with the shared topic. The unverified
+    // one doesn't count, and team 2's private topic isn't visible at all.
+    const expected = [{ division_id: DIVISION, topic_id: TOPIC, topic_name: "Made-up shared topic", ready: 3 }];
+    assert.deepEqual(await counts(BEN), expected);
+    assert.deepEqual(await counts(COACH), expected, "a coach sees unverified ones, but they don't count");
+  });
+
+  test("another team sees its own private topic and its own questions", async () => {
+    assert.deepEqual((await counts(ZOE, TEAM_2)).map((r) => [r.topic_name, r.ready]),
+      [["Made-up private topic", 0], ["Made-up shared topic", 1]]);
+  });
+
+  test("asking about another team's questions finds nothing", async () => {
+    assert.deepEqual((await counts(BEN, TEAM_2)).map((r) => r.ready), [0]);
+  });
+
+  test("logged-out visitors can't call it", async () => {
+    await assert.rejects(counts("anon"), DENIED);
+  });
+});
+
 describe("free practice", () => {
   const PRACTICE = "00000000-0000-4000-8000-000000000203"; // added by the migration
   const practice = async (who, { team = TEAM_1, format = PRACTICE, division = DIVISION, topic = null,
