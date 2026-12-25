@@ -3,9 +3,11 @@
 // Server Actions for the upload page. Each one checks who's asking, because anyone can call
 // a Server Action directly. The database's rules (RLS) check again when it saves.
 
+import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import { QuestionView } from "@/components/QuestionView";
 import { getDivisions, requireEditor } from "@/lib/account";
+import { readCsvFile, type TestDetails } from "@/lib/csv-file";
 import { CHOICE_LETTERS } from "@/lib/question";
 import { MAX_FILE_BYTES, readQuestionFile, type QuestionFile } from "@/lib/question-file";
 import { isPicturePath, PICTURE_BUCKET, type StoredImage } from "@/lib/question-images";
@@ -20,6 +22,8 @@ export type Preview =
       skipped: QuestionFile["skipped"];
       /** Numbers whose picture has no question to go on. */
       unusedPictures: number[];
+      /** For a spreadsheet: how many of these questions its test already has. */
+      alreadyThere: number;
       /** The questions, already drawn. The math is done here so the browser doesn't have to. */
       questions: ReactNode;
     };
@@ -32,12 +36,23 @@ export type ImportResult =
  *  In an import it's the path uploadPicture() gave back. */
 export type Pictures = Record<number, string>;
 
-/** The parts both actions need: a readable file, and a division that exists. */
-async function openFile(contents: string, pictures: Pictures) {
+/**
+ * The parts both actions need: a readable file, and a division that exists. With `details` the
+ * file is a spreadsheet (CSV), and without them it's JSON.
+ */
+async function openFile(
+  teamId: string,
+  contents: string,
+  pictures: Pictures,
+  details: TestDetails | null,
+) {
   if (typeof contents !== "string" || contents.length > MAX_FILE_BYTES) {
     return "This file is too big. Use one file per test.";
   }
-  const file = readQuestionFile(contents, Object.keys(pictures).map(Number));
+  const pictured = Object.keys(pictures).map(Number);
+  const file = details
+    ? await openCsv(teamId, contents, pictured, details)
+    : readQuestionFile(contents, pictured);
   if (typeof file === "string") return file;
   const wanted = file.test.division.toLowerCase();
   const division = (await getDivisions()).find((d) => d.name.toLowerCase() === wanted);
@@ -45,12 +60,68 @@ async function openFile(contents: string, pictures: Pictures) {
   return { ...file, division };
 }
 
-export async function previewUpload(contents: string, pictures: Pictures = {}): Promise<Preview> {
-  await requireEditor();
-  const file = await openFile(contents, pictures);
+async function openCsv(
+  teamId: string,
+  contents: string,
+  pictured: number[],
+  details: TestDetails,
+) {
+  const clean = (value: unknown) =>
+    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  const name = clean(details.name);
+  const year = clean(details.year);
+  if (!name) return "Give the test a name.";
+  if (name.length > 100) return "That name is too long. Keep it under 100 characters.";
+  if (!clean(details.division)) return "Pick a division.";
+  if (year && !/^(19[5-9]\d|20\d\d|2100)$/.test(year)) return "The year needs four digits, like 2027.";
+
+  // A spreadsheet test is known by its name. Without this check, reusing the name of a test
+  // that came from somewhere else would mix the two together.
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sources")
+    .select("kind")
+    .eq("team_id", teamId)
+    .eq("name", name)
+    .maybeSingle();
+  if (error) return "Something went wrong. Please try again.";
+  if (data && data.kind !== "coach_material") {
+    return "Another test already has this name. Pick a different one.";
+  }
+
+  // Scrambles the name into a short code that's always the same for the same name, so
+  // uploading again finds the same questions.
+  const code = createHash("sha256").update(name).digest("hex").slice(0, 16);
+  const tidy = { name, year, division: clean(details.division), level: clean(details.level) };
+  return readCsvFile(contents, tidy, `csv-${code}`, pictured);
+}
+
+/** A permanent name for each question, so a second upload finds the same row. */
+const keyFor = (testId: string, n: number) => `${testId}-${n}`;
+
+export async function previewUpload(
+  contents: string,
+  pictures: Pictures = {},
+  details: TestDetails | null = null,
+): Promise<Preview> {
+  const { team } = await requireEditor();
+  const file = await openFile(team.id, contents, pictures, details);
   if (typeof file === "string") return { error: file };
 
+  let alreadyThere = 0;
+  if (details) {
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from("questions")
+      .select("id", { count: "exact", head: true })
+      .eq("team_id", team.id)
+      .in("import_key", file.ready.map(({ n }) => keyFor(file.test.id, n)));
+    if (error) return { error: "Something went wrong. Please try again." };
+    alreadyThere = count ?? 0;
+  }
+
   return {
+    alreadyThere,
     testName: file.test.name,
     division: file.division.name,
     readyCount: file.ready.length,
@@ -79,10 +150,11 @@ export async function previewUpload(contents: string, pictures: Pictures = {}): 
 export async function importUpload(
   contents: string,
   pictures: Pictures = {},
+  details: TestDetails | null = null,
 ): Promise<ImportResult> {
   const { team } = await requireEditor();
   // Check the file again: what arrives here might not be what was previewed.
-  const file = await openFile(contents, pictures);
+  const file = await openFile(team.id, contents, pictures, details);
   if (typeof file === "string") return { error: file };
   if (Object.values(pictures).some((path) => !isPicturePath(path, team.id))) {
     return { error: "One of the pictures didn't upload. Please pick the pictures again." };
@@ -94,13 +166,12 @@ export async function importUpload(
   const FAILED = { error: "Something went wrong while saving. It's safe to import this file again." };
   const supabase = await createClient();
 
-  // A permanent name for each question, so a second upload finds the same row.
-  const keyFor = (n: number) => `${file.test.id}-${n}`;
+  const testId = file.test.id;
   const existing = await supabase
     .from("questions")
     .select("import_key, verified, images")
     .eq("team_id", team.id)
-    .in("import_key", file.ready.map((question) => keyFor(question.n)))
+    .in("import_key", file.ready.map((question) => keyFor(testId, question.n)))
     .overrideTypes<
       { import_key: string; verified: boolean; images: StoredImage[] }[],
       { merge: false }
@@ -109,7 +180,7 @@ export async function importUpload(
 
   // Someone already checked the verified ones, so a file never changes them.
   const verified = new Set(existing.data.filter((q) => q.verified).map((q) => q.import_key));
-  const toSave = file.ready.filter((question) => !verified.has(keyFor(question.n)));
+  const toSave = file.ready.filter((question) => !verified.has(keyFor(testId, question.n)));
   const updated = existing.data.length - verified.size;
   const result = { added: toSave.length - updated, updated, alreadyVerified: verified.size };
 
@@ -119,7 +190,7 @@ export async function importUpload(
   const leftOver = [
     ...Object.entries(pictures).flatMap(([n, path]) => (saving.has(Number(n)) ? [] : [path])),
     ...toSave.flatMap(({ n }) =>
-      (pictures[n] ? (oldImages.get(keyFor(n)) ?? []) : [])
+      (pictures[n] ? (oldImages.get(keyFor(testId, n)) ?? []) : [])
         .map(({ path }) => path)
         // Trying again after a problem sends the same path, which is still in use.
         .filter((path) => path !== pictures[n]),
@@ -159,14 +230,14 @@ export async function importUpload(
         division_id: file.division.id,
         source_id: source.data.id,
         source_detail: `#${question.n}`,
-        import_key: keyFor(question.n),
+        import_key: keyFor(testId, question.n),
         shared_stem: question.sharedStem,
         prompt: question.prompt,
         choices: question.choices,
         // A file without pictures leaves the ones a question already has.
         images: pictures[question.n]
           ? [{ path: pictures[question.n] }]
-          : (oldImages.get(keyFor(question.n)) ?? []),
+          : (oldImages.get(keyFor(testId, question.n)) ?? []),
         // If someone verified it in the last second, the text just changed: check it again.
         verified: false,
       })),
@@ -178,7 +249,7 @@ export async function importUpload(
   const idFor = new Map(saved.data.map((row) => [row.import_key, row.id]));
   const answers = await supabase.from("question_answers").upsert(
     toSave.map((question) => ({
-      question_id: idFor.get(keyFor(question.n)),
+      question_id: idFor.get(keyFor(testId, question.n)),
       correct_choice: question.answer,
       solution: question.solution,
     })),

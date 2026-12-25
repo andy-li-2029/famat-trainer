@@ -73,13 +73,21 @@ export function readQuestionFile(contents: string, pictured: number[] = []): Que
   } catch {
     return "This isn't a JSON file, or it's damaged.";
   }
+  const checked = checkQuestionFile(file, pictured);
+  if (typeof checked !== "string" && checked.ready.length + checked.skipped.length === 0) {
+    return "This file has no questions.";
+  }
+  return checked;
+}
+
+/** The same, for a file that's already been turned into an object (see csv-file.ts). */
+export function checkQuestionFile(file: unknown, pictured: number[]): QuestionFile | string {
   if (!isObject(file) || !isObject(file.test) || !Array.isArray(file.questions)) {
     return 'This file needs a "test" part and a "questions" list.';
   }
 
   const test = readTest(file.test);
   if (typeof test === "string") return test;
-  if (file.questions.length === 0) return "This file has no questions.";
   if (file.questions.length > MAX_QUESTIONS) {
     return `This file has more than ${MAX_QUESTIONS} questions. Use one file per test.`;
   }

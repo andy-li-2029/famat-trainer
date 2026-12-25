@@ -1,0 +1,4 @@
+﻿Number,Question,A,B,C,D,E,Answer,Solution
+1,What is $7 + 5$?,$10$,$11$,$12$,$13$,NOTA,C,Add them: $7 + 5 = 12$.
+2,"If $2x + 3 = 11$, find $x$.",$\frac{1}{2}$,$4$,$7$,$8$,NOTA,B,"Subtract $3$ to get $2x = 8$, then divide by $2$."
+3,"A made-up square has sides of length $s$. Which is its area?",$4s$,$s^2$,$2s$,$\sqrt{s}$,NOTA,B,

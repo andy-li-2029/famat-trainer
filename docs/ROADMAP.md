@@ -43,7 +43,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
 | [x] | 1.7 | Team admin: show/replace/close invite code, set coach role, remove or restore a member (making a school + team stays in SQL, see `supabase/README.md`; the form moved to 3.6) | 2 | Andy |
 | [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
-| [ ] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename (done: JSON files and images; still to do: CSV template) | 6 | Andy |
+| [x] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
 | [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
 | [x] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Source = one test, or a contest: regionals and statewides are grouped by month, because the month decides the topics. Students also pick how many (5 to 30, or unlimited) and the order (mixed, or easy to hard) | 3 | Andy |
