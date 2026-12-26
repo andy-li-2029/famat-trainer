@@ -70,6 +70,10 @@ const list = async (...args) => (await rows(...args)).map((r) => Object.values(r
 const changed = async (...args) => (await as(...args)).affectedRows;
 const DENIED = /permission denied|row-level security/;
 
+/** Makes the season start 300 days ago, so a test about "last week" still works in early August. */
+const longSeason = () => as(OWNER, `create or replace function private.season_start(target_team_id uuid, moment timestamptz)
+  returns timestamptz language sql stable as $$ select moment - interval '300 days' $$`);
+
 before(async () => {
   await db.exec(readFileSync(here("fake-supabase.sql"), "utf8"));
   const folder = here("../migrations/");
@@ -1763,6 +1767,7 @@ describe("points, streaks and the leaderboard", () => {
   });
 
   test("this week leaves out older points", async () => {
+    await longSeason();
     await as(OWNER, `insert into public.points_ledger (user_id, team_id, amount, reason, created_at)
       values ($1, $2, 100, 'x', now() - interval '10 days')`, [BEN, TEAM_1]);
     assert.deepEqual((await board(ANA)).map((r) => [r.display_name, r.points]),
@@ -1772,6 +1777,7 @@ describe("points, streaks and the leaderboard", () => {
   });
 
   test("the split sorts every point into one of four kinds", async () => {
+    await longSeason();
     const split = async (who, thisWeek = false) =>
       Object.fromEntries((await board(who, thisWeek)).map((r) => [r.display_name,
         [r.points, r.mock_points, r.topic_points, r.ciphering_points, r.practice_points]]));
@@ -1803,6 +1809,57 @@ describe("points, streaks and the leaderboard", () => {
     assert.deepEqual((await split(ANA)).Admin, [3, 0, 3, 0, 0]);
   });
 
+  test("a season starts August 1 at midnight, team time", async () => {
+    const start = async (moment, team = TEAM_1) =>
+      (await rows(OWNER, "select private.season_start($1, $2) as at", [team, moment]))[0].at.toISOString();
+    const [y26, y27] = ["2026-08-01T04:00:00.000Z", "2027-08-01T04:00:00.000Z"]; // midnight in New York
+    assert.equal(await start("2026-12-26T12:00:00Z"), y26);
+    assert.equal(await start("2027-01-05T12:00:00Z"), y26, "the new year doesn't start one");
+    assert.equal(await start("2027-08-01T03:59:59Z"), y26, "still July 31 for the team");
+    assert.equal(await start("2027-08-01T04:00:00Z"), y27);
+    await as(OWNER, "update public.teams set time_zone = 'America/Chicago' where id = $1", [TEAM_1]);
+    assert.equal(await start("2027-08-01T04:00:00Z"), "2026-08-01T05:00:00.000Z", "still July 31 in Chicago");
+  });
+
+  test("the season board starts over, but points ever don't", async () => {
+    const pay = (who, amount, when, team = TEAM_1) => as(OWNER, `insert into public.points_ledger
+      (user_id, team_id, amount, reason, created_at) values ($1, $2, $3, 'x', ${when})`, [who, team, amount]);
+    const start = `private.season_start('${TEAM_1}', now())`;
+    await as(OWNER, "delete from public.points_ledger");
+    await pay(BEN, 7, start);
+    await pay(BEN, 1000, `${start} - interval '1 second'`);
+    await pay(ANA, 20, "now()");
+    await as(OWNER, "insert into public.team_memberships (team_id, user_id, role) values ($1, $2, 'student')", [TEAM_2, BEN]);
+    await pay(BEN, 5000, "now()", TEAM_2);
+    const seen = (list) => list.map((r) => [r.place, r.display_name, r.points, r.points_ever]);
+    assert.deepEqual(seen(await board(ANA)), [[1, "Ana", 20, 20], [2, "Ben", 7, 1007], [3, "Admin", 0, 0]]);
+    // The weekly board shows the same points ever, so a level looks the same on both.
+    assert.equal((await board(ANA, true)).find((r) => r.display_name === "Ben").points_ever, 1007);
+    // Home's total is the same number, so it can't show a different level.
+    assert.equal((await progress(BEN)).points_total, 1007);
+  });
+
+  test("daily problems from last season don't count on the season board", async () => {
+    await as(OWNER, "delete from public.attempts");
+    for (const [question, before] of [[Q_ANSWERED, 0], [Q_IN_PROGRESS, 1]]) {
+      const [{ id: attempt }] = await rows(OWNER, `insert into public.attempts
+        (user_id, team_id, mode, scoring, status, submitted_at, daily_date) values ($1, $2, 'free_practice',
+          '{}', 'submitted', now(), (private.season_start($2, now()) at time zone 'America/New_York')::date - $3::int)
+        returning id`, [BEN, TEAM_1, before]);
+      await as(OWNER, `insert into public.responses (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+        values ($1, $2, 1, 'B', true, 0, now())`, [attempt, question]);
+    }
+    assert.equal((await board(ANA)).find((r) => r.display_name === "Ben").daily_solved, 1);
+  });
+
+  test("each row says which division someone is in", async () => {
+    await as(OWNER, "update public.profiles set division_id = null where id = $1", [ANA]);
+    await as(OWNER, "update public.profiles set division_id = $1 where id = $2", [DIVISION, BEN]);
+    const divisions = Object.fromEntries((await board(ANA)).map((r) => [r.display_name, r.division_id]));
+    assert.equal(divisions.Ben, DIVISION);
+    assert.equal(divisions.Ana, null, "someone without one is still listed");
+  });
+
   test("only current members can see their own team's numbers", async () => {
     for (const call of [board, progress]) {
       await assert.rejects(call(ZOE), /not_on_team/, "another team");
@@ -1816,7 +1873,7 @@ describe("points, streaks and the leaderboard", () => {
 
   test("the helper functions can't be called directly", async () => {
     for (const call of [`team_date('${TEAM_1}', now())`,
-      `week_start('${TEAM_1}')`, `mark_day('${TEAM_1}', '${ANA}', now())`]) {
+      `week_start('${TEAM_1}')`, `season_start('${TEAM_1}', now())`, `mark_day('${TEAM_1}', '${ANA}', now())`]) {
       await assert.rejects(as(ANA, `select private.${call}`), DENIED, call);
     }
   });
@@ -2548,6 +2605,7 @@ describe("daily problem counts", () => {
   });
 
   test("this week shows each day, and the total counts every right one", async () => {
+    await longSeason();
     await did(BEN, 0, true); // Monday
     await did(BEN, 1, false);
     await did(BEN, 6, true); // Sunday

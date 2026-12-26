@@ -36,9 +36,16 @@ export type LeaderboardRow = {
   practice_points: number;
   /** How many daily problems they got right. The points are part of practice_points. */
   daily_solved: number;
+  /** Null only if a coach removed the division they had picked. */
+  division_id: string | null;
+  /** Every point they've ever earned on this team, whatever the time period. Sets their level. */
+  points_ever: number;
 };
 
-/** The team's students, best first, with where their points came from. Never their answers. */
+/**
+ * The team's students, best first, with where their points came from. Never their answers.
+ * It's for this week (from Monday) or this season (from August 1).
+ */
 export async function getLeaderboard(teamId: string, thisWeek: boolean): Promise<LeaderboardRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_leaderboard", {

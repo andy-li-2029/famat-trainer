@@ -1,40 +1,49 @@
+import { LevelIcon } from "@/components/LevelIcon";
 import { PARTS, type Board } from "@/lib/boards";
+import { levelFor } from "@/lib/levels";
 import type { LeaderboardRow } from "@/lib/progress";
 
 /**
  * The ranked list. Your own row has an accent border and "(you)". Tapping a row opens it to show
- * where that person's points came from. <details> does that without any code in the browser.
+ * where that person's points came from. <details> does that without any code of ours.
  */
 export function LeaderboardList({ rows, board }: { rows: LeaderboardRow[]; board: Board }) {
   return (
     <ol className="flex flex-col gap-2">
-      {rows.map((row, i) => (
-        <li
-          // Names can repeat, so the position keeps keys unique.
-          key={i}
-          aria-current={row.is_me ? "true" : undefined}
-          className={`rounded-lg border-2 bg-surface ${row.is_me ? "border-accent" : "border-line"}`}
-        >
-          {/* On slow Wi-Fi a row can be tapped open before React is ready. That's fine, not a bug. */}
-          <details className="group" suppressHydrationWarning>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
-              <span className="w-8 shrink-0 text-lg font-semibold text-muted">{row.place}</span>
-              <span className="min-w-0 flex-1 wrap-anywhere">
-                {row.display_name}
-                {row.is_me && <span className="font-semibold"> (you)</span>}
-              </span>
-              <span className="shrink-0 font-semibold">
-                {row[board.column].toLocaleString("en-US")}
-                <span className="sr-only">{board.id === "daily" ? " solved" : " points"}</span>
-              </span>
-              <span aria-hidden className="shrink-0 text-2xl leading-none text-muted group-open:rotate-180">
-                ▾
-              </span>
-            </summary>
-            <Split row={row} />
-          </details>
-        </li>
-      ))}
+      {rows.map((row, i) => {
+        const { level } = levelFor(row.points_ever);
+        return (
+          <li
+            // Names can repeat, so the position keeps keys unique.
+            key={i}
+            aria-current={row.is_me ? "true" : undefined}
+            className={`rounded-lg border-2 bg-surface ${row.is_me ? "border-accent" : "border-line"}`}
+          >
+            {/* On slow Wi-Fi a row can be tapped open before React is ready. That's fine, not a bug. */}
+            <details className="group" suppressHydrationWarning>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-6 shrink-0 text-lg font-semibold text-muted">{row.place}</span>
+                <LevelIcon level={level} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="wrap-anywhere">
+                    {row.display_name}
+                    {row.is_me && <span className="font-semibold"> (you)</span>}
+                  </span>
+                  <span className="text-sm text-muted">{level.name}</span>
+                </span>
+                <span className="shrink-0 font-semibold">
+                  {row[board.column].toLocaleString("en-US")}
+                  <span className="sr-only">{board.id === "daily" ? " solved" : " points"}</span>
+                </span>
+                <span aria-hidden className="shrink-0 text-2xl leading-none text-muted group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <Split row={row} />
+            </details>
+          </li>
+        );
+      })}
     </ol>
   );
 }
