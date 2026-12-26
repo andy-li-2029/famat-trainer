@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
 import { requireMember } from "@/lib/account";
+import { getCipheringFormat, getOpenRound } from "@/lib/ciphering";
 import { getPastTests } from "@/lib/results";
 import {
   getMockFormats,
@@ -11,6 +12,7 @@ import {
   getTopicFormats,
   getUnfinished,
 } from "@/lib/timed-set";
+import { CipheringStartForm } from "./CipheringStartForm";
 import { StartForm } from "./StartForm";
 import { TestList } from "./TestList";
 import { TopicStartForm } from "./TopicStartForm";
@@ -22,7 +24,7 @@ export default function TestsPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Tests</h1>
-        <p className="text-muted">Timed mock tests and topic tests, scored like the real thing.</p>
+        <p className="text-muted">Timed tests and ciphering rounds, scored like the real thing.</p>
       </div>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Tests />
@@ -41,12 +43,15 @@ async function Tests() {
     );
   }
 
-  const [formats, topicFormats, divisions, topics, recent] = await Promise.all([
+  const [formats, topicFormats, divisions, topics, recent, ciphering, typed, round] = await Promise.all([
     getMockFormats(),
     getTopicFormats(),
     getReadyDivisions(team.id),
     getTopicChoices(team.id),
     getPastTests(userId, team.id, 5),
+    getCipheringFormat(),
+    getReadyDivisions(team.id, "ciphering"),
+    getOpenRound(userId, team.id),
   ]);
   return (
     <>
@@ -55,6 +60,17 @@ async function Tests() {
           text="Time ran out on your last test, so we graded the answers you saved."
           href={`/tests/${unfinished.id}`}
           link="See your score"
+        />
+      )}
+      {round && (
+        <Notice
+          text={
+            round.isRunning
+              ? "You have a ciphering question open, and the clock is running."
+              : `You have a ciphering round going: ${round.done} of ${round.total} done.`
+          }
+          href={`/tests/ciphering/${round.id}`}
+          link="Go back to your round"
         />
       )}
       {formats.map((format) => (
@@ -74,11 +90,20 @@ async function Tests() {
           myDivisionId={division.id}
         />
       ))}
+      {/* It stays off the page until someone has checked a ciphering question. */}
+      {ciphering && !round && typed.some(({ ready }) => ready > 0) && (
+        <CipheringStartForm
+          key={`${userId}-${ciphering.id}`}
+          format={ciphering}
+          divisions={typed}
+          myDivisionId={division.id}
+        />
+      )}
       {recent.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Recent tests</h2>
           <TestList tests={recent} divisions={divisions} />
-          <TextLink href="/tests/history">All past tests and your score graph</TextLink>
+          <TextLink href="/tests/history">All past tests, ciphering rounds and your score graph</TextLink>
         </section>
       )}
     </>

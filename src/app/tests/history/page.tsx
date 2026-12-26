@@ -44,7 +44,7 @@ async function History() {
   ]);
   // One division at a time, because a score means something different in each. Someone who just
   // switched sees their old division until they take a mock test in the new one.
-  const mocks = tests.filter(({ isTopic, divisionId }) => !isTopic && divisionId);
+  const mocks = tests.filter(({ kind, divisionId }) => kind === "mock" && divisionId);
   const shown = mocks.some(({ divisionId }) => divisionId === division.id)
     ? division.id
     : mocks[0]?.divisionId;
@@ -53,11 +53,11 @@ async function History() {
   return (
     <>
       <dl className="grid grid-cols-2 gap-3">
-        <Stat label="Tests handed in" value={tests.length} />
+        <Stat label="Tests handed in" value={tests.filter(({ kind }) => kind !== "ciphering").length} />
         <Stat label="Questions solved" value={solved} />
       </dl>
       <p className="text-sm text-muted">
-        “Solved” means different questions you&apos;ve gotten right, in tests and practice.
+        “Solved” means different questions you&apos;ve gotten right, in tests, practice and ciphering.
       </p>
       {graphed.length > 0 ? (
         <ScoreGraph
@@ -69,7 +69,7 @@ async function History() {
       )}
       {tests.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">All tests</h2>
+          <h2 className="text-lg font-semibold">All tests and ciphering rounds</h2>
           <TestList tests={tests} divisions={divisions} />
         </section>
       )}

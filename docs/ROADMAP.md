@@ -95,7 +95,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy |
 | [ ] | 2.5 | Levels per topic | 3 | |
 | [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | |
-| [ ] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | |
+| [x] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | Andy |
 | [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | |
 | [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy |
 | [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy |
@@ -109,8 +109,8 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 **Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
-1. Weak-topic practice (3.2) moved up and is done. So is free-response input (2.12). Next: solo
-   ciphering (2.7).
+1. Weak-topic practice (3.2) moved up and is done. So are free-response input (2.12)
+   and solo ciphering (2.7). Next: getting the ciphering questions in.
 2. Ask Coach first: the coach dashboard (2.1, 2.2), Bowl (3.5) and live ciphering (3.9). Would he or
    the team use them? Assigned practice (2.3) only if he asks for it.
 3. Ask the team once practice starts: levels and badges (2.5, 2.6).
@@ -196,10 +196,9 @@ discourages everyone else.
 6. **Middle school consent: open.** Some middle schoolers may be under 13 (COPPA).
    Before any of them sign up, Coach confirms how the school handles parent consent.
    Decide before the first middle schooler gets the invite code.
-7. **Points for ciphering and team rounds: open.** Points match FAMAT scoring (decided
-   Dec 25, 2026), and new formats pay their own score automatically. Ciphering uses a different
-   scale (12/8/4), so decide before 2.7: count it on the same leaderboard, or give it its own?
-   Same question for team rounds (3.5, 3.8), where the points belong to a team, not one student.
+7. **Points for ciphering: decided Dec 25, 2026.** Solo ciphering counts on the same leaderboard and
+   pays its own score (12/8/4). **Team rounds (3.5, 3.8, 3.9): open.** Those points belong to a
+   team, not one student, so decide when one gets built.
 
 ## FAMAT questions
 
