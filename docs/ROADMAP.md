@@ -8,6 +8,10 @@ hours as **over budget**.
 **Claiming tasks:** put your name in the `Who` column before starting (see CLAUDE.md →
 Git workflow). Tick the box in the same PR that finishes the task.
 
+**Who did what:** `Who` is whoever built the task, not who it was first planned for. `Done` is the
+date it was merged (Florida time) and its pull requests, so every line can be checked on GitHub.
+The first plan is in [ROLES.md](ROLES.md), with a note wherever a task changed hands.
+
 ---
 
 ## Phase 0: Setup (started Dec 13, 2026)
@@ -25,7 +29,7 @@ Git workflow). Tick the box in the same PR that finishes the task.
 - [x] Vercel account + connect the repo: done together during task 1.1
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
 - [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
-- [ ] Andy: settle the topic list per division (needed before topics can be loaded; worked out in the private data repo)
+- [ ] Andy: settle the topic list per division (worked out in the private data repo). Done and loaded for Alpha, Theta and Mu; Algebra 1, Geometry and Statistics not started
 
 ---
 
@@ -33,28 +37,28 @@ Git workflow). Tick the box in the same PR that finishes the task.
 
 Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about 80 total.
 
-| ✓ | # | Task | Hours | Who |
-|---|---|---|---|---|
-| [x] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Andy + Shawn |
-| [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn |
-| [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy + Shawn |
-| [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy |
-| [x] | 1.5 | Login: email/password, sign-out, password reset | 4 | Andy |
-| [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy |
-| [x] | 1.7 | Team admin: show/replace/close invite code, set coach role, remove or restore a member (making a school + team stays in SQL, see `supabase/README.md`; the form moved to 3.6) | 2 | Andy |
-| [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn |
-| [x] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy |
-| [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy |
-| [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy |
-| [x] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Source = one test, or a contest: regionals and statewides are grouped by month, because the month decides the topics. Students also pick how many (5 to 30, or unlimited) and the order (mixed, or easy to hard) | 3 | Andy |
-| [x] | 1.13 | Mock test and topic test as presets of the engine (mock test done with 1.11; topic test picker built, and topics show up once they're loaded and questions are tagged) | 2 | Shawn |
-| [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy |
-| [x] | 1.15 | Points and daily streaks | 2 | Shawn |
-| [x] | 1.16 | Team leaderboard (this week + all time) | 2 | Shawn |
-| [x] | 1.17 | Testing on phone, iPad, Mac; bug fixes (Chromebook and school computers not tried yet) | 5 | Andy + Shawn |
-| | | **Total code work** | **51** | |
+| ✓ | # | Task | Hours | Who | Done |
+|---|---|---|---|---|---|
+| [x] | 1.1 | Project skeleton: Next.js + TypeScript + Tailwind, `.env.example`, first deploy to Vercel | 3 | Shawn (skeleton) + Andy (deploy) | Dec 20 (#6, #9) |
+| [x] | 1.2 | Theme tokens + Notebook (light) and Chalkboard (dark) themes, base layout, mobile nav | 2 | Shawn | Dec 20 (#7) |
+| [x] | 1.3 | Database schema v1 (migrations) + Row Level Security policies | 4 | Andy | Dec 21 (#11) |
+| [x] | 1.4 | Seed data from FAMAT_RULES.md: 6 divisions, mock/topic test formats (topics load from the private data repo, not `seed.sql`) | 1 | Andy | Dec 21 (#12) |
+| [x] | 1.5 | Login: email/password, sign-out, password reset | 4 | Andy | Dec 21 (#13), changed Dec 24 (#18) |
+| [x] | 1.6 | Onboarding: display name, join team with invite code, pick division | 2 | Andy | Dec 22 (#14) |
+| [x] | 1.7 | Team admin: show/replace/close invite code, set coach role, remove or restore a member (making a school + team stays in SQL, see `supabase/README.md`; the form moved to 3.6) | 2 | Andy | Dec 24 (#17) |
+| [x] | 1.8 | Question display component: KaTeX, images, multiple choice A–E (free-response input is 2.12) | 2 | Shawn | Dec 20 (#8) |
+| [x] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy | Dec 22–25 (#15, #33, #34) |
+| [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy | Dec 22 (#16) |
+| [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy | Dec 24 (#19, #20, #21) |
+| [x] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Source = one test, or a contest: regionals and statewides are grouped by month, because the month decides the topics. Students also pick how many (5 to 30, or unlimited) and the order (mixed, or easy to hard) | 3 | Andy | Dec 24–25 (#25, #26, #30, #32) |
+| [x] | 1.13 | Mock test and topic test as presets of the engine (mock test done with 1.11; topic test picker built, and topics show up once they're loaded and questions are tagged) | 2 | Shawn | Dec 24 (#28) |
+| [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy | Dec 24 (#22) |
+| [x] | 1.15 | Points and daily streaks (Andy changed the point values to match FAMAT scoring on Dec 25, #29) | 2 | Shawn | Dec 24 (#27) |
+| [x] | 1.16 | Team leaderboard (this week + all time) | 2 | Shawn | Dec 24 (#27) |
+| [x] | 1.17 | Testing on phone, iPad, Mac; bug fixes (Chromebook and school computers not tried yet) | 5 | Andy | Dec 25 (by hand, no PR) |
+| | | **Total code work** | **51** | | |
 
-### Honest assessment
+### Honest assessment (written before building started)
 
 **Phase 1 as written is about 51 hours of code work against ~80 hours available (Andy ~50, Shawn ~30).** With the usual 1.3 to 1.5 times overrun that's 66 to 77 hours, so there's little buffer, and content work (below) isn't counted.
 (FAMAT individual and topic tests are all multiple choice, so typing free-response
@@ -85,64 +89,65 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 
 ---
 
-## Phase 2: January – February 2027
+## Phase 2: started Dec 24, 2026 (first planned for January – February 2027)
 
-| ✓ | # | Task | Hours | Who |
-|---|---|---|---|---|
-| [ ] | 2.1 | Coach dashboard: who practiced this week, scores by student | 5 | |
-| [ ] | 2.2 | Coach dashboard: scores by topic (team and per student) | 3 | |
-| [ ] | 2.3 | Assign practice sets to the team with a due date; student "assigned" list | 5 | |
-| [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy |
-| [ ] | 2.5 | Levels per topic | 3 | |
-| [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | |
-| [x] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | Andy |
-| [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | |
-| [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy |
-| [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy |
-| [x] | 2.11 | Daily problem: one question per division each day | 2 | Andy |
-| [x] | 2.12 | Free-response input: symbol buttons, live preview, and checking that accepts any simplified form unless the question asks for one (see FAMAT_RULES.md). Untimed ciphering practice, and typed questions in uploads and the question bank | 3 | Andy |
-| [x] | 2.13 | Saved questions: save any question you've answered, sort them into your own folders, practice only those | 3 | Andy |
-| [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy |
-| [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy |
-| [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy |
-| | | **Total** | **51** | |
+| ✓ | # | Task | Hours | Who | Done |
+|---|---|---|---|---|---|
+| [ ] | 2.1 | Coach dashboard: who practiced this week, scores by student | 5 | | |
+| [ ] | 2.2 | Coach dashboard: scores by topic (team and per student) | 3 | | |
+| [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy | Dec 25 (#36) |
+| [ ] | 2.5 | Levels per topic | 3 | | |
+| [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | | |
+| [x] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | Andy | Dec 25 (#45) |
+| [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy | Dec 25 (#35) |
+| [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy | Dec 25 (#38, #39) |
+| [x] | 2.11 | Daily problem: one question per division each day | 2 | Andy | Dec 25 (#40) |
+| [x] | 2.12 | Free-response input: symbol buttons, live preview, and checking that accepts any simplified form unless the question asks for one (see FAMAT_RULES.md). Untimed ciphering practice, and typed questions in uploads and the question bank | 3 | Andy | Dec 25 (#43, #44) |
+| [x] | 2.13 | Saved questions: save any question you've answered, sort them into your own folders, practice only those | 3 | Andy | Dec 25 (#41) |
+| [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy | Dec 25 (#37) |
+| [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy | Dec 24 (#23, #24) |
+| [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy | Dec 25 (#46) |
+| | | **Total** | **44** | | |
 
 **Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
-1. Weak-topic practice (3.2) moved up and is done. So are free-response input (2.12)
-   and solo ciphering (2.7). Next: getting the ciphering questions in.
-2. Ask Coach first: the coach dashboard (2.1, 2.2), Bowl (3.5) and live ciphering (3.9). Would he or
-   the team use them? Assigned practice (2.3) only if he asks for it.
-3. Ask the team once practice starts: levels and badges (2.5, 2.6).
-4. Not planned for now: speed and mental math (2.8), duels (3.1), AI features (3.3, 3.4), other
-   schools (3.6, 3.7), Hustle (3.8).
-
-Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
+1. Left to build: a simple coach dashboard (2.1, 2.2), levels (2.5) and badges (2.6).
+2. After break, ask before changing them: Coach about the dashboard, the team about levels and badges.
+3. Weak-topic practice (3.2) moved up from Phase 3 and is done. Assigned practice (2.3) and speed and
+   mental math (2.8) moved to Phase 3. Moved tasks keep their old numbers.
 
 ---
 
-## Phase 3: Spring 2027
+## Phase 3: after Phase 2 (first planned for spring 2027)
 
-| ✓ | # | Task | Hours | Who |
-|---|---|---|---|---|
-| [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | |
-| [x] | 3.2 | Weak-topic practice: "Focus on my weak topics" in practice picks about 7 of every 10 questions from your 3 weakest topics | 5 | Andy |
-| [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | |
-| [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | |
-| [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer) | 12 | |
-| [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | |
-| [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | |
-| [ ] | 3.8 | Hustle (team of 4): 125-problem packet, 5 rounds, 6→2 points, 5-per-color cap | 12 | |
-| [ ] | 3.9 | Live group ciphering with the sliding scale | 6 | |
-| | | **Total** | **70** | |
+| ✓ | # | Task | Hours | Who | Done |
+|---|---|---|---|---|---|
+| [x] | 3.2 | Weak-topic practice: "Focus on my weak topics" in practice picks about 7 of every 10 questions from your 3 weakest topics | 5 | Andy | Dec 25 (#42) |
+| [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer). Needs Coach's OK first | 12 | | |
+| [ ] | 3.9 | Live group ciphering with the sliding scale. Needs Coach's OK first | 6 | | |
+| [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | | |
+| [ ] | 3.8 | Hustle (team of 4): 125-problem packet, 5 rounds, 6→2 points, 5-per-color cap | 12 | | |
+| [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | | |
+| [ ] | 2.3 | Assign practice sets to the team with a due date; student "assigned" list. Only if Coach asks for it | 5 | | |
+| [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | | |
+| [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | | |
+| [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | | |
+| [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
+| | | **Total** | **77** | | |
+
+**Order (Andy, Dec 25, 2026; Shawn still to agree).** Phase 3 starts as soon as Phase 2 is done.
+
+1. Team rounds in live rooms (3.5) and live ciphering (3.9), if Coach says they'd be useful.
+2. Then duels (3.1), Hustle (3.8), and speed and mental math (2.8).
+3. Not planned for now: AI features (3.3, 3.4) and other schools (3.6, 3.7).
 
 **Flags:**
 - **Real-time duels** (both players live at the same moment) are much harder: roughly
   20+ hours and more things that break on school Wi-Fi. Build async duels first; go
   real-time only if people love them.
 - **Bowl rounds, Hustle and live ciphering** all need several devices to stay in sync.
-  Build that "live session" machinery once, then reuse it for all three. At 70 hours,
+  Build that "live session" machinery once, then reuse it for all three. At 77 hours,
   Phase 3 is more than one spring holds: pick the 3 to 4 tasks the team wants most.
 - **AI hints** cost money per use and send question text to an outside company. Fine for
   question text, but never send student names or emails.
@@ -206,6 +211,6 @@ discourages everyone else.
 Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
 [FAMAT_RULES.md](FAMAT_RULES.md). Still open (also listed at the bottom of that file):
 
-1. **Topic list per division**: needs a careful pass (needed before topics can be loaded).
+1. **Topic list per division**: done for Alpha, Theta and Mu. Algebra 1, Geometry and Statistics are left.
 2. Scoring for speed and mental math (needed before 2.8).
 3. Whether Relay should be in the app.
