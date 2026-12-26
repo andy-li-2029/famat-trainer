@@ -111,8 +111,8 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 
 | ✓ | # | Task | Hours | Who | Done |
 |---|---|---|---|---|---|
-| [x] | 2.1 | Coach dashboard: every division side by side, who practiced this week, trends over time, and a page for each student (topics first, mock scores closed at the bottom) | 5 | Andy | Dec 26 |
-| [x] | 2.2 | Coach dashboard: topics (division and student), most-missed questions, and what came up most on past contests | 3 | Andy | Dec 26 |
+| [x] | 2.1 | Coach dashboard: every division side by side, who practiced this week, trends over time, and a page for each student (topics first, mock scores closed at the bottom) | 5 | Andy | Dec 26 (#50) |
+| [x] | 2.2 | Coach dashboard: topics (division and student), most-missed questions, and what came up most on past contests | 3 | Andy | Dec 26 (#50) |
 | [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy | Dec 25 (#36) |
 | [ ] | 2.5 | Levels per topic | 3 | | |
 | [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | | |
