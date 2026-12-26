@@ -6,8 +6,9 @@ import { TypedMath } from "@/components/TypedMath";
 import { keyFor } from "@/lib/typed-answer.ts";
 import { MAX_TYPED, TypingError } from "@/lib/typed-math.ts";
 
-/** The ones that are hard to find on a phone. [what's typed, what a screen reader says] */
-const SYMBOLS = [
+/** The ones that are hard to find on a phone: [what's typed, what a screen reader says]. A few
+ *  show something else on the button, and "¦" is where the cursor goes instead of the end. */
+const SYMBOLS: [string, string, string?][] = [
   ["√", "square root"],
   ["∛", "cube root"],
   ["^", "to the power of"],
@@ -22,6 +23,13 @@ const SYMBOLS = [
   ["≥", "greater than or equal to"],
   [",", "comma"],
   ["|", "absolute value bar"],
+  ["θ", "theta"],
+  ["[", "open bracket"],
+  ["]", "close bracket"],
+  ["∪", "union, to join two intervals"],
+  ["=", "equals"],
+  [";", "semicolon, to start a new matrix row"],
+  ["[¦, ; , ]", "2 by 2 matrix", "[∷]"],
 ];
 
 /** What's wrong with the text, or null if the app can read it. */
@@ -52,13 +60,16 @@ export function TypedAnswerBox() {
     page?.onSelect(next.trim() && !typingProblem(next) ? next.trim() : null);
   }
 
-  function insert(symbol: string) {
+  function insert(template: string) {
+    const symbol = template.replace("¦", "");
     const input = box.current;
     if (!input) return;
     const [from, to] = [input.selectionStart ?? text.length, input.selectionEnd ?? text.length];
     if (text.length - (to - from) + symbol.length > MAX_TYPED) return;
     // Goes in at the cursor, and leaves the cursor right after it.
     input.setRangeText(symbol, from, to, "end");
+    const stop = template.indexOf("¦");
+    if (stop >= 0) input.setSelectionRange(from + stop, from + stop);
     change(input.value);
     input.focus();
   }
@@ -83,7 +94,7 @@ export function TypedAnswerBox() {
         />
       </label>
       <div className="grid grid-cols-7 gap-1">
-        {SYMBOLS.map(([symbol, name]) => (
+        {SYMBOLS.map(([symbol, name, shown]) => (
           <button
             key={symbol}
             type="button"
@@ -93,7 +104,7 @@ export function TypedAnswerBox() {
             onClick={() => insert(symbol)}
             className="min-h-11 min-w-0 rounded-lg border border-line bg-surface text-lg"
           >
-            {symbol}
+            {shown ?? symbol}
           </button>
         ))}
       </div>
@@ -122,6 +133,9 @@ export function TypedAnswerBox() {
           <li>1/2π is half of π. For 1 over 2π, type 1/(2π).</li>
           <li>For a mixed number, put a space in it: 2 1/2.</li>
           <li>For more than one answer, type 3 or 5. For a point, type (3, 4).</li>
+          <li>To join intervals, use ∪: (1, 2) ∪ [3, 4).</li>
+          <li>For a matrix, put commas in a row and a semicolon between rows: [1, 2; 3, 4].</li>
+          <li>For a log with a base, type log_2(7). For a time, add AM or PM.</li>
           <li>Leave out units.</li>
         </ul>
       </details>

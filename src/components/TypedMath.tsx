@@ -17,14 +17,21 @@ export function TypedMath({ text }: { text: string }) {
     return <span className="break-words">{text}</span>;
   }
   if (typed.kind === "words") return <span>{typed.words}</span>;
-  const { items } = typed;
+  if (typed.kind === "time") {
+    return <span>{`${typed.hour}:${String(typed.minute).padStart(2, "0")} ${typed.half.toUpperCase()}`}</span>;
+  }
+  const { items, union } = typed;
   return (
     <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 text-[1.15em]">
       {items.map((item, i) => (
         <span key={i} className="inline-flex items-center gap-x-2">
-          {i > 0 && items.length === 2 && <span className="text-[0.85em]">or</span>}
+          {i > 0 && (union || items.length === 2) && <span className="text-[0.85em]">{union ? "∪" : "or"}</span>}
           {/* "displaystyle" draws fractions full size, like on their own line. */}
-          {el("math", { displaystyle: "true" }, drawItem(item), i < items.length - 1 && items.length > 2 && op(","))}
+          {item.kind === "matrix" ? (
+            <Matrix rows={item.rows} label={item.label} />
+          ) : (
+            el("math", { displaystyle: "true" }, drawItem(item), !union && i < items.length - 1 && items.length > 2 && op(","))
+          )}
         </span>
       ))}
     </span>
@@ -35,9 +42,33 @@ const op = (sign: string) => el("mo", null, sign);
 const row = (...parts: ReactNode[]) => el("mrow", null, ...parts);
 const inParens = (node: Node) => row(op("("), draw(node), op(")"));
 
-function drawItem(item: Item): ReactNode {
+/** Drawn with ordinary boxes, because many phones have no font that stretches a "[". */
+function Matrix({ rows, label }: { rows: Node[][]; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-x-1">
+      {label && el("math", null, el("mi", null, label), op("="))}
+      <span className="w-1.5 self-stretch border-y-2 border-l-2 border-current" />
+      <span
+        className="inline-grid items-center justify-items-center gap-x-4 gap-y-1 px-1 py-1"
+        style={{ gridTemplateColumns: `repeat(${rows[0].length}, auto)` }}
+      >
+        {rows.flat().map((node, i) => (
+          <span key={i}>{el("math", { displaystyle: "true" }, draw(node))}</span>
+        ))}
+      </span>
+      <span className="w-1.5 self-stretch border-y-2 border-r-2 border-current" />
+    </span>
+  );
+}
+
+function drawItem(item: Exclude<Item, { kind: "matrix" }>): ReactNode {
+  if (item.kind !== "relation" && item.label) {
+    return row(el("mi", null, item.label), op("="), drawItem({ ...item, label: undefined }));
+  }
   if (item.kind === "value") return draw(item.node);
   if (item.kind === "group") {
+    if (item.set) return row(op("{"), draw(item.nodes[0]), op("}"));
+    if (item.open === "<") item = { ...item, open: "⟨", close: "⟩" } as unknown as typeof item;
     return row(
       op(item.open),
       ...item.nodes.flatMap((node, i) => (i > 0 ? [op(","), draw(node)] : [draw(node)])),
@@ -81,6 +112,7 @@ function draw(node: Node): ReactNode {
         ]),
       );
     case "div":
+      if (node.ratio) return row(draw(node.a), op(":"), draw(node.b));
       return el("mfrac", null, draw(node.a), draw(node.b));
     case "pow":
       return el("msup", null, isShort(node.a) ? draw(node.a) : inParens(node.a), draw(node.b));

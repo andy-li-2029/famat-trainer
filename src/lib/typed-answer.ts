@@ -15,14 +15,30 @@ export type AnswerKey = {
   /** What it's worth. A letter like x stands for a few test numbers, so x + x equals 2x. */
   values: number[];
   simple: boolean;
-  /** The "x" in "x = 5". Someone can leave it out, but they can't get it wrong. */
+  /** The "x" in "x = 5", or the "f(x)" in "f(x) = 2x". Someone can leave it out, but they can't get it wrong. */
   name: string | null;
 };
 
 /** Throws a TypingError if it can't be read. */
 export function keyFor(input: string): AnswerKey {
-  return makeKey(readTyped(input));
+  const key = makeKey(readTyped(input));
+  // Letters such as PRQ or "P, R, Q" keep the order they were typed in. It counts when the
+  // question asks for a form. If it doesn't, they still match by value in any order.
+  const inOrder = letterList(input);
+  return inOrder && key.shape !== "number" ? { ...key, form: inOrder } : key;
 }
+
+/** "PRQ" and "P, R and Q" both give "prq". Anything else gives null. */
+function letterList(input: string) {
+  const text = input.trim().toLowerCase();
+  if (/^[a-z]{2,}$/.test(text)) return text;
+  const separate = /^[a-z](\s*(,\s*and\b|,|\band\b)\s*[a-z])+$/.test(text);
+  return separate ? text.replace(/\band\b/g, "").replace(/[^a-z]/g, "") : null;
+}
+
+/** Three or more capitals, like PRQ, are a list of letters and not P times R times Q. So their
+ *  order counts, even if nobody ticked "exact form". Two could be a segment, and AB is BA. */
+const isLetterList = (answer: string) => /^[A-Z]{3,}$/.test(answer.trim());
 
 /** Checks a list of right answers from a coach. Returns the list, or a sentence saying what's
  *  wrong with it. */
@@ -48,7 +64,7 @@ export const answerColumns = (answer: string | { accepted: string[]; exactForm: 
         correct_choice: null,
         accepted_answers: answer.accepted,
         answer_keys: answer.accepted.map(keyFor),
-        exact_form: answer.exactForm,
+        exact_form: answer.exactForm || answer.accepted.every(isLetterList),
       };
 
 /** The same question private.typed_answer_fits answers. */
@@ -68,6 +84,7 @@ export function verdictOn(typed: string, accepted: string[], exactForm: boolean)
   const keys = accepted.map(keyFor);
   if (isRight(given, keys, exactForm)) return "right";
   if (!keys.some((key) => sameName(given, key) && sameValue(given, key))) return "wrong";
+  if (exactForm && letterList(typed)) return "wrong"; // the right letters in the wrong order
   return exactForm ? "wrong form" : "not simplified";
 }
 
@@ -96,6 +113,11 @@ function makeKey(typed: Typed): AnswerKey {
   if (typed.kind === "words") {
     return { form: typed.words, shape: `words:${typed.words}`, values: [], simple: true, name: null };
   }
+  if (typed.kind === "time") {
+    const { hour, minute, half } = typed;
+    const form = `${hour}:${String(minute).padStart(2, "0")}${half}`;
+    return { form, shape: `time:${half}`, values: [hour, minute], simple: true, name: null };
+  }
   const parts = typed.items.map(partKey);
   if (parts.length === 1) return parts[0];
   // Their order doesn't matter, so put them in one that depends only on what they're worth.
@@ -117,7 +139,18 @@ function makeKey(typed: Typed): AnswerKey {
 }
 
 function partKey(item: Item): Part {
-  if (item.kind === "value") return { ...valueKey(item.node), name: null };
+  if (item.kind === "value") return { ...valueKey(item.node), name: item.label ?? null };
+  if (item.kind === "matrix") {
+    const rows = item.rows.map((row) => row.map(valueKey));
+    const inside = rows.flat();
+    return {
+      form: `[${rows.map((row) => row.map(({ form }) => form).join(",")).join(";")}]`,
+      shape: `matrix:${rows.map((row) => row.map(({ shape }) => shape).join(",")).join(";")}`,
+      values: inside.flatMap(({ values }) => values),
+      simple: inside.every(({ simple }) => simple),
+      name: item.label ?? null,
+    };
+  }
   if (item.kind === "group") {
     const inside = item.nodes.map(valueKey);
     return {
@@ -125,7 +158,7 @@ function partKey(item: Item): Part {
       shape: `${item.open}${inside.map(({ shape }) => shape).join(",")}${item.close}`,
       values: inside.flatMap(({ values }) => values),
       simple: inside.every(({ simple }) => simple),
-      name: null,
+      name: item.label ?? null,
     };
   }
   return relationKey(item.sides, item.signs);
@@ -138,7 +171,8 @@ function relationKey(sides: Node[], signs: (keyof typeof FLIP)[]): Part {
     const [left, right] = sides;
     // "x = 5" is just 5 with a name.
     for (const [name, value] of [[left, right], [right, left]]) {
-      if (name.t === "sym" && isLetter(name.name) && letters(value).length === 0) {
+      // That goes for "e = 2" and "I = 2" too. There they're names, not the numbers e and i.
+      if (name.t === "sym" && name.name.length === 1 && letters(value).length === 0) {
         return { ...valueKey(value), name: name.name };
       }
     }
@@ -146,11 +180,14 @@ function relationKey(sides: Node[], signs: (keyof typeof FLIP)[]): Part {
     // side, and divide so that doubling both sides changes nothing.
     const [a, b] = [valueKey(left), valueKey(right)];
     const all = evaluateAll({ t: "add", items: [left, { t: "neg", a: right }] });
-    const first = all.find(([re, im]) => Math.hypot(re, im) > 1e-9) ?? [1, 0];
+    // Dividing by the biggest one keeps rounding small.
+    const size = ([re, im]: Complex) => Math.hypot(re, im);
+    const biggest = all.reduce((most, value) => (size(value) > size(most) ? value : most));
+    const unit: Complex = size(biggest) > 1e-9 ? biggest : [1, 0];
     return {
       form: [a.form, b.form].sort().join("="),
       shape: "equation",
-      values: all.flatMap((value) => tidy(divide(value, first))),
+      values: all.flatMap((value) => tidy(divide(value, unit))),
       simple: a.simple && b.simple,
       name: null,
     };
@@ -178,6 +215,14 @@ function valueKey(node: Node): Omit<Part, "name"> {
     return { form, shape: node.t === "neg" ? "-inf" : "inf", values: [], simple: true };
   }
   const names = letters(node);
+  if (names.length === 0) {
+    const value = evaluate(node, 0);
+    const simple = isSimple(node) && looksFinished(node, value);
+    // A computer keeps about 15 digits, so 2^100 and 2^100 + 1 look the same to it.
+    // Remainders tell them apart, and they work for numbers too big to hold at all.
+    const parts = Math.abs(value[0]) >= 1e9 || !value.every(Number.isFinite) ? remainders(node) : null;
+    if (parts) return { form, shape: `big:${parts.join(",")}`, values: [], simple };
+  }
   const all = evaluateAll(node);
   const simple = isSimple(node) && (names.length > 0 || looksFinished(node, all[0]));
   return { form, shape: names.length ? `letters:${names.join("")}` : "number", values: all.flatMap(tidy), simple };
@@ -214,6 +259,72 @@ function evaluateAll(node: Node): Complex[] {
     if (!value.every(Number.isFinite)) throw new TypingError("The app can't work out what that equals.");
     return value;
   });
+}
+
+/** The three biggest primes whose squares a computer can still hold exactly. */
+const PRIMES = [67108859, 67108837, 67108819];
+
+/** What's left after dividing by each prime, worked out exactly. Two different numbers
+ *  practically never share all three. Null if it isn't made of whole numbers and fractions. */
+function remainders(node: Node): number[] | null {
+  const left = PRIMES.map((prime) => remainder(node, prime));
+  return left.every((part) => part !== null) ? left : null;
+}
+
+function remainder(node: Node, prime: number): number | null {
+  const wrap = (n: number) => ((n % prime) + prime) % prime;
+  const raise = (base: number, by: number) => {
+    let result = 1;
+    for (let b = wrap(base), n = by; n > 0; n = Math.floor(n / 2), b = wrap(b * b)) {
+      if (n % 2 === 1) result = wrap(result * b);
+    }
+    return result;
+  };
+  // Dividing by b is multiplying by b^(prime - 2). That's Fermat's little theorem.
+  const over = (a: number, b: number) => (wrap(b) === 0 ? null : wrap(wrap(a) * raise(b, prime - 2)));
+  const digits = (text: string) => [...text].reduce((sum, digit) => wrap(sum * 10 + Number(digit)), 0);
+  const all = (nodes: Node[], join: (a: number, b: number) => number) => {
+    const parts = nodes.map((inner) => remainder(inner, prime));
+    return parts.every((part) => part !== null) ? parts.reduce((a, b) => wrap(join(a, b))) : null;
+  };
+  const wholeNumber = (inner: Node) => {
+    const [value, imaginary] = letters(inner).length ? [NaN, 0] : evaluate(inner, 0);
+    return imaginary === 0 && Number.isSafeInteger(value) ? value : null;
+  };
+  switch (node.t) {
+    case "num": {
+      const [whole, decimals = ""] = node.v.split(".");
+      return over(digits(whole + decimals), raise(10, decimals.length));
+    }
+    case "mixed":
+      return over(node.whole * node.bottom + node.top, node.bottom);
+    case "neg": {
+      const a = remainder(node.a, prime);
+      return a === null ? null : wrap(-a);
+    }
+    case "add":
+      return all(node.items, (a, b) => a + b);
+    case "mul":
+      return all(node.items, (a, b) => a * b);
+    case "div": {
+      const [a, b] = [remainder(node.a, prime), remainder(node.b, prime)];
+      return a === null || b === null ? null : over(a, b);
+    }
+    case "pow": {
+      const [base, by] = [remainder(node.a, prime), wholeNumber(node.b)];
+      if (base === null || by === null) return null;
+      return by < 0 ? over(1, raise(base, -by)) : raise(base, by);
+    }
+    case "fact": {
+      const n = wholeNumber(node.a);
+      if (n === null || n < 0 || n > 10_000) return null;
+      let result = 1;
+      for (let i = 2; i <= n; i++) result = wrap(result * i);
+      return result;
+    }
+    default:
+      return null;
+  }
 }
 
 /** -0 and 0 are the same number, but not the same text. */
@@ -283,7 +394,8 @@ function evaluate(node: Node, round: number): Complex {
       return rootOf(go(node.a), node.index);
     case "fact": {
       const [n, im] = go(node.a);
-      if (im !== 0 || !Number.isInteger(n) || n < 0 || n > 170) return [NaN, 0];
+      if (im !== 0 || !Number.isInteger(n) || n < 0) return [NaN, 0];
+      if (n > 170) return [Infinity, 0];
       let result = 1;
       for (let i = 2; i <= n; i++) result *= i;
       return [result, 0];
@@ -306,6 +418,9 @@ function callFunction(name: string, value: Complex, base?: Complex): Complex {
     sec: (a) => 1 / Math.cos(a),
     csc: (a) => 1 / Math.sin(a),
     cot: (a) => 1 / Math.tan(a),
+    sinh: Math.sinh,
+    cosh: Math.cosh,
+    tanh: Math.tanh,
     arcsin: Math.asin,
     arccos: Math.acos,
     arctan: Math.atan,
@@ -455,6 +570,7 @@ function isSimple(node: Node): boolean {
     }
     case "mul":
     case "div":
+      if (node.t === "div" && node.ratio && isInteger(node.b) && formOf(node.b) === "1") return isInteger(node.a); // 2:1
       return isSimpleProduct(node);
     case "pow":
       return isSimplePower(node.a, node.b);
@@ -474,7 +590,7 @@ function isSimpleProduct(node: Node): boolean {
   if (hasNestedFraction(node)) return false;
   const { minus, top, bottom } = factors(node);
   if (minus > 1) return false; // two minus signs cancel
-  if (![...top, ...bottom].every((part) => isNumber(part) || isSimple(part))) return false;
+  if (![...top, ...bottom].every((part) => part.t === "num" || isSimple(part))) return false;
 
   const [numbersOnTop, numbersBelow] = [top.filter(isNumber), bottom.filter(isNumber)];
   const isOne = (part: Node) => formOf(part) === "1";
@@ -484,7 +600,6 @@ function isSimpleProduct(node: Node): boolean {
   if (numbersOnTop.filter((part) => !isOne(part)).length > 1) return false;
   if (numbersOnTop.some(isOne) && (bottom.length === 0 || numbersOnTop.length > 1)) return false;
   if (bottom.length > 0 && [...top, ...bottom].some((part) => isNumber(part) && !isInteger(part))) return false;
-  if (numbersOnTop.some((part) => part.t === "mixed")) return top.length === 1;
 
   const together = (parts: Node[]) => parts.map(commonFactor).reduce((a, b) => a * b, 1);
   if (bottom.length > 0 && gcd(together(top), together(bottom)) > 1) return false;
@@ -535,6 +650,7 @@ function isKnownValue(node: Node & { t: "fn" }) {
   if (hasLetters(node)) return false;
   if (node.name === "abs") return true;
   const [[value], [inside]] = [evaluate(node, 0), evaluate(node.a, 0)];
+  if (node.name.endsWith("h")) return inside === 0;
   if (node.name.startsWith("arc")) return bottomOf(value / Math.PI, 12) > 0;
   if (["ln", "log"].includes(node.name)) return bottomOf(value, 12) > 0;
   return bottomOf((inside * 12) / Math.PI, 1) > 0;

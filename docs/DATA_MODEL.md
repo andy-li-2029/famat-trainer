@@ -159,6 +159,7 @@ not columns.
   `src/lib/typed-answer.ts`: what it's worth, how it's written with the order taken out, and
   whether it's simplified. The app makes them; the database refuses an answer without one.
 - `exact_form`: the question asks for a certain form, so only the listed ones count.
+  The app also turns it on when every accepted answer is a list of capital letters like `PRQ`.
   Otherwise any simplified form with the same value does.
 - solution (optional)
 

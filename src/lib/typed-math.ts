@@ -11,7 +11,7 @@ export type Node =
   | { t: "pm"; a: Node } // plus or minus
   | { t: "add"; items: Node[] } // subtracting is adding a "neg"
   | { t: "mul"; items: Node[] }
-  | { t: "div"; a: Node; b: Node }
+  | { t: "div"; a: Node; b: Node; ratio?: true } // 3:2 is a ratio, but worth the same as 3/2
   | { t: "pow"; a: Node; b: Node }
   | { t: "root"; a: Node; index: number }
   | { t: "fact"; a: Node }
@@ -19,16 +19,20 @@ export type Node =
 
 /** One part of an answer: a value, a point or interval, or something like "x > 3". */
 export type Item =
-  | { kind: "value"; node: Node }
-  | { kind: "group"; open: "(" | "["; close: ")" | "]"; nodes: Node[] }
+  /** The label is the "f(x)" in "f(x) = 2x". It isn't part of the answer. */
+  | { kind: "value"; node: Node; label?: string }
+  /** A "set" is the {0} in "(-∞, -1] ∪ {0}". It's kept as [0, 0], which means the same. */
+  | { kind: "group"; open: "(" | "[" | "<"; close: ")" | "]" | ">"; nodes: Node[]; set?: true; label?: string }
+  | { kind: "matrix"; rows: Node[][]; label?: string }
   | { kind: "relation"; sides: Node[]; signs: Sign[] };
 
 export type Sign = "=" | "<" | ">" | "≤" | "≥" | "≠";
 
 export type Typed =
   | { kind: "words"; words: string } // "no solution"
-  /** More than one item means "or", so their order doesn't matter. */
-  | { kind: "items"; items: Item[] };
+  | { kind: "time"; hour: number; minute: number; half: "am" | "pm" } // 6:00 PM
+  /** More than one item means "or", so their order doesn't matter. "∪" joins intervals. */
+  | { kind: "items"; items: Item[]; union: boolean };
 
 export const MAX_TYPED = 120;
 
@@ -39,19 +43,33 @@ const stop = (message: string): never => {
 };
 
 const TRIG = ["sin", "cos", "tan", "sec", "csc", "cot"];
+const HYPERBOLIC = ["sinh", "cosh", "tanh"];
 const INVERSE = ["arcsin", "arccos", "arctan"];
 const SHORT: Record<string, string> = { asin: "arcsin", acos: "arccos", atan: "arctan" };
-const FUNCTIONS = [...TRIG, ...INVERSE, "ln", "log", "abs"];
+const FUNCTIONS = [...TRIG, ...HYPERBOLIC, ...INVERSE, "ln", "log", "abs"];
 // Longest first, so "arcsin" isn't read as a, r, c, sin.
-const NAMES = [...FUNCTIONS, ...Object.keys(SHORT), "sqrt", "cbrt", "pi", "infinity", "infty", "inf"].sort(
+const NAMES = [...FUNCTIONS, ...Object.keys(SHORT), "sqrt", "cbrt", "pi", "infinity", "infty", "inf", "theta"].sort(
   (a, b) => b.length - a.length,
 );
 /** Whole answers in words that are too short to tell from letters multiplied together. */
 const SHORT_WORDS = ["dne", "yes", "no"];
 
-type Token = { k: "num" | "name" | "letter" | "op" | "or" | "end"; v: string; mixed?: [number, number, number] };
+type Token = { k: "num" | "name" | "letter" | "op" | "or" | "label" | "end"; v: string; mixed?: [number, number, number] };
+
+/** Units, after a number. "sec" and "in" could be math too, but not at the very end. */
+const UNITS =
+  /(?:[\d)]|pi)\s*((?:sq(?:uare)?\.?|cubic|cu\.?)?\s*(?:ft|feet|foot|cm|mm|km|kg|in|inch|inches|mi|miles?|mph|yd|yards?|units?|hours?|hrs?|minutes?|mins?|seconds?|secs?|dollars?|cents?|meters?|lbs?|pounds?))\.?(?:\^\d)?$/i;
+
+/** What an answer can start with that isn't part of it: "f(x) =", "y' =", "dy/dx =", and
+ *  "X =" in front of a matrix. */
+const LABEL = /^(?:d([a-z])\/d[a-z]|([a-z]'{1,2})(?:\([a-z]\))?|([a-z]\([a-z]\))|([a-z])(?=\s*=\s*[[<]))\s*=/i;
 
 const REPLACE: [RegExp, string][] = [
+  // LaTeX matrices, before the spacing below takes their \\ apart.
+  [/\\begin\{[a-z]*matrix\}/g, "["],
+  [/\\end\{[a-z]*matrix\}/g, "]"],
+  [/\\\\/g, ";"],
+  [/&/g, ","],
   [/\$|\\[,;:! ]|\\left|\\right/g, " "],
   [/\\(?:text|mathrm)\s*\{([^{}]*)\}/g, " $1 "],
   [/\\[dt]frac/g, "\\frac"],
@@ -66,7 +84,14 @@ const REPLACE: [RegExp, string][] = [
   [/π/g, " pi "],
   [/²/g, "^2"],
   [/³/g, "^3"],
-  [/[’‘]/g, "'"],
+  [/[’‘′]/g, "'"],
+  [/\^?\\circ|\^\{\\circ\}|°|(?<![a-z])deg(?:rees?)?\b/gi, " "], // 20° is worth 20
+  [/\\?hat\{y\}|ŷ|y\u0302/g, "y"], // statistics writes ŷ, and FAMAT takes y
+  [/⟨|\\langle/g, "<"],
+  [/⟩|\\rangle/g, ">"],
+  [/\\cup|\bunion\b(?=\s*[[({])/gi, "∪"],
+  // log2(7) is log base 2, and so is "log2 7". "log 2" is still the ordinary log.
+  [/log(\d+)(?=\(|\s+\d+(?![\d\s]*\/))/gi, "log_$1 "],
 ];
 
 function tokenize(text: string): Token[] {
@@ -74,6 +99,13 @@ function tokenize(text: string): Token[] {
   let i = 0;
   while (i < text.length) {
     const rest = text.slice(i);
+    const last = tokens.at(-1);
+    const label = !last || last.k === "or" || last.v === "," ? LABEL.exec(rest) : null;
+    if (label) {
+      tokens.push({ k: "label", v: (label[1] ? `${label[1]}'` : (label[2] ?? label[3] ?? label[4])).toLowerCase() });
+      i += label[0].length;
+      continue;
+    }
     const space = /^\s+/.exec(rest);
     if (space) {
       i += space[0].length;
@@ -106,6 +138,11 @@ function tokenize(text: string): Token[] {
         continue;
       }
       const name = NAMES.find((known) => plain.startsWith(known));
+      if (name === "theta") {
+        tokens.push({ k: "letter", v: "θ" });
+        i += name.length + (word.length - plain.length);
+        continue;
+      }
       if (name) {
         tokens.push({ k: "name", v: SHORT[name] ?? (name.startsWith("inf") ? "inf" : name) });
         i += name.length + (word.length - plain.length);
@@ -116,8 +153,13 @@ function tokenize(text: string): Token[] {
       i += 1;
       continue;
     }
-    const op = /^(\\[{}]|[-+±*/^!()[\]{}|,;=<>≤≥≠√∛_])/.exec(rest)?.[0];
-    if (!op) return stop(/^[%°$¢"']/.test(rest) ? "Leave out units and signs like % and °." : `The app doesn't know “${rest[0]}”.`);
+    if (/^[αβγθφλ]/i.test(rest)) {
+      tokens.push({ k: "letter", v: rest[0] });
+      i += 1;
+      continue;
+    }
+    const op = /^(\\[{}]|[-+±*/^!()[\]{}|,;:=<>≤≥≠√∛_∪])/.exec(rest)?.[0];
+    if (!op) return stop(/^[%$¢"']/.test(rest) ? "Leave out units and signs like %." : `The app doesn't know “${rest[0]}”.`);
     if (op === "√" || op === "∛") tokens.push({ k: "name", v: op === "√" ? "sqrt" : "cbrt" });
     else tokens.push({ k: "op", v: op });
     i += op.length;
@@ -132,9 +174,17 @@ export function readTyped(input: string): Typed {
   if (text === "") stop("Type an answer.");
   if (text.length > MAX_TYPED) stop("That's too long.");
   for (const [from, to] of REPLACE) text = text.replace(from, to);
+  const time = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?$/i.exec(text.trim());
+  if (time) {
+    const [hour, minute] = [Number(time[1]), Number(time[2] ?? 0)];
+    if (hour < 1 || hour > 12 || minute > 59) stop("That isn't a time.");
+    return { kind: "time", hour, minute, half: time[3].toLowerCase() === "a" ? "am" : "pm" };
+  }
   text = text.trim().replace(/\.$/, "");
+  const unit = UNITS.exec(text);
+  if (unit) stop(`Leave out units, like “${unit[1].trim()}”.`);
 
-  const words = text.replace(/\s+/g, " ").toLowerCase();
+  const words = text.replace(/'(?=s\b)/gi, "").replace(/\s+/g, " ").toLowerCase();
   if (/^[a-z ]+$/.test(words) && !/^(or|and)\b|\b(or|and)$/.test(words)) {
     const known = NAMES.some((name) => words.split(" ").includes(name)) || /\b(or|and)\b/.test(words);
     if (SHORT_WORDS.includes(words) || (!known && /[a-z]{4}/.test(words) && !startsWithName(words))) {
@@ -173,32 +223,95 @@ class Parser {
   }
 
   answer(): Typed {
-    const braces = this.take("{", "\\{");
-    const items = [this.item()];
-    while (this.next.k === "or" || this.is(",", ";")) {
+    let union = false;
+    let items = this.term();
+    while (this.next.k === "or" || this.is(",", ";", "∪") || this.isU()) {
+      if (this.is("∪") || this.isU()) union = true;
       this.at++;
       if (this.next.k === "or") this.at++; // "3, 4, or 5"
-      items.push(this.item());
+      items.push(...this.term());
     }
-    if (braces && !this.take("}", "\\}")) stop("Close the “{”.");
+    if (union) {
+      items = items.map((item) =>
+        item.kind === "value" ? { kind: "group", open: "[", close: "]", nodes: [item.node, item.node], set: true } : item,
+      );
+      if (items.some((item) => item.kind !== "group")) stop("∪ goes between intervals, like (1, 2) ∪ (3, 4).");
+    }
     if (this.next.k !== "end") {
       stop(this.next.k === "num" ? "Put a symbol between those numbers." : `“${this.next.v}” doesn't fit there.`);
     }
-    return { kind: "items", items: items.flatMap(splitPlusMinus) };
+    return { kind: "items", items: items.flatMap(splitPlusMinus), union };
+  }
+
+  /** On a keyboard, a capital U is the closest thing to ∪. */
+  private isU() {
+    const before = this.tokens[this.at - 1]?.v;
+    return [")", "]", "}", "\\}"].includes(before) && this.next.k === "letter" && this.next.v.toLowerCase() === "u";
+  }
+
+  /** One item, or a list in braces such as {3, 5}. */
+  private term(): Item[] {
+    if (!this.take("{", "\\{")) return [this.item()];
+    const items = [this.item()];
+    while (this.take(",")) items.push(this.item());
+    if (!this.take("}", "\\}")) stop("Close the “{”.");
+    return items;
   }
 
   private item(): Item {
-    return this.group() ?? this.relation();
+    if (this.next.k !== "label") return this.matrix() ?? this.group() ?? this.relation();
+    const label = this.next.v;
+    this.at++;
+    const item = this.matrix() ?? this.group() ?? this.relation();
+    return item.kind === "relation" ? stop("There's an extra “=” in it.") : { ...item, label };
   }
 
-  /** (3, 4) or [0, 2). Null if it's just an ordinary value in parentheses. */
-  private group(): Item | null {
-    if (!this.is("(", "[")) return null;
+  /** [1, 2; 3, 4] or [[1, 2], [3, 4]]. Null if it's something else, such as an interval. */
+  private matrix(): Item | null {
+    if (!this.is("[")) return null;
     const start = this.at;
-    const open = this.next.v as "(" | "[";
+    this.at++;
+    const cell = () => (this.is(",", ";", "]") ? stop("Fill in every spot in the matrix.") : this.sum());
+    const row = () => {
+      const nodes = [cell()];
+      while (this.take(",")) nodes.push(cell());
+      return nodes;
+    };
+    const rows: Node[][] = [];
+    if (this.is("[")) {
+      do {
+        this.need("[");
+        rows.push(row());
+        if (!this.take("]")) stop("Close every row with a “]”.");
+      } while (this.take(","));
+    } else {
+      rows.push(row());
+      if (!this.is(";")) {
+        if (this.next.k === "num") stop("Put a comma between the numbers in a row.");
+        this.at = start;
+        return null;
+      }
+      while (this.take(";")) rows.push(row());
+    }
+    if (this.next.k === "num") stop("Put a comma between the numbers in a row.");
+    if (!this.take("]")) stop("Close the “[”.");
+    if (rows.some((nodes) => nodes.length !== rows[0].length)) stop("Every row needs the same amount of numbers.");
+    if (rows.flat().some(hasPlusMinus)) stop("Leave ± out of a matrix.");
+    return { kind: "matrix", rows };
+  }
+
+  /** (3, 4), [0, 2) or <1, 2>. Null if it's just an ordinary value in parentheses. */
+  private group(): Item | null {
+    if (!this.is("(", "[", "<")) return null;
+    const start = this.at;
+    const open = this.next.v as "(" | "[" | "<";
     this.at++;
     const nodes = [this.sum()];
     while (this.take(",")) nodes.push(this.sum());
+    if (open === "<") {
+      if (nodes.length < 2 || !this.take(">")) stop("Close the “<”.");
+      return { kind: "group", open, close: ">", nodes };
+    }
     const close = this.next.v as ")" | "]";
     if (nodes.length > 1 && this.take(")", "]")) return { kind: "group", open, close, nodes };
     if (nodes.length > 1) stop("Close the “(”.");
@@ -208,6 +321,7 @@ class Parser {
 
   private relation(): Item {
     const sides = [this.sum()];
+    if (this.take(":")) return { kind: "value", node: { t: "div", a: sides[0], b: this.sum(), ratio: true } };
     const signs: Sign[] = [];
     while (this.is("=", "<", ">", "≤", "≥", "≠")) {
       signs.push(this.next.v as Sign);
@@ -346,11 +460,12 @@ const multiply = (a: Node, b: Node): Node => ({ t: "mul", items: [...(a.t === "m
 
 /** "2 ± 3" means two answers. */
 function splitPlusMinus(item: Item): Item[] {
+  if (item.kind === "matrix") return [item];
   const all = item.kind === "value" ? [item.node] : item.kind === "group" ? item.nodes : item.sides;
   if (!all.some(hasPlusMinus)) return [item];
   const pick = (minus: boolean): Item => {
     const nodes = all.map((node) => choose(node, minus));
-    if (item.kind === "value") return { kind: "value", node: nodes[0] };
+    if (item.kind === "value") return { ...item, node: nodes[0] };
     return item.kind === "group" ? { ...item, nodes } : { ...item, sides: nodes };
   };
   return [pick(false), pick(true)];
