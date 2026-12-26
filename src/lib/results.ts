@@ -9,7 +9,7 @@ import {
 } from "@/lib/question";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
-import type { Scoring } from "@/lib/timed-set";
+import type { Scoring, TimeScoring } from "@/lib/timed-set";
 
 // Reads tests that have been handed in and graded. The database only gives out a correct
 // answer or solution once the student's own response to that question is graded.
@@ -116,20 +116,25 @@ function checkedSteps(
   return { lessonTitle: steps.lesson?.verified ? steps.lesson.title : null };
 }
 
+export type TestKind = "mock" | "topic" | "ciphering";
+
+/** The most one question can be worth. */
+const mostPoints = (scoring: Scoring | TimeScoring) =>
+  "points" in scoring ? Math.max(...scoring.points) : scoring.correct;
+
 export type PastTest = {
   id: string;
   /** Missing if every question on it has been unverified since. */
   divisionId: string | null;
-  /** A topic test (one topic) rather than a mock test. */
-  isTopic: boolean;
+  kind: TestKind;
   /** Like "Dec 24", in the team's time zone. Other years get the year too. */
   date: string;
   score: number;
   best: number;
 };
 
-/** Tests this student handed in, newest first: all of them, or the last few. Quit tests aren't
- *  included. */
+/** Tests and ciphering rounds this student finished, newest first: all of them, or the last few.
+ *  Quit ones aren't included. */
 export async function getPastTests(
   userId: string,
   teamId: string,
@@ -137,10 +142,10 @@ export async function getPastTests(
 ): Promise<PastTest[]> {
   type Row = {
     id: string;
-    mode: string;
+    mode: TestKind;
     submitted_at: string;
     score: number;
-    scoring: Scoring;
+    scoring: Scoring | TimeScoring;
     team: { time_zone: string };
     total: { count: number }[];
     sample: { question: { division_id: string } }[];
@@ -157,7 +162,7 @@ export async function getPastTests(
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("status", "submitted")
-    .not("deadline_at", "is", null)
+    .neq("mode", "free_practice")
     .order("submitted_at", { ascending: false })
     .limit(1, { referencedTable: "sample" });
   if (howMany) query = query.limit(howMany);
@@ -167,10 +172,10 @@ export async function getPastTests(
   return data.map(({ id, mode, submitted_at, score, scoring, team, total, sample }) => ({
     id,
     divisionId: sample[0]?.question.division_id ?? null,
-    isTopic: mode === "topic",
+    kind: mode,
     date: shortDate(new Date(submitted_at), team.time_zone),
     score,
-    best: (total[0]?.count ?? 0) * scoring.correct,
+    best: (total[0]?.count ?? 0) * mostPoints(scoring),
   }));
 }
 

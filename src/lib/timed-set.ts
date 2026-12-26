@@ -12,6 +12,9 @@ import { createClient } from "@/lib/supabase/server";
 /** Points for one question. "Blank" is one the student never answered. */
 export type Scoring = { correct: number; wrong: number; blank: number };
 
+/** Ciphering: a right answer is worth points[0] in the first `seconds_each`, then points[1]... */
+export type TimeScoring = { points: number[]; seconds_each: number; warning_seconds?: number };
+
 export type TestFormat = {
   id: string;
   name: string;
@@ -45,18 +48,27 @@ async function getFormats(mode: "mock" | "topic"): Promise<TestFormat[]> {
 export type ReadyDivision = DivisionChoice & { ready: number };
 
 /** Every division, with how many questions students can get in it. */
-export async function getReadyDivisions(teamId: string): Promise<ReadyDivision[]> {
+export async function getReadyDivisions(
+  teamId: string,
+  kind: "tests" | "ciphering" = "tests",
+): Promise<ReadyDivision[]> {
   const supabase = await createClient();
+  let questions = supabase
+    .from("divisions")
+    .select("id, ready:questions(count)")
+    // Coaches can see unverified questions too, so leave those out here.
+    .eq("ready.team_id", teamId)
+    .eq("ready.verified", true)
+    .eq("ready.question_type", kind === "tests" ? "multiple_choice" : "free_response");
+  if (kind === "ciphering") {
+    // Question 0 isn't scored, so rounds leave it out.
+    questions = questions.or("source_detail.is.null,source_detail.neq.#0", {
+      referencedTable: "ready",
+    });
+  }
   const [divisions, counts] = await Promise.all([
     getDivisions(),
-    supabase
-      .from("divisions")
-      .select("id, ready:questions(count)")
-      // Coaches can see unverified questions too, so leave those out here.
-      .eq("ready.team_id", teamId)
-      .eq("ready.verified", true)
-      .eq("ready.question_type", "multiple_choice")
-      .overrideTypes<{ id: string; ready: { count: number }[] }[], { merge: false }>(),
+    questions.overrideTypes<{ id: string; ready: { count: number }[] }[], { merge: false }>(),
   ]);
   if (counts.error) throw new Error("Couldn't count the questions.");
   const ready = new Map(counts.data.map((row) => [row.id, row.ready[0]?.count ?? 0]));

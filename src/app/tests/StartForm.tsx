@@ -55,7 +55,8 @@ export function StartForm({
   );
 }
 
-function Divisions({
+/** The division picker. One without enough questions can't be picked. */
+export function Divisions({
   divisions,
   count,
   selected,

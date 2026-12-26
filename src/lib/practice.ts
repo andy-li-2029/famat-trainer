@@ -177,13 +177,18 @@ export async function getPractice(userId: string, id: string): Promise<PracticeS
     endless: data.endless_filters !== null,
     questions: data.responses
       .sort((a, b) => a.position - b.position)
-      .map((row) => {
-        const result = toResult(row);
-        // Coaches, and students who've had this question before, can already read its answer.
-        // Leave it out until they check this time, so it can't end up on the page.
-        return row.graded_at
-          ? { ...result, checked: true }
-          : { ...result, checked: false, answer: null, steps: null };
-      }),
+      .map(toCheckable),
   };
+}
+
+/** A question in a set that grades one at a time (practice and ciphering). */
+export function toCheckable(
+  row: ResponseRow & { graded_at: string | null },
+): QuestionResult & { checked: boolean } {
+  const result = toResult(row);
+  // Coaches, and students who've had this question before, can already read its answer.
+  // Leave it out until they check this time, so it can't end up on the page.
+  return row.graded_at
+    ? { ...result, checked: true }
+    : { ...result, checked: false, answer: null, steps: null };
 }

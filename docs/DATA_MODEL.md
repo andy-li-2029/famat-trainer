@@ -221,7 +221,18 @@ Per-answer scoring always has these four labels:
   a question the student never answered, including when time runs out. A perfect 30-question
   test is 150, and an empty one is 30.
 
-The labels for `by_time` and `by_round` get decided when those formats are built.
+Ciphering's `by_time` scoring has a list of points, one for each step of the clock:
+
+```json
+{ "shape": "by_time", "points": [12, 8, 4], "seconds_each": 60, "warning_seconds": 15 }
+```
+
+- `points`: what a right answer is worth in each step. Wrong or no answer is always 0.
+- `seconds_each`: how long a step lasts. All the steps together must equal the format's
+  `question_time_limit_seconds`.
+- `warning_seconds`: how many seconds before the end of each step the page warns them.
+
+The labels for `by_round` get decided when that format is built.
 
 **The `filters` column** holds what a format has already decided. `{}` means nothing, so the
 student chooses when they start:
@@ -230,6 +241,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
+| `ciphering` | A division |
 | `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed or saved, a focus on their weak topics, how many questions, and the order |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
@@ -242,7 +254,7 @@ the scoring rules used**, so if a coach changes scoring later, old scores don't 
 
 **responses**: one row per question in an attempt: the question, its position, the
 student's answer (or blank), the key of a typed answer, correct or not, points earned, when
-it was graded, time spent (ciphering scoring needs this). **All reports
+it was graded. (`time_spent_ms` isn't used: we decided not to record it.) **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
 
 **Students can't write attempts, responses, points or daily activity**, so nobody can fake a
@@ -287,6 +299,29 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   `source_question_counts(team)` (single tests). Both run as the caller (RLS applies).
 - **Two versions of `start_practice` exist for now.** The app uses the one that takes `filters`.
   Remove the older one in a later migration, once the live app has updated.
+
+**Solo ciphering** (task 2.7) asks one typed question at a time, each with its own clock.
+`ciphering_rounds` holds what a round needs besides its attempt: the division, how many questions,
+and when the open question started. That time is cleared once the question is graded.
+
+| Function | What it does |
+|---|---|
+| `start_ciphering` | Makes a round, or gives back the one they have going. No clock yet. Refuses if the division doesn't have enough verified typed questions. |
+| `open_ciphering` | "I'm ready." Picks the next question, new ones first, and starts its clock. |
+| `answer_ciphering` | Takes the one answer and grades it by the database's clock, which unlocks the right answer. The last one ends the round. |
+| `check_ciphering` | How long the open question has been open. The page calls it first, so it also gives 0 to one whose time ran out. |
+| `stop_ciphering` | Ends the round with the points so far. If nothing was graded, it's marked quit and doesn't count. |
+
+- **The next question isn't picked until they're ready**, so nobody can read it before its clock
+  starts.
+- **Every call is safe to send twice**, so the page keeps trying when the Wi-Fi drops. The first
+  answer counts.
+- **Each step gets 2 extra seconds** for slow Wi-Fi (our choice, not a FAMAT rule). The page's clock
+  doesn't mention it.
+- **Question 0** (`source_detail` is `#0`) is never used here, only in untimed practice.
+- **Practice is locked while a question is open**, 3 minutes at most, and a round can't open a
+  question while a test is going.
+- If a coach takes out the open question, the student gets a different one and nothing is lost.
 
 **Weak-topic practice** (task 3.2) is the `weak_topics` filter of `start_practice`. The numbers below
 are our own picks, not FAMAT rules.
@@ -363,9 +398,12 @@ only names and totals.
   earns the same 5, even if they'd already gotten that question right in practice.
   The catch we accepted: an empty 30-question test earns 30 points.
 - **New formats pay their own score.** The points are copied from the graded score, never set
-  separately, so ciphering's 12/8/4 will work the same way. Each ledger row links to its
+  separately, so ciphering's 12/8/4 works the same way. Each ledger row links to its
   attempt, which knows the format, so a separate ciphering or team leaderboard stays possible.
-- **A streak day** is any day with a handed-in test or a checked practice question, in the
+- **Practice and ciphering pay once per question**, the first time they get it right in either one.
+  Otherwise someone could memorize a few answers and type them in for 12 points each, over and over.
+  The round's own score still counts every right answer.
+- **A streak day** is any day with a handed-in test or a checked practice or ciphering question, in the
   team's time zone. A quit test doesn't count. The streak stays alive until midnight: if you
   haven't practiced yet today, it counts back from yesterday.
 - **The week** starts Monday at midnight, team time.
@@ -377,7 +415,7 @@ functions don't change:
 
 - A test pays once, when it's handed in or graded after time ran out. The day is the day it
   was taken (`submitted_at`).
-- Practice pays each question the moment it's checked, so leaving halfway still counts, on the
+- Practice and ciphering pay each question the moment it's checked, so leaving halfway still counts, on the
   right day.
 
 | Function | What it does |

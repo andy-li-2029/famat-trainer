@@ -14,12 +14,18 @@ const VERDICTS = {
 export function PracticeQuestion({
   result,
   learnParams,
+  points,
+  blankText = VERDICTS.blank.text,
   children,
 }: {
   /** Null, or not checked yet, shows the form. */
   result: PracticeSet["questions"][number] | null;
   /** Added to the lesson link, so its "Back" button returns here. */
   learnParams: string;
+  /** Shown next to how it went, like "+12 points". */
+  points?: string;
+  /** Said when they didn't answer. */
+  blankText?: string;
   /** The form. */
   children: ReactNode;
 }) {
@@ -44,7 +50,10 @@ export function PracticeQuestion({
       {/* Always on the page, so screen readers say what appears inside it. */}
       <div role="status" className="empty:hidden">
         {verdict && question && answer && (
-          <p className={`text-xl font-semibold ${verdict.color}`}>{verdict.text}</p>
+          <p className={`text-xl font-semibold ${verdict.color}`}>
+            {checked.outcome === "blank" ? blankText : verdict.text}
+            {points && ` ${points}`}
+          </p>
         )}
       </div>
 

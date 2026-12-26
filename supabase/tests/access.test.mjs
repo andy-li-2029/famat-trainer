@@ -151,7 +151,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 25);
+    assert.equal(tables.length, 26);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -644,7 +644,7 @@ describe("divisions, topics and practice formats", () => {
     assert.deepEqual(await list(COACH, "select id from public.topics"), [TOPIC]);
     assert.deepEqual(await list(ANA, "select topic_id from public.topic_divisions"), [TOPIC]);
     assert.deepEqual(await list(ZOE, "select id from public.topics"), [TOPIC, TOPIC_TEAM_2]);
-    assert.deepEqual(await list(ANA, "select name from public.set_templates"), ["Free practice", "Shared format"]);
+    assert.deepEqual(await list(ANA, "select name from public.set_templates"), ["Ciphering", "Free practice", "Shared format"]);
     assert.deepEqual(await list(ANA, "select id from public.sources"), [SOURCE_1]);
   });
 
@@ -1801,7 +1801,7 @@ describe("seed.sql", () => {
   const divisions = () => rows(OWNER, `select * from public.divisions
     where id <> '${DIVISION}' order by sort_order`);
   const formats = () => rows(OWNER, `select * from public.set_templates
-    where name not in ('Shared format', 'Team 2 format', 'Free practice') order by sort_order`);
+    where name not in ('Shared format', 'Team 2 format', 'Free practice', 'Ciphering') order by sort_order`);
 
   test("adds the six divisions and two test formats, shared with every team", async () => {
     await load();
@@ -2688,5 +2688,305 @@ describe("weak-topic practice", () => {
         }
       }
     });
+  });
+});
+
+describe("solo ciphering", () => {
+  const CIPHERING = "00000000-0000-4000-8000-000000000204";
+  let added;
+  const begin = async (who, { team = TEAM_1, format = CIPHERING, division = DIVISION } = {}) =>
+    (await rows(who, "select public.start_ciphering($1, $2, $3) as id", [team, format, division]))[0].id;
+  const open = (who, round, position) => as(who, "select public.open_ciphering($1, $2)", [round, position]);
+  const answer = (who, round, position, text, key = keyFor(text)) =>
+    as(who, "select public.answer_ciphering($1, $2, $3, $4)", [round, position, text, JSON.stringify(key)]);
+  const check = async (who, round) =>
+    (await rows(who, "select public.check_ciphering($1) as ms", [round]))[0].ms;
+  const stop = (who, round) => as(who, "select public.stop_ciphering($1)", [round]);
+  /** Pretends the open question has been open this long. */
+  const secondsIn = (round, seconds) => as(OWNER, `update public.ciphering_rounds
+    set question_started_at = now() - make_interval(secs => $2) where attempt_id = $1`, [round, seconds]);
+  const points = async (round) => (await responses(round)).map((r) => r.points);
+  const paid = (round) => rows(OWNER,
+    "select amount, reason from public.points_ledger where attempt_id = $1 order by amount desc", [round]);
+  const unlocked = (who) => list(who, "select question_id from public.question_answers");
+
+  // Ten typed questions. The answer to every one is 7.
+  beforeEach(async () => {
+    await as(OWNER, "delete from public.attempts");
+    added = await addTyped(Array(10).fill("7"));
+  });
+
+  test("a full round: 12, 8 or 4 by the minute, 0 if wrong, and the round ends itself", async () => {
+    const total = async () =>
+      (await rows(BEN, "select * from public.get_leaderboard($1, false)", [TEAM_1])).find((r) => r.is_me).points;
+    const before = await total();
+    const round = await begin(BEN);
+    assert.deepEqual(await responses(round), [], "no questions until they're ready");
+    const plays = [[5, "7", 12], [70, "7", 8], [130, "7", 4], [5, "6", 0], [175, "6", 0],
+      [59, "7", 12], [119, "7", 8], [179, "7", 4], [1, "7", 12], [30, "7", 12]];
+    for (const [i, [seconds, text]] of plays.entries()) {
+      assert.equal((await attemptRow(round)).status, "in_progress");
+      await open(BEN, round, i + 1);
+      await secondsIn(round, seconds);
+      await answer(BEN, round, i + 1, text);
+    }
+    assert.deepEqual(await points(round), plays.map(([, , worth]) => worth));
+    assert.deepEqual((await responses(round)).map((r) => r.question_id).sort(), added.sort(), "each one once");
+    const row = await attemptRow(round);
+    assert.deepEqual([row.status, row.score], ["submitted", 72]);
+    assert.equal((await paid(round)).reduce((sum, { amount }) => sum + amount, 0), 72, "paid once");
+    assert.equal(await total(), before + 72, "on the same leaderboard");
+  });
+
+  test("each minute has 2 extra seconds for slow Wi-Fi, and no more", async () => {
+    const round = await begin(BEN);
+    const edges = [[0, 12], [60, 12], [62, 12], [62.1, 8], [122, 8], [122.1, 4], [182, 4], [182.1, 0]];
+    for (const [i, [seconds]] of edges.entries()) {
+      await open(BEN, round, i + 1);
+      await secondsIn(round, seconds);
+      await answer(BEN, round, i + 1, "7");
+    }
+    assert.deepEqual(await points(round), edges.map(([, worth]) => worth));
+    // The late one counts as no answer, not as a wrong one.
+    assert.deepEqual((await responses(round)).at(-1).answer, null);
+  });
+
+  test("points and minutes come from the round's own copy of the rules", async () => {
+    await addFormat(2, { mode: "ciphering", time_limit_seconds: null, question_time_limit_seconds: 60,
+      scoring: { shape: "by_time", points: [9, 3], seconds_each: 30 } });
+    const round = await begin(BEN, { format: FORMAT });
+    await as(OWNER, "update public.set_templates set scoring = $1 where id = $2",
+      [{ shape: "by_time", points: [99, 99], seconds_each: 30 }, FORMAT]);
+    for (const [i, seconds] of [10, 40].entries()) {
+      await open(BEN, round, i + 1);
+      await secondsIn(round, seconds);
+      await answer(BEN, round, i + 1, "7");
+    }
+    assert.deepEqual(await points(round), [9, 3]);
+  });
+
+  test("the clock keeps going, whatever the student does", async () => {
+    const round = await begin(BEN);
+    assert.equal(await check(BEN, round), null, "nothing open yet");
+    await open(BEN, round, 1);
+    const [first] = await responses(round);
+    await secondsIn(round, 100);
+    assert.equal(await check(BEN, round), 100_000);
+    // Tapping Ready again, or starting over, changes nothing.
+    await open(BEN, round, 1);
+    await open(BEN, round, 2);
+    assert.equal(await begin(BEN), round);
+    assert.equal(await check(BEN, round), 100_000);
+    assert.deepEqual((await responses(round)).map((r) => r.id), [first.id]);
+    for (const sql of ["update public.ciphering_rounds set question_started_at = now()", "delete from public.ciphering_rounds",
+      `insert into public.ciphering_rounds (attempt_id, division_id, question_count) values ('${round}', '${DIVISION}', 1)`]) {
+      await assert.rejects(as(BEN, sql), DENIED, sql);
+    }
+  });
+
+  test("a question whose time ran out gets 0 the next time they look", async () => {
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    await secondsIn(round, 5000);
+    assert.equal(await check(BEN, round), null);
+    const [row] = await responses(round);
+    assert.deepEqual([row.answer, row.is_correct, row.points], [null, false, 0]);
+    assert.deepEqual(await unlocked(BEN), [row.question_id]);
+    await answer(BEN, round, 1, "7");
+    assert.deepEqual(await points(round), [0], "too late");
+    // Ready also settles one that ran out, without opening the next one before they've seen it.
+    await open(BEN, round, 2);
+    await secondsIn(round, 5000);
+    await open(BEN, round, 2);
+    assert.deepEqual(await points(round), [0, 0]);
+    assert.equal(await check(BEN, round), null);
+  });
+
+  test("there's one try, and the right answer stays locked until it's used", async () => {
+    const round = await begin(BEN);
+    await assert.rejects(answer(BEN, round, 1, "7"), /question_not_found/);
+    await open(BEN, round, 1);
+    assert.deepEqual(await unlocked(BEN), []);
+    for (const [text, key] of [["7", {}], ["7", null], ["", keyFor("7")], [null, null], ["7".repeat(121), keyFor("7")]]) {
+      await assert.rejects(answer(BEN, round, 1, text, key), /invalid_answer/);
+    }
+    await assert.rejects(answer(BEN, round, 2, "7"), /question_not_found/);
+    await answer(BEN, round, 1, "6");
+    await answer(BEN, round, 1, "7");
+    const [row] = await responses(round);
+    assert.deepEqual([row.answer, row.points], ["6", 0]);
+    assert.deepEqual(await unlocked(BEN), [row.question_id]);
+  });
+
+  test("question 0, unverified, multiple choice and other teams' questions are never used", async () => {
+    await as(OWNER, "update public.questions set source_detail = '#0' where id = $1", [added[0]]);
+    await assert.rejects(begin(BEN), /not_enough_questions/);
+    await addTyped(["7"], { number: "#10" });
+    const round = await begin(BEN);
+    for (let n = 1; n <= 10; n++) {
+      await open(BEN, round, n);
+      await answer(BEN, round, n, "7");
+    }
+    assert.ok(!(await responses(round)).some((r) => r.question_id === added[0]));
+    await as(OWNER, "update public.questions set verified = false where id = $1", [added[1]]);
+    await assert.rejects(begin(BEN), /not_enough_questions/);
+    await assert.rejects(begin(ZOE, { team: TEAM_2 }), /not_enough_questions/);
+  });
+
+  test("questions they haven't had come first", async () => {
+    const had = async (who) => {
+      const round = await begin(who);
+      for (let n = 1; n <= 10; n++) {
+        await open(who, round, n);
+        await answer(who, round, n, "6");
+      }
+      return (await responses(round)).map((r) => r.question_id).sort();
+    };
+    assert.deepEqual(await had(BEN), added.sort());
+    const fresh = await addTyped(Array(10).fill("7"));
+    assert.deepEqual(await had(BEN), fresh.sort());
+  });
+
+  test("a question only pays the first time they get it right, in practice or ciphering", async () => {
+    const practice = (await rows(BEN, "select public.start_practice($1, $2, $3::jsonb, 1) as id",
+      [TEAM_1, "00000000-0000-4000-8000-000000000203",
+        JSON.stringify({ division_id: DIVISION, question_type: "free_response" })]))[0].id;
+    await as(BEN, "select public.check_answer($1, 1, '7', $2)", [practice, JSON.stringify(keyFor("7"))]);
+    assert.deepEqual((await paid(practice)).map((p) => p.amount), [5]);
+    const play = async () => {
+      const round = await begin(BEN);
+      for (let n = 1; n <= 10; n++) {
+        await open(BEN, round, n);
+        await answer(BEN, round, n, "7");
+      }
+      assert.equal((await attemptRow(round)).score, 120, "the score still counts them all");
+      return paid(round);
+    };
+    assert.deepEqual(await play(), Array(9).fill({ amount: 12, reason: "Ciphering question" }));
+    assert.deepEqual(await play(), []);
+  });
+
+  test("stopping early keeps the points so far, and a round with nothing done doesn't count", async () => {
+    const empty = await begin(BEN);
+    await stop(BEN, empty);
+    assert.deepEqual([(await attemptRow(empty)).status, (await attemptRow(empty)).score], ["quit", null]);
+
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    await answer(BEN, round, 1, "7");
+    await open(BEN, round, 2);
+    await stop(BEN, round); // the open one gets 0
+    await stop(BEN, round);
+    const row = await attemptRow(round);
+    assert.deepEqual([row.status, row.score, await points(round)], ["submitted", 12, [12, 0]]);
+    assert.deepEqual((await paid(round)).map((p) => p.amount), [12]);
+    await open(BEN, round, 3);
+    assert.equal((await responses(round)).length, 2, "it's over");
+    assert.notEqual(await begin(BEN), round);
+  });
+
+  test("the functions for tests and practice can't be used on a round to get around it", async () => {
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    await secondsIn(round, 100);
+    await assert.rejects(as(BEN, "select public.check_answer($1, 1)", [round]), /attempt_not_found/);
+    await assert.rejects(as(BEN, "select public.finish_practice($1)", [round]), /attempt_not_found/);
+    await assert.rejects(as(BEN, "select public.quit_set($1)", [round]), /attempt_not_found/);
+    await assert.rejects(save(BEN, round, 1, "7"), /invalid_answer/);
+    // This one only ends the round, with 0 for the open question.
+    assert.equal(await submit(BEN, round, { 1: "7" }), 0);
+    assert.deepEqual(await points(round), [0]);
+    assert.deepEqual(await paid(round), []);
+    assert.equal(await check(BEN, round), null);
+  });
+
+  test("a round waits for a test, and practice waits for an open question", async () => {
+    await addFormat(1);
+    const practice = () => rows(BEN, "select public.start_practice($1, $2, $3::jsonb, 1) as id",
+      [TEAM_1, "00000000-0000-4000-8000-000000000203", JSON.stringify({ division_id: DIVISION })]);
+    const round = await begin(BEN);
+    await practice(); // nothing open, so nothing to protect
+    await open(BEN, round, 1);
+    await assert.rejects(practice(), /test_in_progress/);
+    await secondsIn(round, 200); // time's up
+    await practice();
+    await check(BEN, round);
+    const mock = await start(BEN);
+    await assert.rejects(open(BEN, round, 2), /test_in_progress/);
+    await submit(BEN, mock);
+    await open(BEN, round, 2);
+    await stop(BEN, round);
+    await start(BEN);
+    await assert.rejects(begin(BEN), /test_in_progress/);
+  });
+
+  test("a question a coach takes out gets swapped without counting", async () => {
+    const [extra] = await addTyped(["7"]);
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    const [{ question_id: gone }] = await responses(round);
+    await as(OWNER, "update public.questions set verified = false where id = $1", [gone]);
+    assert.equal(await check(BEN, round), null);
+    assert.deepEqual(await responses(round), []);
+    for (let n = 1; n <= 10; n++) {
+      await open(BEN, round, n);
+      await answer(BEN, round, n, "7");
+    }
+    const used = (await responses(round)).map((r) => r.question_id);
+    assert.ok(!used.includes(gone) && used.includes(extra));
+  });
+
+  test("a round ends early if there's nothing left to ask", async () => {
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    await answer(BEN, round, 1, "7");
+    await as(OWNER, "update public.questions set verified = false where id = any($1::uuid[])", [added]);
+    await open(BEN, round, 2);
+    const row = await attemptRow(round);
+    assert.deepEqual([row.status, row.score], ["submitted", 12]);
+  });
+
+  test("nobody can touch someone else's round, not even a coach", async () => {
+    const round = await begin(BEN);
+    await open(BEN, round, 1);
+    for (const who of [ANA, COACH, ADMIN, ZOE]) {
+      for (const call of [check, open, answer, stop]) {
+        await assert.rejects(call(who, round, 1, "7"), /attempt_not_found/);
+      }
+    }
+    await assert.rejects(begin("anon"), DENIED);
+    for (const call of [check, open, answer, stop]) {
+      await assert.rejects(call("anon", round, 1, "7"), DENIED);
+    }
+    const see = (who) => list(who, "select attempt_id from public.ciphering_rounds");
+    assert.deepEqual([await see(BEN), await see(COACH), await see(ANA), await see(ZOE)], [[round], [round], [], []]);
+    await as(COACH, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    await assert.rejects(answer(BEN, round, 1, "7"), /attempt_not_found/);
+    await assert.rejects(begin(BEN), /not_on_team/);
+  });
+
+  test("only ciphering formats work, and only this team's active ones", async () => {
+    await assert.rejects(begin(BEN, { format: id("999") }), /format_not_found/);
+    await assert.rejects(begin(BEN, { division: null }), /division_required/);
+    await assert.rejects(start(BEN, { format: CIPHERING }), /format_not_supported/);
+    for (const change of ["mode = 'mock'", "question_count = null", "time_limit_seconds = 60",
+      "question_time_limit_seconds = null", "question_time_limit_seconds = 200", `filters = '{"topic_id": 1}'`,
+      `scoring = '{"shape": "by_time"}'`, `scoring = '{"shape": "by_time", "points": [], "seconds_each": 60}'`,
+      `scoring = '{"shape": "by_time", "points": [12, -8, 4], "seconds_each": 60}'`,
+      `scoring = '{"shape": "by_time", "points": [12, 8, 4], "seconds_each": 0}'`]) {
+      await db.exec("savepoint format");
+      await as(OWNER, `update public.set_templates set ${change} where id = '${CIPHERING}'`);
+      await assert.rejects(begin(BEN), /format_not_supported/, change);
+      await db.exec("rollback to savepoint format");
+    }
+    await as(OWNER, "update public.set_templates set is_active = false where id = $1", [CIPHERING]);
+    await assert.rejects(begin(BEN), /format_not_found/);
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    for (const call of ["ciphering_worth(null)", "ciphering_choices(null, null)", "lock_ciphering(null)",
+      "close_ciphering(null)", "grade_ciphering(null)", "is_ciphering_format(null)"]) {
+      await assert.rejects(as(BEN, `select private.${call}`), /permission denied/, call);
+    }
   });
 });

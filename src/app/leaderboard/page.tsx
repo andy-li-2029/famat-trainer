@@ -33,8 +33,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
         <Tab href="/leaderboard?period=all" label="All time" active={allTime} />
       </nav>
       <p className="text-sm text-muted">
-        {team.name}. Tests earn their FAMAT score, and practice earns 5 for each question
-        you get right, once per question.{" "}
+        {team.name}. Tests and ciphering earn their FAMAT score, and practice earns 5 for each
+        right answer. A practice or ciphering question only counts the first time you get it right.{" "}
         {allTime ? "Every point since joining." : "The week starts Monday."}
       </p>
 
