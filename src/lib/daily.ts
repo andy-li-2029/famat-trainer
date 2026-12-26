@@ -28,6 +28,23 @@ export async function getDailyProblem(teamId: string): Promise<DailyProblem | nu
   };
 }
 
+export type DailyCount = {
+  /** How many they've ever gotten right. */
+  solved: number;
+  /** This week, Monday first: right, tried it, or nothing (null). */
+  week: (boolean | null)[];
+};
+
+/** The signed-in person's own daily problems. Teammates only ever see how many were right. */
+export async function getDailyCount(teamId: string): Promise<DailyCount> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("my_daily_count", { target_team_id: teamId })
+    .single<DailyCount>();
+  if (error) throw new Error("Couldn't load the daily problem.");
+  return data;
+}
+
 /** The question itself, without its answer. */
 export async function getDailyQuestion(id: string) {
   const supabase = await createClient();

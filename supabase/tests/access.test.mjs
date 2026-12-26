@@ -1755,7 +1755,8 @@ describe("points, streaks and the leaderboard", () => {
 
   test("the leaderboard lists current students with totals, ties sharing a place", async () => {
     // From setup: Ana 10, Ben 5. The admin has 0. The coach isn't listed.
-    assert.deepEqual(await board(BEN), [
+    assert.deepEqual((await board(BEN)).map(
+      ({ place, display_name, points, is_me }) => ({ place, display_name, points, is_me })), [
       { place: 1, display_name: "Ana", points: 10, is_me: false },
       { place: 2, display_name: "Ben", points: 5, is_me: true },
       { place: 3, display_name: "Admin", points: 0, is_me: false },
@@ -1772,6 +1773,38 @@ describe("points, streaks and the leaderboard", () => {
       [["Ben", 105], ["Ana", 10], ["Admin", 0]]);
     assert.deepEqual((await board(ANA, true)).map((r) => [r.display_name, r.points]),
       [["Ana", 10], ["Ben", 5], ["Admin", 0]]);
+  });
+
+  test("the split sorts every point into one of four kinds", async () => {
+    const split = async (who, thisWeek = false) =>
+      Object.fromEntries((await board(who, thisWeek)).map((r) => [r.display_name,
+        [r.points, r.mock_points, r.topic_points, r.ciphering_points, r.practice_points]]));
+    const earn = async (who, mode, amount, when = "now()", team = TEAM_1) => {
+      const [{ id: attempt }] = await rows(OWNER, `insert into public.attempts
+        (user_id, team_id, mode, scoring, status, submitted_at) values ($1, $2, $3, '{}', 'submitted', now())
+        returning id`, [who, team, mode]);
+      await as(OWNER, `insert into public.points_ledger (user_id, team_id, attempt_id, amount, reason, created_at)
+        values ($1, $2, $3, $4, 'x', ${when})`, [who, team, attempt, amount]);
+      return attempt;
+    };
+    await earn(BEN, "mock", 90);
+    await earn(BEN, "mock", -1);
+    await earn(BEN, "topic", 40);
+    await earn(BEN, "ciphering", 12);
+    await earn(BEN, "free_practice", 5);
+    await earn(BEN, "topic", 1000, "now() - interval '10 days'");
+    await as(OWNER, "insert into public.team_memberships (team_id, user_id, role) values ($1, $2, 'student')", [TEAM_2, BEN]);
+    await earn(BEN, "mock", 7000, "now()", TEAM_2);
+    // Setup gave Ben 5 points and Ana 10 with no set behind them. Those land in practice.
+    assert.deepEqual(await split(ANA),
+      { Ben: [1151, 89, 1040, 12, 10], Ana: [10, 0, 0, 0, 10], Admin: [0, 0, 0, 0, 0] });
+    assert.deepEqual((await split(COACH, true)).Ben, [151, 89, 40, 12, 10]);
+
+    // Real points land in the right place too, not just made-up rows.
+    await addFormat(3, { mode: "topic", filters: { topic_id: TOPIC } });
+    await as(OWNER, "insert into public.question_topics select unnest($1::uuid[]), $2", [await addQuestions(3), TOPIC]);
+    await submit(ADMIN, await start(ADMIN, { topic: TOPIC }));
+    assert.deepEqual((await split(ANA)).Admin, [3, 0, 3, 0, 0]);
   });
 
   test("only current members can see their own team's numbers", async () => {
@@ -2284,6 +2317,67 @@ describe("daily problem", () => {
     await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
     await assert.rejects(today(BEN), /not_on_team/);
     await assert.rejects(answer(BEN, question_id), /not_on_team/);
+  });
+});
+
+describe("daily problem counts", () => {
+  const count = async (who, team = TEAM_1) =>
+    (await rows(who, "select * from public.my_daily_count($1)", [team]))[0];
+  const solved = async (who, thisWeek = false) => Object.fromEntries(
+    (await rows(who, "select * from public.get_leaderboard($1, $2)", [TEAM_1, thisWeek]))
+      .map((r) => [r.display_name, r.daily_solved]));
+  /** Someone's daily problem, this many days after this week's Monday (team time). */
+  const did = async (who, day, gotIt, question = Q_ANSWERED, team = TEAM_1) => {
+    const [{ id: attempt }] = await rows(OWNER, `insert into public.attempts
+      (user_id, team_id, mode, scoring, status, submitted_at, daily_date)
+      values ($1, $2, 'free_practice', '{}', 'submitted', now(),
+        date_trunc('week', now() at time zone 'America/New_York')::date + $3::int) returning id`, [who, team, day]);
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      values ($1, $2, 1, 'B', $3, 0, now())`, [attempt, question, gotIt]);
+  };
+  const none = [null, null, null, null, null, null, null];
+
+  test("it starts at nothing", async () => {
+    assert.deepEqual(await count(BEN), { solved: 0, week: none });
+    assert.deepEqual(await solved(BEN), { Ana: 0, Ben: 0, Admin: 0 });
+  });
+
+  test("this week shows each day, and the total counts every right one", async () => {
+    await did(BEN, 0, true); // Monday
+    await did(BEN, 1, false);
+    await did(BEN, 6, true); // Sunday
+    await did(BEN, -1, true); // last Sunday
+    await did(BEN, -30, true);
+    await did(BEN, -31, false);
+    assert.deepEqual(await count(BEN), { solved: 4, week: [true, false, null, null, null, null, true] });
+    assert.deepEqual(await solved(ANA), { Ana: 0, Ben: 4, Admin: 0 });
+    assert.deepEqual(await solved(ANA, true), { Ana: 0, Ben: 2, Admin: 0 });
+  });
+
+  test("ordinary practice doesn't count, and neither does another team", async () => {
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      values ($1, $2, 2, 'B', true, 5, now())`, [ATTEMPT_BEN, Q_ANSWERED]);
+    await as(OWNER, "insert into public.team_memberships (team_id, user_id, role) values ($1, $2, 'student')", [TEAM_2, BEN]);
+    await did(BEN, 0, true, Q_TEAM_2, TEAM_2);
+    assert.equal((await count(BEN, TEAM_2)).solved, 1);
+    assert.deepEqual(await count(BEN), { solved: 0, week: none });
+    assert.deepEqual(await solved(BEN), { Ana: 0, Ben: 0, Admin: 0 });
+  });
+
+  test("the days are only your own, and only for members", async () => {
+    await did(BEN, 0, false);
+    for (const who of [ANA, COACH, ADMIN]) assert.deepEqual(await count(who), { solved: 0, week: none });
+    // Teammates never find out that he missed one.
+    const ben = (await rows(ANA, "select * from public.get_leaderboard($1, false)", [TEAM_1]))
+      .find((r) => r.display_name === "Ben");
+    assert.equal(ben.daily_solved, 0);
+    for (const who of [ZOE, NEWBIE]) await assert.rejects(count(who), /not_on_team/);
+    await assert.rejects(count(BEN, null), /not_on_team/);
+    await assert.rejects(count("anon"), DENIED);
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    await assert.rejects(count(BEN), /not_on_team/);
   });
 });
 
