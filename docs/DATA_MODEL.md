@@ -387,8 +387,8 @@ weekly leaderboards easy and lets you see why someone has the points they do.
 zone). Streak = how many days in a row back from today.
 
 **Leaderboard**: not a table; it's a query that adds up points per team member. Students
-can't read each other's ledger rows, so task 1.16 adds a database function that returns
-only names and totals.
+can't read each other's ledger rows, so a database function returns only names, totals, where
+the points came from, and how many daily problems each person got right (tasks 1.16 and 2.16).
 
 **The game rules** (tasks 1.15 and 1.16; our own choices, except that points copy FAMAT scoring):
 
@@ -407,6 +407,10 @@ only names and totals.
   team's time zone. A quit test doesn't count. The streak stays alive until midnight: if you
   haven't practiced yet today, it counts back from yesterday.
 - **The week** starts Monday at midnight, team time.
+- **Splits and boards** (Dec 25, 2026). Everyone on the team can see everyone's points split into
+  mock tests, topic tests, ciphering and practice, which always add up to the total. Each kind has
+  its own board. The daily problem's points are part of practice, and its board counts how many
+  someone got right instead. Which days they missed is only for them.
 - **The leaderboard** lists the team's current students (not coaches, not removed members),
   including those with 0 points. Ties share a place. Coaches can view it too.
 
@@ -421,9 +425,10 @@ functions don't change:
 | Function | What it does |
 |---|---|
 | `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
-| `get_leaderboard(team, this_week)` | Place, display name, points and "is this me" for the team's students. |
+| `get_leaderboard(team, this_week)` | Place, display name, points, "is this me", the four-way split and daily problems solved, for the team's students. |
+| `my_daily_count(team)` | How many daily problems you've gotten right, and how each day of this week went (right, tried, or nothing). |
 
-Both refuse anyone who isn't a current member of that team.
+All three refuse anyone who isn't a current member of that team.
 
 `my_topic_progress(team, division)` is behind the "Your topics" page. It only looks at the
 caller's own answers, even for a coach. For each topic it gives:
@@ -459,7 +464,7 @@ their own profile and the shared divisions, topics and formats.
 | Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
 | Profiles (name, division, join date) | Current teammates | Team, including removed members | All |
-| Leaderboard | Own team, totals only | Own team | Own team |
+| Leaderboard | Own team: totals, splits and daily problems solved | Own team | Own team |
 | Invite code | Never | See, replace, open or close | Same, for any team |
 | Roles, removing members | No | Yes | Yes, and add members directly |
 | Schools, teams | See their own | Edit the team's name and time zone | Create and edit |

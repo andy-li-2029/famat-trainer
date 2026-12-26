@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireMember } from "@/lib/account";
-import { getDailyProblem } from "@/lib/daily";
+import { getDailyCount, getDailyProblem } from "@/lib/daily";
 import { getMyProgress } from "@/lib/progress";
 import { getTopicProgress } from "@/lib/topic-progress";
 import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
@@ -23,15 +23,16 @@ export default function Home() {
 async function Progress() {
   // Also sends anyone who hasn't finished setup to the setup page.
   const { team, division } = await requireMember();
-  const [daily, progress, topics] = await Promise.all([
+  const [daily, dailyCount, progress, topics] = await Promise.all([
     getDailyProblem(team.id),
+    getDailyCount(team.id),
     getMyProgress(team.id),
     getTopicProgress(team.id, division.id),
   ]);
   const weakest = sortTopics(topics).ranked.at(0);
   return (
     <>
-      {daily && <DailyCard daily={daily} divisionName={division.name} />}
+      {daily && <DailyCard daily={daily} count={dailyCount} divisionName={division.name} />}
       <ProgressCards progress={progress} />
       {topics.length > 0 && (
         <Link

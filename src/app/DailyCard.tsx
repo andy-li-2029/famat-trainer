@@ -1,8 +1,17 @@
 import Link from "next/link";
-import type { DailyProblem } from "@/lib/daily";
+import { DailyWeek } from "@/components/DailyWeek";
+import type { DailyCount, DailyProblem } from "@/lib/daily";
 
 /** The Home page's link to today's problem, or how it went. */
-export function DailyCard({ daily, divisionName }: { daily: DailyProblem; divisionName: string }) {
+export function DailyCard({
+  daily,
+  count,
+  divisionName,
+}: {
+  daily: DailyProblem;
+  count: DailyCount;
+  divisionName: string;
+}) {
   const { done } = daily;
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
@@ -21,6 +30,7 @@ export function DailyCard({ daily, divisionName }: { daily: DailyProblem; divisi
           </p>
         )}
       </div>
+      <DailyWeek count={count} />
       <Link
         href="/daily"
         prefetch={false} // loading it early could show an old question

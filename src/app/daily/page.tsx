@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { TextLink } from "@/components/AuthForm";
+import { DailyWeek } from "@/components/DailyWeek";
 import { PracticeQuestion } from "@/components/PracticeQuestion";
 import { QuestionView } from "@/components/QuestionView";
 import { ReportProblem } from "@/components/ReportProblem";
 import { SaveQuestion } from "@/components/SaveQuestion";
 import { WithSaved } from "@/components/WithSaved";
 import { requireMember } from "@/lib/account";
-import { getDailyProblem, getDailyQuestion, getDailyResult } from "@/lib/daily";
+import { getDailyCount, getDailyProblem, getDailyQuestion, getDailyResult } from "@/lib/daily";
 import { answerDailyProblem } from "@/lib/daily-actions";
 import { getUnfinished } from "@/lib/timed-set";
 import { AnswerForm } from "../practice/[id]/AnswerForm";
@@ -48,9 +49,10 @@ async function Daily() {
     const test = await getUnfinished(userId, team.id);
     if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
   }
-  const [question, result] = await Promise.all([
+  const [question, result, count] = await Promise.all([
     done ? null : getDailyQuestion(questionId),
     done ? getDailyResult(userId, done.attemptId) : null,
+    done ? getDailyCount(team.id) : null,
   ]);
 
   return (
@@ -72,6 +74,11 @@ async function Daily() {
 
       {done && (
         <>
+          {count && (
+            <section className="rounded-lg border border-line bg-surface p-4">
+              <DailyWeek count={count} />
+            </section>
+          )}
           <Link
             href="/practice"
             className="flex min-h-12 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"

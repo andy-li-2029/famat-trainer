@@ -29,9 +29,16 @@ export type LeaderboardRow = {
   display_name: string;
   points: number;
   is_me: boolean;
+  /** These four always add up to `points`. */
+  mock_points: number;
+  topic_points: number;
+  ciphering_points: number;
+  practice_points: number;
+  /** How many daily problems they got right. The points are part of practice_points. */
+  daily_solved: number;
 };
 
-/** The team's students, best first. Names and totals only. */
+/** The team's students, best first, with where their points came from. Never their answers. */
 export async function getLeaderboard(teamId: string, thisWeek: boolean): Promise<LeaderboardRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_leaderboard", {

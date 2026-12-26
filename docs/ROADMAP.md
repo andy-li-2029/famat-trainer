@@ -104,7 +104,8 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [x] | 2.13 | Saved questions: save any question you've answered, sort them into your own folders, practice only those | 3 | Andy |
 | [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy |
 | [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy |
-| | | **Total** | **48** | |
+| [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy |
+| | | **Total** | **51** | |
 
 **Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
