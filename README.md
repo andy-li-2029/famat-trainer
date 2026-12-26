@@ -12,8 +12,9 @@ bank (with spreadsheet/JSON bulk upload) and track who's practicing.
 It's a mobile-friendly website, so it works on phones, iPads, laptops, Chromebooks and
 school computers with nothing to install from an app store.
 
-> **Status (Dec 2026):** planning and setup only. No app code yet. Phase 1 target:
-> first practice after winter break, Jan 5, 2027. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status (Dec 25, 2026):** the app is live, and Phase 1 is built for the first practice after
+> winter break, Jan 5, 2027. Phase 2 is underway. See [docs/ROADMAP.md](docs/ROADMAP.md) for the
+> plan and [docs/ROLES.md](docs/ROLES.md#what-each-person-built) for who built what.
 
 ## Docs
 

@@ -89,6 +89,24 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 
 ---
 
+## Question data: started Dec 19, 2026, alongside Phase 1
+
+The app is empty without questions, and this is the largest piece of work outside this repo. It
+happens in a private repo, because the questions are only for our team. This table says what was done
+without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull requests, all by Andy**.
+
+| ✓ | Task | Who | Done |
+|---|---|---|---|
+| [x] | Gather the tests and answer keys (by hand, without AI) | Andy | before Dec 19 and ongoing |
+| [x] | Agree with Coach how the questions may be used, and write the data plan | Andy | Dec 19 |
+| [x] | List what we have, and work out what each test and code means | Andy | Dec 20 |
+| [ ] | Convert the tests into questions the app can use, checked against the answer keys (with Claude Code) | Andy | started Dec 20, ongoing |
+| [x] | Topic lists for Alpha, Theta and Mu, and a topic on nearly every question loaded | Andy | Dec 25 |
+| [x] | Load the questions into the app | Andy | Dec 22–25 |
+| [ ] | Check questions by hand and mark them verified. Students only see verified ones, and Andy has checked every one so far | Andy | ongoing |
+
+---
+
 ## Phase 2: started Dec 24, 2026 (first planned for January – February 2027)
 
 | ✓ | # | Task | Hours | Who | Done |

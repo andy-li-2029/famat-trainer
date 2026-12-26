@@ -1,6 +1,8 @@
 # Roles (decided Dec 18, 2026)
 
-Andy and Shawn are equal co-builders. We picked Option A (split by feature).
+**Titles since Dec 26, 2026: Andy is the founder and project lead, and Shawn is a contributor.** The
+first plan was an equal split. The work didn't turn out that way, so the titles follow the work (see
+"Credit" below). For the features, we picked Option A (split by feature).
 This file spells it out: what each role owns, what you'd learn, when each piece is
 due, and how credit is recorded. Task owners are in the `Who` column of
 `docs/ROADMAP.md`.
@@ -26,7 +28,7 @@ tasks between us, and update the `Who` column in the same PR (see "Credit" below
 - Each role owns whole features, from the database to the screen, so you rarely wait
   on each other and you each learn every layer of a real app.
 
-### Built together (both get equal credit)
+### Planned to build together (the Dec 18 plan was equal credit)
 
 | # | Task | Hours | Why together |
 |---|---|---|---|
@@ -195,13 +197,18 @@ Available over break: Andy ~50 hours, Shawn ~30 hours.
 This is for college applications in two years, so the record has to be clear and
 written down now, not remembered later.
 
-1. **Titles.** Both of you are **co-founders** with equal say. Each also has a
-   descriptive title from the one-line summary of your role, for example
-   "Co-founder; led the practice engine and game features."
+1. **Titles follow the work.** Changed by Andy on Dec 26, 2026. Shawn hasn't confirmed it yet.
+   - **Andy: founder and project lead.** He started the project on Dec 13, 2026, wrote its first
+     rules, plan and data model, set up and runs the GitHub, Supabase and Vercel accounts, and built
+     most of the app and all of its question data.
+   - **Shawn: contributor.** He joined in the first week and built the app skeleton, themes and
+     navigation, math display, topic tests, points and streaks, and the first leaderboard.
+   - **Before this:** the Dec 18 plan called both "co-founders" with equal say, before any code was
+     written. The numbers behind the change are under "What each person built".
 2. **The record is GitHub plus this repo.**
    - The `Who` column in `docs/ROADMAP.md` says who owned each task.
    - Each pull request shows who wrote it and who reviewed it.
-   - Tasks built together (1.1, 1.3) are listed above as shared.
+   - 1.1 is the only task both of us built.
    - If a task changes hands, update the `Who` column in the same PR. The record
      follows the work.
 3. **Commits must carry your own name.** Git stamps every commit with the name and
@@ -244,7 +251,27 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
   (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
   (2.15), leaderboard splits and boards (2.16) and weak-topic practice (3.2). PRs #23, #24 and #35–#46.
 
-**Outside this repo:** Andy does the question data work, in a private repo.
+**Question data (private repo)**
+- **Andy:** all of it. He gathered the tests and answer keys, agreed the rules with Coach, worked out
+  what each test was, ran the conversion with Claude Code, built the topic lists, loaded the
+  questions, and has checked every question verified so far. The steps are in `docs/ROADMAP.md`.
+
+**Merged pull requests by Dec 25, 2026**
+
+| | Andy | Shawn |
+|---|---|---|
+| This repo | 42 | 5 |
+| Question data (private repo) | 118 | 0 |
+| **Total** | **160** | **5** |
+
+A pull request can be large or small, so these show who did the work, not exactly how much.
+On the live app, every practice set, test and question check so far was done from Andy's account.
+
+**Direction (Andy's account; GitHub can't show it, and Shawn hasn't confirmed it yet)**
+- Andy started nearly every step, and Shawn's PRs came after Andy asked for them.
+- Andy planned the work and gave Shawn step-by-step instructions for the tasks he built, including what
+  to give Claude Code. This was in messages and in person. Shawn ran those tasks,
+  made some of the choices (like the first points rules, #27), and opened the PRs.
 
 ---
 
