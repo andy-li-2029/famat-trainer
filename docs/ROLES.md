@@ -244,7 +244,25 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
   (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
   (2.15), leaderboard splits and boards (2.16) and weak-topic practice (3.2). PRs #23, #24 and #35–#46.
 
-**Outside this repo:** Andy does the question data work, in a private repo.
+**Question data (private repo)**
+- **Andy:** all of it. He gathered the tests and answer keys, agreed the rules with Coach, worked out
+  what each test was, ran the conversion with Claude Code, built the topic lists, loaded the
+  questions, and has checked every question verified so far. The steps are in `docs/ROADMAP.md`.
+
+**Merged pull requests by Dec 25, 2026**
+
+| | Andy | Shawn |
+|---|---|---|
+| This repo | 42 | 5 |
+| Question data (private repo) | 118 | 0 |
+| **Total** | **160** | **5** |
+
+A pull request can be large or small, so these show who did the work, not exactly how much.
+
+**Direction (Andy's account; GitHub can't show it, and Shawn hasn't confirmed it yet)**
+- Andy planned the work and gave Shawn step-by-step instructions for the tasks he built, including what
+  to give Claude Code. This was in messages and in person. Shawn ran those tasks,
+  made some of the choices (like the first points rules, #27), and opened the PRs.
 
 ---
 
