@@ -1,8 +1,8 @@
 # FAMAT Trainer
 
 A gamified practice app for our school's FAMAT (Florida Mu Alpha Theta) math team.
-Built by Andy Li and Shawn Singh, with our math team coach ("Coach" in these docs) as
-our first coach user.
+Started and led by Andy Li, with contributions from Shawn Singh. Our math team coach
+("Coach" in these docs) is our first coach user.
 
 Students sign in, practice FAMAT-style questions (free practice with filters, full
 30-question mock tests, topic tests), see right/wrong with answers and solutions,
@@ -131,6 +131,6 @@ To try it on your phone, use the Vercel preview link on any pull request instead
 2. `git checkout -b feature/your-thing`: one branch per feature.
 3. Build it with Claude Code, committing as you go.
 4. `git push -u origin feature/your-thing`, then open a pull request on GitHub.
-5. The other person reviews it, then "Squash and merge."
+5. Tell the other person, then "Squash and merge" if they haven't said no.
 
 Full rules: [CLAUDE.md → Git workflow](CLAUDE.md#git-workflow-two-people-two-computers).
