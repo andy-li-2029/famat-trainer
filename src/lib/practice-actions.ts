@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/account";
 import { CONTESTS } from "@/lib/contests";
 import { field, type FormState } from "@/lib/form-state";
+import { NO_FOLDER } from "@/lib/folder-names";
 import { UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
 import { LOCKED, type PracticeResult } from "@/lib/practice-results";
@@ -23,6 +24,14 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   // The form remembers its dropdowns by itself. These go back so the rest stays filled in.
   const refill = { level: level.id, onlyMissed };
   if (!divisionId) return { ...refill, error: "Pick a division." };
+  const onlySaved = field(form, "saved") === "on";
+  // Null means every saved question. The list of folders only shows if they have some.
+  const savedIn = form.has("picked_folders")
+    ? form.getAll("folder").filter((id) => typeof id === "string" && (id === NO_FOLDER || isId(id)))
+    : null;
+  if (onlySaved && savedIn?.length === 0) {
+    return { ...refill, error: "Pick at least one folder, or turn off “Only ones I saved.”" };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_practice", {
@@ -36,6 +45,8 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
       lowest_number: level.lowest,
       highest_number: level.highest,
       only_missed: onlyMissed,
+      only_saved: onlySaved,
+      saved_in: savedIn,
     },
     // Anything that isn't a whole number falls back to the format's own length.
     wanted_count: /^\d{1,3}$/.test(length) ? Number(length) : null,
@@ -45,7 +56,9 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   if (error?.message.includes("no_questions")) {
     return {
       ...refill,
-      error: onlyMissed
+      error: onlySaved
+        ? "None of your saved questions match. Change a filter, pick more folders, or turn off “Only ones I saved.”"
+        : onlyMissed
         ? "You don't have any missed questions here. Change a filter, or turn off “Only ones I missed.”"
         : "No questions match all of those filters. Try changing one.",
     };

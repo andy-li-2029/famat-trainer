@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
 import { requireMember } from "@/lib/account";
 import { getOpenPractice, getPracticeCounts, getPracticeFormat, getSourceChoices } from "@/lib/practice";
+import { getFolders, hasSaved } from "@/lib/saved";
 import { getReadyDivisions, getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "./LockedNotice";
 import { PracticeForm } from "./PracticeForm";
@@ -33,12 +35,14 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   // The database refuses too. This just says so before they try.
   if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
 
-  const [format, divisions, counts, sources, open] = await Promise.all([
+  const [format, divisions, counts, sources, open, anySaved, folders] = await Promise.all([
     getPracticeFormat(),
     getReadyDivisions(team.id),
     getPracticeCounts(team.id),
     getSourceChoices(team.id),
     getOpenPractice(userId, team.id),
+    hasSaved(),
+    getFolders(),
   ]);
   return (
     <>
@@ -51,6 +55,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
           link="Continue"
         />
       )}
+      <TextLink href="/saved">Saved questions</TextLink>
       {format ? (
         <PracticeForm
           // A fresh form for each person (see setup/page.tsx) and each topic link.
@@ -62,6 +67,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
           myDivisionId={division.id}
           startTopicId={typeof topic === "string" ? topic : ""}
           endsOldSet={open !== null}
+          folders={anySaved ? folders : null}
         />
       ) : (
         <p>Free practice is turned off right now.</p>

@@ -150,7 +150,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 22);
+    assert.equal(tables.length, 25);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -2165,5 +2165,169 @@ describe("daily problem", () => {
     await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
     await assert.rejects(today(BEN), /not_on_team/);
     await assert.rejects(answer(BEN, question_id), /not_on_team/);
+  });
+});
+
+describe("saved questions", () => {
+  const keep = (who, question) =>
+    as(who, "insert into public.saved_questions (question_id) values ($1)", [question]);
+  const saved = (who) => list(who, "select question_id from public.saved_questions");
+  const folder = async (who, name) =>
+    (await rows(who, "insert into public.saved_folders (name) values ($1) returning id", [name]))[0].id;
+  const file = (who, folderId, question) => as(who,
+    "insert into public.saved_question_folders (folder_id, question_id) values ($1, $2)", [folderId, question]);
+  const filed = (who) => rows(who,
+    "select folder_id, question_id from public.saved_question_folders order by folder_id, question_id");
+  /** Marks questions as answered, so they can be saved. */
+  const answered = async (who, questions) => {
+    const [{ id: attempt }] = await rows(OWNER, `insert into public.attempts
+      (user_id, team_id, mode, scoring, status, submitted_at)
+      values ($1, $2, 'free_practice', '{}', 'submitted', now()) returning id`, [who, TEAM_1]);
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      select $1, q, n, 'B', true, 5, now() from unnest($2::uuid[]) with ordinality v(q, n)`, [attempt, questions]);
+  };
+
+  test("you can save a question once you've been graded on it, and unsave it", async () => {
+    await keep(ANA, Q_ANSWERED);
+    assert.deepEqual(await saved(ANA), [Q_ANSWERED]);
+    await assert.rejects(keep(ANA, Q_ANSWERED), /duplicate key/);
+    for (const question of [Q_IN_PROGRESS, Q_NEVER_SEEN, Q_UNVERIFIED, Q_TEAM_2, id("999")]) {
+      await assert.rejects(keep(ANA, question), DENIED);
+    }
+    assert.equal(await changed(ANA, "delete from public.saved_questions"), 1);
+    assert.deepEqual(await saved(ANA), []);
+  });
+
+  test("a coach can't save a question just because a student answered it", async () => {
+    for (const who of [COACH, ADMIN]) await assert.rejects(keep(who, Q_ANSWERED), DENIED);
+  });
+
+  test("everything is private, even from coaches and admins", async () => {
+    await keep(ANA, Q_ANSWERED);
+    const mine = await folder(ANA, "Tricky concepts");
+    await file(ANA, mine, Q_ANSWERED);
+    for (const who of [BEN, COACH, ADMIN, ZOE, NEWBIE]) {
+      for (const table of ["saved_questions", "saved_folders", "saved_question_folders"]) {
+        assert.deepEqual(await rows(who, `select * from public.${table}`), []);
+        assert.equal(await changed(who, `delete from public.${table}`), 0);
+      }
+      assert.equal(await changed(who, "update public.saved_folders set name = 'Mine now'"), 0);
+    }
+    for (const table of ["saved_questions", "saved_folders", "saved_question_folders"]) {
+      await assert.rejects(as("anon", `select * from public.${table}`), /permission denied/);
+    }
+  });
+
+  test("nobody can save or file anything as someone else", async () => {
+    await keep(ANA, Q_ANSWERED);
+    await keep(BEN, Q_NEVER_SEEN);
+    const anas = await folder(ANA, "Mine");
+    await assert.rejects(file(BEN, anas, Q_NEVER_SEEN), /foreign key/);
+    for (const sql of [
+      `insert into public.saved_questions (user_id, question_id) values ('${ANA}', '${Q_NEVER_SEEN}')`,
+      `insert into public.saved_folders (user_id, name) values ('${ANA}', 'x')`,
+      `insert into public.saved_question_folders (user_id, folder_id, question_id)
+        values ('${ANA}', '${anas}', '${Q_ANSWERED}')`,
+      `update public.saved_folders set user_id = '${BEN}'`,
+    ]) await assert.rejects(as(BEN, sql), /permission denied/);
+  });
+
+  test("a question can be in several folders, but only if it's saved", async () => {
+    const [one, two] = [await folder(ANA, "Ones to review"), await folder(ANA, "Tricky concepts")];
+    await assert.rejects(file(ANA, one, Q_ANSWERED), /foreign key/);
+    await keep(ANA, Q_ANSWERED);
+    await file(ANA, one, Q_ANSWERED);
+    await file(ANA, two, Q_ANSWERED);
+    assert.equal((await filed(ANA)).length, 2);
+    await as(ANA, "delete from public.saved_folders where id = $1", [one]);
+    assert.deepEqual(await saved(ANA), [Q_ANSWERED], "deleting a folder keeps its questions");
+    assert.deepEqual(await filed(ANA), [{ folder_id: two, question_id: Q_ANSWERED }]);
+    await as(ANA, "delete from public.saved_questions");
+    assert.deepEqual(await filed(ANA), [], "unsaving takes it out of its folders");
+  });
+
+  test("folder names are 1 to 40 characters, and one of each per person", async () => {
+    await folder(ANA, "x".repeat(40));
+    for (const bad of ["", " ", " spaces ", "x".repeat(41)]) {
+      await assert.rejects(folder(ANA, bad), /check constraint/);
+    }
+    await folder(ANA, "Tricky");
+    await assert.rejects(folder(ANA, "tricky"), /one_folder_per_name/);
+    await folder(BEN, "Tricky");
+    assert.equal(await changed(ANA, "update public.saved_folders set name = 'Hard' where name = 'Tricky'"), 1);
+  });
+
+  test("30 folders at most", async () => {
+    for (let n = 1; n <= 30; n++) await folder(ANA, `Folder ${n}`);
+    await assert.rejects(folder(ANA, "One more"), /too_many_folders/);
+    await folder(BEN, "Someone else's");
+    await as(ANA, "delete from public.saved_folders where name = 'Folder 1'");
+    await folder(ANA, "One more");
+  });
+
+  test("deleting a question removes it from saved lists", async () => {
+    const [only] = await addQuestions(1);
+    await as(OWNER, "insert into public.saved_questions (user_id, question_id) values ($1, $2)", [ANA, only]);
+    assert.equal(await changed(COACH, "delete from public.questions where id = $1", [only]), 1);
+    assert.deepEqual(await saved(ANA), []);
+  });
+
+  describe("practice", () => {
+    const practice = async (who, filters, { count = 100, endless = false } = {}) => {
+      const [{ id: set }] = await rows(who, "select public.start_practice($1, $2, $3::jsonb, $4, $5) as id",
+        [TEAM_1, "00000000-0000-4000-8000-000000000203",
+          JSON.stringify({ division_id: DIVISION, ...filters }), count, endless]);
+      return set;
+    };
+    const picks = async (...args) =>
+      (await responses(await practice(...args))).map((r) => r.question_id).sort();
+    let q, review, tricky;
+
+    // Saved: 0 in "review", 1 in both, 2 in "tricky", 3 in neither. 4 and 5 aren't saved.
+    beforeEach(async () => {
+      q = await addQuestions(6);
+      await answered(BEN, q);
+      for (const question of q.slice(0, 4)) await keep(BEN, question);
+      [review, tricky] = [await folder(BEN, "Review"), await folder(BEN, "Tricky")];
+      await file(BEN, review, q[0]);
+      await file(BEN, review, q[1]);
+      await file(BEN, tricky, q[1]);
+      await file(BEN, tricky, q[2]);
+    });
+    const some = (...numbers) => numbers.map((n) => q[n]).sort();
+
+    test("only saved ones, from every folder or the ones picked, never twice", async () => {
+      assert.deepEqual(await picks(BEN, { only_saved: true }), some(0, 1, 2, 3));
+      assert.deepEqual(await picks(BEN, { only_saved: true, saved_in: null }), some(0, 1, 2, 3));
+      assert.deepEqual(await picks(BEN, { only_saved: true, saved_in: [review] }), some(0, 1));
+      assert.deepEqual(await picks(BEN, { only_saved: true, saved_in: [review, tricky] }), some(0, 1, 2));
+      assert.deepEqual(await picks(BEN, { only_saved: true, saved_in: ["none"] }), some(3));
+      assert.deepEqual(await picks(BEN, { only_saved: true, saved_in: ["none", tricky] }), some(1, 2, 3));
+      assert.equal((await picks(BEN, { only_saved: false, saved_in: [review] })).length, 9, "off means every question");
+    });
+
+    test("no folders picked, or none of your own, finds nothing", async () => {
+      for (const saved_in of [[], [id("999")]]) {
+        await assert.rejects(practice(BEN, { only_saved: true, saved_in }), /no_questions/);
+      }
+      await assert.rejects(practice(ADMIN, { only_saved: true }), /no_questions/);
+      await assert.rejects(practice(ADMIN, { only_saved: true, saved_in: [review] }), /no_questions/);
+    });
+
+    test("works together with the other filters, and skips unverified ones", async () => {
+      await as(OWNER, "update public.responses set is_correct = false, points = 0 where question_id = $1", [q[2]]);
+      assert.deepEqual(await picks(BEN, { only_saved: true, only_missed: true }), some(2));
+      await as(OWNER, "update public.questions set verified = false where id = $1", [q[0]]);
+      assert.deepEqual(await picks(BEN, { only_saved: true }), some(1, 2, 3));
+    });
+
+    test("an unlimited set keeps to the folders picked, then ends", async () => {
+      const set = await practice(BEN, { only_saved: true, saved_in: [review] }, { count: null, endless: true });
+      await as(BEN, "select public.check_answer($1, 1, 'B')", [set]);
+      await as(BEN, "select public.check_answer($1, 2, 'B')", [set]);
+      assert.deepEqual((await responses(set)).map((r) => r.question_id).sort(), some(0, 1));
+      assert.equal((await attemptRow(set)).status, "submitted");
+    });
   });
 });

@@ -83,7 +83,7 @@ Fast-paced individual round, about 30 to 36 minutes in total.
 
 **In the app** (decided Dec 13, 2026): solo practice always scores **12 / 8 / 4**.
 The sliding scale applies only when a group takes ciphering together (Phase 3 live mode).
-Wrong-answer scoring (assumed 0): **not yet confirmed**.
+A wrong answer scores **0**; it doesn't lose points (confirmed by Andy, Dec 25, 2026).
 
 ## Hustle (team event)
 
@@ -141,5 +141,4 @@ FAMAT first, and never include team-only materials.
 1. **Topic list per division.** Not researched yet; needs a careful pass. Real tests
    and our team-only materials may be a good starting point. *Needed before topics are loaded from the private data repo.*
 2. Scoring for speed and mental math.
-3. Wrong-answer points in ciphering (assumed 0).
-4. Whether Relay (a team event at nationals) should be in the app.
+3. Whether Relay (a team event at nationals) should be in the app.

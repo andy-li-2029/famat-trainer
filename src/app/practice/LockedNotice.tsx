@@ -1,9 +1,9 @@
 import { Notice } from "@/components/Notice";
 
-export function LockedNotice({ testId }: { testId: string }) {
+export function LockedNotice({ testId, what = "Practice is" }: { testId: string; what?: string }) {
   return (
     <Notice
-      text="Practice is locked while you have a test going, because it shows answers."
+      text={`${what} locked while you have a test going, to keep answers hidden.`}
       href={`/tests/${testId}`}
       link="Go back to your test"
     />

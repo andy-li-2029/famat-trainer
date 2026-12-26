@@ -63,6 +63,8 @@ the database: `supabase/README.md`.
  questions 1 ─ 1 question_steps (worked step by step)
  lessons   1 ───< question_steps (one lesson, shared by many questions)
  topics    many ─ many divisions, through topic_divisions
+ profiles  many ─ many questions, through saved_questions
+ saved_folders many ─ many saved_questions, through saved_question_folders
 ```
 
 `───<` means "one on this side, many on the `<` side."
@@ -223,7 +225,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
-| `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed, how many questions, and the order |
+| `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed or saved, how many questions, and the order |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
 skips that choice. Real topic names never go in the public repo, so there's one shared
@@ -297,6 +299,20 @@ directly, only through two functions:
 - An answer is saved as a finished one-question practice set with `attempts.daily_date` filled in,
   so points, streaks, topics and "missed" count it like any practice question. One a day per person,
   even if they switch divisions.
+
+**Saved questions** (task 2.13) are three small tables: `saved_questions` (who saved which question),
+`saved_folders` (the folders each person names) and `saved_question_folders` (which saved question
+is in which folder).
+
+- The app reads and writes these directly, with no function in between, because nothing here affects
+  scores. RLS limits everyone to their own rows, so not even a coach sees someone's list.
+- You can only save a question you've been graded on, so saving can't reveal an answer early.
+- A question can be in several folders, or none. Deleting a folder keeps its questions saved.
+  Unsaving a question takes it out of its folders.
+- 30 folders each, and names up to 40 characters. Two of your folders can't have the same name.
+- `start_practice` takes `only_saved`, and `saved_in` for the folders to use: a list of folder ids,
+  plus `"none"` for questions that aren't in one. No list means everything they saved.
+- An unverified question drops off the list, and comes back if it's verified again.
 
 **Topic tests** use `start_set` with a topic. The picker gets its numbers from
 `topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice
@@ -383,6 +399,7 @@ their own profile and the shared divisions, topics and formats.
 | Correct answers, solutions | Only after being graded on that question | Always, and edit | Always, and edit |
 | Reports of a problem with a question | Can send one, can't read any | All of it, and mark done | Same, for any team |
 | Lessons, steps | Checked ones, for questions they've been graded on | All, and edit | All, and edit |
+| Saved questions and folders | Their own | Only their own | Only their own |
 | Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
 | Profiles (name, division, join date) | Current teammates | Team, including removed members | All |
