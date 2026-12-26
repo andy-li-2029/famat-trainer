@@ -8,9 +8,12 @@ import { QuestionView } from "@/components/QuestionView";
 import { OUTCOMES, ResultQuestion } from "@/components/ResultQuestion";
 import { ReportProblem } from "@/components/ReportProblem";
 import { ResultsBrowser } from "@/components/ResultsBrowser";
+import { SaveQuestion } from "@/components/SaveQuestion";
+import { WithSaved } from "@/components/WithSaved";
 import { requireMember } from "@/lib/account";
 import { getPractice, type PracticeSet } from "@/lib/practice";
 import { checkAnswer } from "@/lib/practice-actions";
+import { questionIds } from "@/lib/results";
 import { getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "../LockedNotice";
 import { AnswerForm, StopButton } from "./AnswerForm";
@@ -106,7 +109,14 @@ function Question({
           >
             {next ? "Next question" : "See how you did"}
           </Link>
-          {question && <ReportProblem key={question.id} questionId={question.id} />}
+          {question && (
+            <>
+              <WithSaved questionIds={[question.id]}>
+                <SaveQuestion questionId={question.id} />
+              </WithSaved>
+              <ReportProblem key={question.id} questionId={question.id} />
+            </>
+          )}
         </>
       )}
       {next && <StopButton id={id} />}
@@ -132,19 +142,21 @@ function Summary({ id, set }: { id: string; set: PracticeSet }) {
       >
         Practice more
       </Link>
-      <ResultsBrowser
-        marks={questions.map(({ position, outcome }) => ({ position, outcome }))}
-        startWithMissed
-      >
-        {questions.map((result) => (
-          <ResultQuestion
-            key={result.position}
-            result={result}
-            status={result.outcome === "blank" ? "– Answer shown" : OUTCOMES[result.outcome].label}
-            learnParams={`summary=${id}`}
-          />
-        ))}
-      </ResultsBrowser>
+      <WithSaved questionIds={questionIds(questions)}>
+        <ResultsBrowser
+          marks={questions.map(({ position, outcome }) => ({ position, outcome }))}
+          startWithMissed
+        >
+          {questions.map((result) => (
+            <ResultQuestion
+              key={result.position}
+              result={result}
+              status={result.outcome === "blank" ? "– Answer shown" : OUTCOMES[result.outcome].label}
+              learnParams={`summary=${id}`}
+            />
+          ))}
+        </ResultsBrowser>
+      </WithSaved>
     </div>
   );
 }

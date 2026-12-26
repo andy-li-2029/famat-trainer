@@ -1,8 +1,9 @@
 import { TextLink } from "@/components/AuthForm";
 import { OUTCOMES, ResultQuestion } from "@/components/ResultQuestion";
 import { ResultsBrowser } from "@/components/ResultsBrowser";
+import { WithSaved } from "@/components/WithSaved";
 import { withSign } from "@/lib/points";
-import { getResults, type Outcome } from "@/lib/results";
+import { getResults, questionIds, type Outcome } from "@/lib/results";
 
 // A graded test: the score, where the points came from, and every question with its answer.
 // The math is drawn on the server; only the number grid and the switch run in the browser.
@@ -45,16 +46,18 @@ export async function Results({
         })}
       </dl>
 
-      <ResultsBrowser marks={results.map(({ position, outcome }) => ({ position, outcome }))}>
-        {results.map((result) => (
-          <ResultQuestion
-            key={result.position}
-            result={result}
-            status={`${OUTCOMES[result.outcome].label} · ${pointsText(result.points)}`}
-            learnParams={`test=${id}`}
-          />
-        ))}
-      </ResultsBrowser>
+      <WithSaved questionIds={questionIds(results)}>
+        <ResultsBrowser marks={results.map(({ position, outcome }) => ({ position, outcome }))}>
+          {results.map((result) => (
+            <ResultQuestion
+              key={result.position}
+              result={result}
+              status={`${OUTCOMES[result.outcome].label} · ${pointsText(result.points)}`}
+              learnParams={`test=${id}`}
+            />
+          ))}
+        </ResultsBrowser>
+      </WithSaved>
 
       <TextLink href="/tests">Back to Tests</TextLink>
     </div>

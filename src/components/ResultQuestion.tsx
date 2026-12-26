@@ -1,6 +1,7 @@
 import { MathText } from "@/components/MathText";
 import { QuestionView } from "@/components/QuestionView";
 import { ReportProblem } from "@/components/ReportProblem";
+import { SaveQuestion } from "@/components/SaveQuestion";
 import { TeachMeLink } from "@/components/TeachMeLink";
 import type { Outcome, QuestionResult } from "@/lib/results";
 
@@ -10,7 +11,7 @@ export const OUTCOMES: Record<Outcome, { label: string; color: string }> = {
   blank: { label: "– Blank", color: "text-muted" },
 };
 
-/** One graded question on a results screen. Goes inside ResultsBrowser. */
+/** One graded question on a results screen. Goes inside ResultsBrowser and WithSaved. */
 export function ResultQuestion({
   result,
   status,
@@ -64,6 +65,7 @@ export function ResultQuestion({
               lessonTitle={steps.lessonTitle}
             />
           )}
+          <SaveQuestion questionId={question.id} />
           <ReportProblem questionId={question.id} />
         </>
       ) : (

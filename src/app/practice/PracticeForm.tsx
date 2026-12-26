@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { RadioCards } from "@/components/RadioCards";
+import { NO_FOLDER } from "@/lib/folder-names";
 import { CONTESTS } from "@/lib/contests";
 import type { PracticeCount, PracticeFormat, SourceChoice } from "@/lib/practice";
 import { startPractice } from "@/lib/practice-actions";
 import { LENGTHS, UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
+import type { Folder } from "@/lib/saved";
 import type { ReadyDivision } from "@/lib/timed-set";
 
 const yearOf = (source: SourceChoice) => (source.year ? String(source.year) : "Other");
@@ -20,6 +22,7 @@ export function PracticeForm({
   myDivisionId,
   startTopicId,
   endsOldSet,
+  folders,
 }: {
   format: PracticeFormat;
   divisions: ReadyDivision[];
@@ -29,6 +32,8 @@ export function PracticeForm({
   /** Picked from the start, if their division has it. */
   startTopicId: string;
   endsOldSet: boolean;
+  /** Null if they haven't saved any questions. */
+  folders: Folder[] | null;
 }) {
   const usable = divisions.filter((division) => division.ready > 0);
   // Start on the student's own division if it has questions. Otherwise they pick one.
@@ -211,6 +216,7 @@ export function PracticeForm({
               />
               <span>Only ones I missed</span>
             </label>
+            {folders && <SavedFilter folders={folders} />}
             {endsOldSet && (
               <p className="text-sm text-muted">Starting a new set ends the one you have going.</p>
             )}
@@ -218,6 +224,74 @@ export function PracticeForm({
         )}
       </AuthForm>
     </section>
+  );
+}
+
+/** "Only ones I saved", and which folders to use. It starts on all of them. */
+function SavedFilter({ folders }: { folders: Folder[] }) {
+  const [on, setOn] = useState(false);
+  const [left, setLeft] = useState<string[]>([]); // the ones they turned off
+  const choices = [...folders, { id: NO_FOLDER, name: "Not in a folder" }];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Checkbox label="Only ones I saved" name="saved" value="on" checked={on} onPick={setOn} />
+      {on && folders.length > 0 && (
+        <fieldset className="flex flex-col rounded-lg border border-line px-3 pb-2">
+          <legend className="px-1 font-semibold">From these folders</legend>
+          {/* Tells the server this list was here, so "none ticked" isn't mistaken for "all". */}
+          <input type="hidden" name="picked_folders" value="yes" />
+          {choices.map(({ id, name }) => (
+            <Checkbox
+              key={id}
+              label={name}
+              name="folder"
+              value={id}
+              checked={!left.includes(id)}
+              onPick={(picked) =>
+                setLeft(picked ? left.filter((other) => other !== id) : [...left, id])
+              }
+            />
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+function Checkbox({
+  label,
+  name,
+  value,
+  checked,
+  onPick,
+}: {
+  label: string;
+  name: string;
+  value: string;
+  checked: boolean;
+  onPick: (checked: boolean) => void;
+}) {
+  const box = useRef<HTMLInputElement>(null);
+  // Same as the dropdowns below: a form reset would untick it without telling us.
+  useEffect(() => {
+    if (!box.current) return;
+    box.current.defaultChecked = checked;
+    box.current.checked = checked;
+  });
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input
+        ref={box}
+        type="checkbox"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={(event) => onPick(event.target.checked)}
+        className="size-5 shrink-0 accent-accent"
+      />
+      <span className="min-w-0 break-words">{label}</span>
+    </label>
   );
 }
 

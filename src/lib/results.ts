@@ -21,9 +21,12 @@ export type QuestionResult = {
   steps: { lessonTitle: string | null } | null;
 };
 
+/** A question with its answer and explanation. Only comes back once they've been graded on it. */
+export const GRADED_QUESTION_COLUMNS =
+  "id, shared_stem, prompt, choices, images, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))";
+
 /** What to ask the database for about each response. toResult() turns it into the above. */
-export const RESPONSE_COLUMNS =
-  "position, answer, is_correct, points, question:questions(id, shared_stem, prompt, choices, images, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified)))";
+export const RESPONSE_COLUMNS = `position, answer, is_correct, points, question:questions(${GRADED_QUESTION_COLUMNS})` as const;
 
 export type ResponseRow = {
   position: number;
@@ -71,6 +74,10 @@ export function toResult(row: ResponseRow): QuestionResult {
     steps: checkedSteps(question?.steps[0]),
   };
 }
+
+/** The questions still there: a coach can take one out after a test. */
+export const questionIds = (results: QuestionResult[]) =>
+  results.flatMap(({ question }) => (question ? [question.id] : []));
 
 /** Every question on one of this student's graded tests, in order. */
 export async function getResults(userId: string, attemptId: string): Promise<QuestionResult[]> {

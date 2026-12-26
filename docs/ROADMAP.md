@@ -51,7 +51,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy |
 | [x] | 1.15 | Points and daily streaks | 2 | Shawn |
 | [x] | 1.16 | Team leaderboard (this week + all time) | 2 | Shawn |
-| [ ] | 1.17 | Testing on phone, iPad, Chromebook, school computer; bug fixes | 5 | Andy + Shawn |
+| [x] | 1.17 | Testing on phone, iPad, Mac; bug fixes (Chromebook and school computers not tried yet) | 5 | Andy + Shawn |
 | | | **Total code work** | **51** | |
 
 ### Honest assessment
@@ -101,10 +101,20 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy |
 | [x] | 2.11 | Daily problem: one question per division each day | 2 | Andy |
 | [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
-| [ ] | 2.13 | Bookmarks: save a question and find it again later | 2 | |
+| [x] | 2.13 | Saved questions: save any question you've answered, sort them into your own folders, practice only those | 3 | Andy |
 | [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy |
 | [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy |
-| | | **Total** | **47** | |
+| | | **Total** | **48** | |
+
+**Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
+winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
+
+1. Next, in this order: adaptive practice (3.2, moved up), free-response input (2.12), solo ciphering (2.7).
+2. Ask Coach first: the coach dashboard (2.1, 2.2), Bowl (3.5) and live ciphering (3.9). Would he or
+   the team use them? Assigned practice (2.3) only if he asks for it.
+3. Ask the team once practice starts: levels and badges (2.5, 2.6).
+4. Not planned for now: speed and mental math (2.8), duels (3.1), AI features (3.3, 3.4), other
+   schools (3.6, 3.7), Hustle (3.8).
 
 Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
 
@@ -197,5 +207,4 @@ Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
 
 1. **Topic list per division**: needs a careful pass (needed before topics can be loaded).
 2. Scoring for speed and mental math (needed before 2.8).
-3. Wrong-answer points in ciphering, assumed 0 (needed before 2.7).
-4. Whether Relay should be in the app.
+3. Whether Relay should be in the app.

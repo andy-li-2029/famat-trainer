@@ -5,6 +5,8 @@ import { TextLink } from "@/components/AuthForm";
 import { PracticeQuestion } from "@/components/PracticeQuestion";
 import { QuestionView } from "@/components/QuestionView";
 import { ReportProblem } from "@/components/ReportProblem";
+import { SaveQuestion } from "@/components/SaveQuestion";
+import { WithSaved } from "@/components/WithSaved";
 import { requireMember } from "@/lib/account";
 import { getDailyProblem, getDailyQuestion, getDailyResult } from "@/lib/daily";
 import { answerDailyProblem } from "@/lib/daily-actions";
@@ -76,7 +78,14 @@ async function Daily() {
           >
             Practice more
           </Link>
-          {result?.question && <ReportProblem key={questionId} questionId={questionId} />}
+          {result?.question && (
+            <>
+              <WithSaved questionIds={[questionId]}>
+                <SaveQuestion questionId={questionId} />
+              </WithSaved>
+              <ReportProblem key={questionId} questionId={questionId} />
+            </>
+          )}
         </>
       )}
     </>
