@@ -388,7 +388,8 @@ zone). Streak = how many days in a row back from today.
 
 **Leaderboard**: not a table; it's a query that adds up points per team member. Students
 can't read each other's ledger rows, so a database function returns only names, totals, where
-the points came from, and how many daily problems each person got right (tasks 1.16 and 2.16).
+the points came from, how many daily problems each person got right, their division, and their
+points ever (tasks 1.16, 2.16 and 2.17).
 
 **The game rules** (tasks 1.15 and 1.16; our own choices, except that points copy FAMAT scoring):
 
@@ -411,6 +412,14 @@ the points came from, and how many daily problems each person got right (tasks 1
   mock tests, topic tests, ciphering and practice, which always add up to the total. Each kind has
   its own board. The daily problem's points are part of practice, and its board counts how many
   someone got right instead. Which days they missed is only for them.
+- **Seasons** (Dec 26, 2026). The leaderboard shows this week or this season, which starts August 1 at
+  midnight, team time. Nothing is deleted: points from past seasons stay in `points_ledger`. A new
+  start month means changing `private.season_start` in a migration.
+- **Levels** (Dec 26, 2026) come from every point someone has ever earned on the team, so they carry
+  over between divisions and seasons. They reward effort, not accuracy. The names and cutoffs are in
+  `src/lib/levels.ts`; nothing about levels is stored.
+- **Divisions on the leaderboard** are the ones students picked on their profile. Someone who switches
+  takes their points along. A right answer is worth the same in every division.
 - **The leaderboard** lists the team's current students (not coaches, not removed members),
   including those with 0 points. Ties share a place. Coaches can view it too.
 
@@ -425,7 +434,7 @@ functions don't change:
 | Function | What it does |
 |---|---|
 | `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
-| `get_leaderboard(team, this_week)` | Place, display name, points, "is this me", the four-way split and daily problems solved, for the team's students. |
+| `get_leaderboard(team, this_week)` | Place, display name, points, "is this me", the four-way split, daily problems solved, division and points ever, for the team's students. `false` means this season. |
 | `my_daily_count(team)` | How many daily problems you've gotten right, and how each day of this week went (right, tried, or nothing). |
 
 All three refuse anyone who isn't a current member of that team.
@@ -471,7 +480,6 @@ scores last**. Nothing new is saved.
 ### Later phases (not built in Phase 1)
 
 - `assignments` (Phase 2): coach assigns a set_template to a team with a due date.
-- `badges`, `user_badges`, topic levels (Phase 2).
 - `duels` (Phase 3): two attempts on the same question list.
 - AI hint slot (Phase 3): an `ai_hints` table caching generated hints per question,
   so the same hint isn't paid for twice. Designed for now, not built.
@@ -492,7 +500,7 @@ their own profile and the shared divisions, topics and formats.
 | Coach dashboard: topics, mock scores and who practiced this week | No | Own team, as totals | No (made-up students instead) |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
 | Profiles (name, division, join date) | Current teammates | Team, including removed members | All |
-| Leaderboard | Own team: totals, splits and daily problems solved | Own team | Own team |
+| Leaderboard | Own team: totals, splits, daily problems solved, divisions and levels | Own team | Own team |
 | Invite code | Never | See, replace, open or close | Same, for any team |
 | Roles, removing members | No | Yes | Yes, and add members directly |
 | Schools, teams | See their own | Edit the team's name and time zone | Create and edit |
