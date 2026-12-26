@@ -11,8 +11,16 @@ import { LENGTHS, UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
 import type { Folder } from "@/lib/saved";
 import type { ReadyDivision } from "@/lib/timed-set";
+import { ENOUGH_ANSWERS } from "@/lib/topic-stats";
 
 const yearOf = (source: SourceChoice) => (source.year ? String(source.year) : "Other");
+
+/** What "Focus on my weak topics" would do in one division. */
+export type TopicFocus = {
+  weak: { id: string; name: string }[];
+  /** No topic has enough answers yet to tell. */
+  learning: boolean;
+};
 
 export function PracticeForm({
   format,
@@ -21,6 +29,8 @@ export function PracticeForm({
   sources,
   myDivisionId,
   startTopicId,
+  topicFocus,
+  startWeak,
   endsOldSet,
   folders,
 }: {
@@ -31,6 +41,10 @@ export function PracticeForm({
   myDivisionId: string;
   /** Picked from the start, if their division has it. */
   startTopicId: string;
+  /** By division. */
+  topicFocus: Record<string, TopicFocus>;
+  /** Start with "Focus on my weak topics" on. */
+  startWeak: boolean;
   endsOldSet: boolean;
   /** Null if they haven't saved any questions. */
   folders: Folder[] | null;
@@ -47,6 +61,7 @@ export function PracticeForm({
       ? startTopicId
       : "",
   );
+  const [weakOn, setWeakOn] = useState(startWeak);
   const [year, setYear] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [length, setLength] = useState(String(format.question_count));
@@ -123,9 +138,9 @@ export function PracticeForm({
             <Dropdown
               label="Topic"
               name="topic"
-              value={sourceId ? "" : topicId}
+              value={sourceId || weakOn ? "" : topicId}
               onPick={setTopicId}
-              disabled={sourceId !== ""}
+              disabled={sourceId !== "" || weakOn}
             >
               <option value="">Any topic</option>
               {topicsIn(contest).map(({ id, name, ready }) => (
@@ -134,6 +149,23 @@ export function PracticeForm({
                 </option>
               ))}
             </Dropdown>
+
+            <div className="flex flex-col gap-1">
+              <Checkbox
+                label="Focus on my weak topics"
+                name="weak"
+                value="on"
+                checked={weakOn}
+                onPick={setWeakOn}
+              />
+              {weakOn && divisionId && topicFocus[divisionId] && (
+                <WeakNote
+                  focus={topicFocus[divisionId]}
+                  // Only the ones that come up in the contest they picked. One test doesn't say.
+                  usable={(id) => sourceId !== "" || topicsIn(contest).some((t) => t.id === id)}
+                />
+              )}
+            </div>
 
             {years.length > 0 && (
               <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
@@ -224,6 +256,41 @@ export function PracticeForm({
         )}
       </AuthForm>
     </section>
+  );
+}
+
+/** Says which topics it will focus on, or why it can't yet. */
+function WeakNote({
+  focus: { weak, learning },
+  usable,
+}: {
+  focus: TopicFocus;
+  usable: (topicId: string) => boolean;
+}) {
+  const names = weak.filter(({ id }) => usable(id)).map(({ name }) => name);
+  let text;
+  if (names.length > 0) {
+    text = "About 7 of every 10 questions come from these. The rest come from your other topics.";
+  } else if (weak.length > 0) {
+    text = "Your weak topics don't come up in this contest, so you'll get a mix.";
+  } else if (learning) {
+    text = `Still learning your topics. One can count as weak after ${ENOUGH_ANSWERS} answers. Until then, you'll get a mix.`;
+  } else {
+    text = "None of your topics are weak right now. You'll get a mix, with more from topics you've barely tried.";
+  }
+  return (
+    <div className="rounded-lg border border-line p-3 text-sm">
+      {names.length > 0 && (
+        <ul className="mb-2 list-disc pl-5 font-semibold">
+          {names.map((name) => (
+            <li key={name} className="break-words">
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-muted">{text}</p>
+    </div>
   );
 }
 

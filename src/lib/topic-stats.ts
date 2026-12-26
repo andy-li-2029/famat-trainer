@@ -6,18 +6,29 @@ export type TopicProgress = {
   /** Questions answered. Each one counts once, by the latest answer. */
   answered: number;
   correct: number;
+  /** The same two numbers, but only for the last 20 questions. */
+  recentAnswered: number;
+  recentCorrect: number;
+  /** The average of all time and the last 20. Null if they haven't answered any. */
+  percent: number | null;
+  /** 1 for the weakest topic, up to 3. Null if it doesn't count as weak. */
+  weakRank: number | null;
   /** Right or wrong the first time they had each question, oldest first. */
   firstTries: boolean[];
 };
 
-/** With fewer answers than this, one unlucky miss could make a topic look weak. */
+/** With fewer answers than this, one unlucky miss could make a topic look weak. The database uses
+ *  the same number to decide what's weak (see my_topic_progress). */
 export const ENOUGH_ANSWERS = 5;
 
 /** Each point on the graph covers this many questions. */
 export const GRAPH_WINDOW = 10;
 
-export const percent = ({ answered, correct }: TopicProgress) =>
-  Math.round((100 * correct) / answered);
+/** The weak ones, weakest first. */
+export const weakTopics = (topics: TopicProgress[]) =>
+  topics
+    .filter(({ weakRank }) => weakRank !== null)
+    .sort((a, b) => (a.weakRank ?? 0) - (b.weakRank ?? 0));
 
 /** Topics with enough answers, weakest first, then the rest, closest to enough first. */
 export function sortTopics(topics: TopicProgress[]) {
@@ -27,7 +38,7 @@ export function sortTopics(topics: TopicProgress[]) {
   return {
     ranked: enough.sort(
       // In a tie, more answers means we're surer about it.
-      (a, b) => percent(a) - percent(b) || b.answered - a.answered || byName(a, b),
+      (a, b) => (a.percent ?? 0) - (b.percent ?? 0) || b.answered - a.answered || byName(a, b),
     ),
     rest: rest.sort((a, b) => b.answered - a.answered || byName(a, b)),
   };

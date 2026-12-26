@@ -7,11 +7,14 @@ import { getOpenPractice, getPracticeCounts, getPracticeFormat, getSourceChoices
 import { getFolders, hasSaved } from "@/lib/saved";
 import { getReadyDivisions, getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "./LockedNotice";
-import { PracticeForm } from "./PracticeForm";
+import { getTopicProgress } from "@/lib/topic-progress";
+import { ENOUGH_ANSWERS, weakTopics } from "@/lib/topic-stats";
+import { PracticeForm, type TopicFocus } from "./PracticeForm";
 
 export const metadata: Metadata = { title: "Practice" };
 
-// "?topic=..." starts with that topic picked. The links on "Your topics" use it.
+// "?topic=..." starts with that topic picked, and "?weak=1" with "Focus on my weak topics" on.
+// The links on "Your topics" use them.
 export default function PracticePage({ searchParams }: PageProps<"/practice">) {
   return (
     <div className="flex flex-col gap-6">
@@ -27,7 +30,7 @@ export default function PracticePage({ searchParams }: PageProps<"/practice">) {
 }
 
 async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchParams">) {
-  const [{ userId, team, division }, { topic }] = await Promise.all([
+  const [{ userId, team, division }, { topic, weak }] = await Promise.all([
     requireMember(),
     searchParams,
   ]);
@@ -44,6 +47,23 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
     hasSaved(),
     getFolders(),
   ]);
+  // They can practice another division too, so get the weak topics for each one with questions.
+  const topicFocus = Object.fromEntries(
+    await Promise.all(
+      divisions
+        .filter(({ ready }) => ready > 0)
+        .map(async ({ id }): Promise<[string, TopicFocus]> => {
+          const topics = await getTopicProgress(team.id, id);
+          return [
+            id,
+            {
+              weak: weakTopics(topics).map((t) => ({ id: t.id, name: t.name })),
+              learning: topics.every(({ answered }) => answered < ENOUGH_ANSWERS),
+            },
+          ];
+        }),
+    ),
+  );
   return (
     <>
       {open && (
@@ -59,13 +79,15 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
       {format ? (
         <PracticeForm
           // A fresh form for each person (see setup/page.tsx) and each topic link.
-          key={`${userId}|${topic}`}
+          key={`${userId}|${topic}|${weak}`}
           format={format}
           divisions={divisions}
           counts={counts}
           sources={sources}
           myDivisionId={division.id}
           startTopicId={typeof topic === "string" ? topic : ""}
+          topicFocus={topicFocus}
+          startWeak={weak === "1"}
           endsOldSet={open !== null}
           folders={anySaved ? folders : null}
         />

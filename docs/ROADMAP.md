@@ -109,7 +109,8 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 **Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
-1. Next, in this order: adaptive practice (3.2, moved up), free-response input (2.12), solo ciphering (2.7).
+1. Weak-topic practice (3.2) moved up and is done. Next: free-response input (2.12), then solo
+   ciphering (2.7).
 2. Ask Coach first: the coach dashboard (2.1, 2.2), Bowl (3.5) and live ciphering (3.9). Would he or
    the team use them? Assigned practice (2.3) only if he asks for it.
 3. Ask the team once practice starts: levels and badges (2.5, 2.6).
@@ -125,7 +126,7 @@ Realistic during the school semester at ~5 to 8 hrs/week between the two of you.
 | ✓ | # | Task | Hours | Who |
 |---|---|---|---|---|
 | [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | |
-| [ ] | 3.2 | Adaptive practice toggle (serve more of your weak topics) | 5 | |
+| [x] | 3.2 | Weak-topic practice: "Focus on my weak topics" in practice picks about 7 of every 10 questions from your 3 weakest topics | 5 | Andy |
 | [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | |
 | [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | |
 | [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer) | 12 | |

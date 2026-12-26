@@ -20,6 +20,10 @@ export async function getTopicProgress(
     answered: number;
     correct: number;
     first_tries: boolean[];
+    recent_answered: number;
+    recent_correct: number;
+    percent: number | null;
+    weak_rank: number | null;
   }[];
   return rows.map((row) => ({
     id: row.topic_id,
@@ -27,5 +31,9 @@ export async function getTopicProgress(
     answered: row.answered,
     correct: row.correct,
     firstTries: row.first_tries,
+    recentAnswered: row.recent_answered,
+    recentCorrect: row.recent_correct,
+    percent: row.percent,
+    weakRank: row.weak_rank,
   }));
 }
