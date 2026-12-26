@@ -1,0 +1,47 @@
+import "server-only";
+import { getPractice } from "@/lib/practice";
+import { QUESTION_COLUMNS, toDisplay, type QuestionRow } from "@/lib/results";
+import { createClient } from "@/lib/supabase/server";
+
+// The daily problem (task 2.11). The database picks it and keeps the rules (one try, gone at
+// midnight): see supabase/migrations/20261226000500_daily_problem.sql.
+
+export type DailyProblem = {
+  questionId: string;
+  /** Null until they've answered. */
+  done: { attemptId: string; isCorrect: boolean } | null;
+};
+
+/** Today's problem for the signed-in person, or null if their division doesn't have one yet. */
+export async function getDailyProblem(teamId: string): Promise<DailyProblem | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("my_daily_problem", { target_team_id: teamId })
+    .maybeSingle<{ question_id: string; attempt_id: string | null; is_correct: boolean | null }>();
+  if (error) throw new Error("Couldn't load the daily problem.");
+  if (!data) return null;
+  return {
+    questionId: data.question_id,
+    done: data.attempt_id
+      ? { attemptId: data.attempt_id, isCorrect: data.is_correct ?? false }
+      : null,
+  };
+}
+
+/** The question itself, without its answer. */
+export async function getDailyQuestion(id: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("questions")
+    .select(QUESTION_COLUMNS)
+    .eq("id", id)
+    .maybeSingle()
+    .overrideTypes<QuestionRow, { merge: false }>();
+  if (error) throw new Error("Couldn't load the daily problem.");
+  return data && toDisplay(data);
+}
+
+/** How they did, with the answer and solution. It's saved as a one-question practice set. */
+export async function getDailyResult(userId: string, attemptId: string) {
+  return (await getPractice(userId, attemptId))?.questions[0] ?? null;
+}

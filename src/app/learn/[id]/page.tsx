@@ -91,7 +91,7 @@ async function Learn({ params, searchParams }: PageProps<"/learn/[id]">) {
 }
 
 /** The page they came from, so "Back" lands on the same question. */
-function whereFrom({ test, practice, summary, n }: Awaited<PageProps<"/learn/[id]">["searchParams"]>) {
+function whereFrom({ test, practice, summary, daily, n }: Awaited<PageProps<"/learn/[id]">["searchParams"]>) {
   const position = Number(n) > 0 ? Number(n) : null;
   const hash = position ? `#question-${position}` : "";
   if (typeof test === "string" && isId(test)) {
@@ -101,6 +101,7 @@ function whereFrom({ test, practice, summary, n }: Awaited<PageProps<"/learn/[id
   if (typeof practice === "string" && isId(practice)) {
     return { href: `/practice/${practice}${position ? `?q=${position}` : ""}`, text: "Back to practice" };
   }
+  if (daily) return { href: "/daily", text: "Back to the daily problem" };
   if (typeof summary === "string" && isId(summary)) {
     return { href: `/practice/${summary}${hash}`, text: "Back to your results" };
   }

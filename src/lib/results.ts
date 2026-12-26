@@ -31,17 +31,31 @@ export type ResponseRow = {
   /** This and `points` are empty until it's graded. */
   is_correct: boolean | null;
   points: number | null;
-  question: {
-    id: string;
-    shared_stem: string | null;
-    prompt: string;
-    choices: string[];
-    images: StoredImage[];
+  question: (QuestionRow & {
     key: { correct_choice: ChoiceLetter; solution: string | null } | null;
     // The database sends a list, but there's one at most.
     steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
-  } | null;
+  }) | null;
 };
+
+/** A question's columns as the app shows them: no answer, so it's safe before answering. */
+export const QUESTION_COLUMNS = "id, shared_stem, prompt, choices, images";
+
+export type QuestionRow = {
+  id: string;
+  shared_stem: string | null;
+  prompt: string;
+  choices: string[];
+  images: StoredImage[];
+};
+
+export const toDisplay = (question: QuestionRow): QuestionForDisplay => ({
+  id: question.id,
+  sharedStem: question.shared_stem,
+  prompt: question.prompt,
+  choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+  images: imagesForDisplay(question.images),
+});
 
 export function toResult(row: ResponseRow): QuestionResult {
   const { position, answer: picked, is_correct, points, question } = row;
@@ -50,13 +64,7 @@ export function toResult(row: ResponseRow): QuestionResult {
     picked,
     outcome: is_correct ? "correct" : picked ? "wrong" : "blank",
     points: points ?? 0,
-    question: question && {
-      id: question.id,
-      sharedStem: question.shared_stem,
-      prompt: question.prompt,
-      choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
-      images: imagesForDisplay(question.images),
-    },
+    question: question && toDisplay(question),
     answer: question?.key
       ? { correct: question.key.correct_choice, solution: question.key.solution }
       : null,
