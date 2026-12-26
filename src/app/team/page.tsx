@@ -118,7 +118,7 @@ function MemberControls({ person }: { person: TeamPerson }) {
           confirm={
             isCoach
               ? `${name} will no longer be able to manage the team or its questions.`
-              : `${name} will see everyone's scores and all the answers, and can change questions, the code and members.`
+              : `${name} will see every student's topics and mock test scores and all the answer keys, and can change questions, the code and members.`
           }
         />
         <ActionButton

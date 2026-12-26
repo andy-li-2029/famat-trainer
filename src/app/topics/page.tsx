@@ -9,7 +9,7 @@ import { TopicBrowser } from "./TopicBrowser";
 
 export const metadata: Metadata = { title: "Your topics" };
 
-// How the student is doing on each topic, weakest first. Only they can see it.
+// How the student is doing on each topic, weakest first. Coaches see the percents too (/coach).
 export default function TopicsPage() {
   return (
     <div className="flex flex-col gap-6">
@@ -34,7 +34,8 @@ async function Topics() {
     <>
       <p className="text-muted">
         {division.name}
-        {ranked.length > 0 && ", lowest first"}. Only you can see this page.
+        {ranked.length > 0 && ", lowest first"}. Coaches can see your topics and whether you
+        practiced this week, but never your exact answers.
       </p>
       {weakTopics(topics).length > 0 && (
         <Link

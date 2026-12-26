@@ -431,7 +431,8 @@ functions don't change:
 All three refuse anyone who isn't a current member of that team.
 
 `my_topic_progress(team, division)` is behind the "Your topics" page. It only looks at the
-caller's own answers, even for a coach. For each topic it gives:
+caller's own answers, even for a coach. (The sum itself is in `private.topic_progress`, which the
+coach dashboard shares.) For each topic it gives:
 
 - **questions answered and right.** Each question counts once, by its latest answer.
 - **first tries, oldest first**, for the graph: right or wrong the first time they had each question.
@@ -440,6 +441,32 @@ A blank on a test isn't counted. "Show answer" in free practice counts as a miss
 
 To change what an answer is worth,
 edit the format's `scoring`; there's no separate points setting.
+
+### Coach dashboard
+
+Decided by Andy, Dec 26, 2026. It's there to help people, not rank them, so **topics come first and
+scores last**. Nothing new is saved.
+
+- **Coaches never see which answers a student gave.** They can't read anyone else's attempts,
+  answers, points or days. They get totals from the functions below, which refuse anyone who isn't a
+  current coach of that team. Being a site admin isn't enough.
+- **Mock scores** come one student at a time, never as a list to compare.
+- **Most-missed questions** say how many missed them, never who. At least 3 students must have tried
+  one, and at least half must have missed it.
+- **Trends** count only the first time someone saw a question, so redoing one doesn't look like
+  getting better. They compare the last 4 weeks with the 4 before.
+- Only current students count, each in the division they're in now, on that division's questions.
+- Site admins who aren't coaches see the same pages with made-up students (`src/lib/coach-sample.ts`).
+
+| Function | What it gives |
+|---|---|
+| `coach_divisions(team)` | Each division: students, how many practiced this week, its trend and lowest topic. |
+| `coach_topics(team, division)` | Each topic: right and answered (latest answers), students, and its trend. |
+| `coach_contest_topics(team, division)` | How often each topic came up on past contests, from each test's level and month. |
+| `coach_missed_questions(team, division)` | Up to 10 questions from the last 8 weeks. |
+| `coach_weeks(team, division)` | The last 12 weeks: first tries, how many were right, students who practiced. |
+| `coach_students(team, division)` | Names, and whether each practiced this week. |
+| `coach_student`, `coach_student_topics`, `coach_student_mocks` | One student: division, topics (the same percent they see) and mock scores. |
 
 ### Later phases (not built in Phase 1)
 
@@ -461,7 +488,8 @@ their own profile and the shared divisions, topics and formats.
 | Reports of a problem with a question | Can send one, can't read any | All of it, and mark done | Same, for any team |
 | Lessons, steps | Checked ones, for questions they've been graded on | All, and edit | All, and edit |
 | Saved questions and folders | Their own | Only their own | Only their own |
-| Attempts, responses, points, streaks | Their own | Everyone on the team | Only their own |
+| Attempts, responses, points, streaks | Their own | Only their own | Only their own |
+| Coach dashboard: topics, mock scores and who practiced this week | No | Own team, as totals | No (made-up students instead) |
 | Divisions, topics, formats | Shared + own team's | Same, and edit the team's | All, and edit |
 | Profiles (name, division, join date) | Current teammates | Team, including removed members | All |
 | Leaderboard | Own team: totals, splits and daily problems solved | Own team | Own team |
