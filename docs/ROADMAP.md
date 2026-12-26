@@ -114,7 +114,7 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | 2.1 | Coach dashboard: every division side by side, who practiced this week, trends over time, and a page for each student (topics first, mock scores closed at the bottom) | 5 | Andy | Dec 26 (#50) |
 | [x] | 2.2 | Coach dashboard: topics (division and student), most-missed questions, and what came up most on past contests | 3 | Andy | Dec 26 (#50) |
 | [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy | Dec 25 (#36) |
-| [x] | 2.5 | Levels: ten, from Fingers to Human Calculator, from all the points someone has ever earned (it was going to be a level for each topic) | 3 | Andy | Dec 26 |
+| [x] | 2.5 | Levels: ten, from Fingers to Human Calculator, from all the points someone has ever earned (it was going to be a level for each topic) | 3 | Andy | Dec 26 (#51) |
 | ~~cut~~ | 2.6 | Badges. Dropped Dec 26: with points, streaks, levels and the leaderboard, it was too much to keep track of | 0 | | |
 | [x] | 2.7 | Ciphering (solo): one question at a time, 3-minute limit, 12/8/4 points by minute | 4 | Andy | Dec 25 (#45) |
 | [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy | Dec 25 (#35) |
@@ -125,7 +125,7 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy | Dec 25 (#37) |
 | [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy | Dec 24 (#23, #24) |
 | [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy | Dec 25 (#46) |
-| [x] | 2.17 | Leaderboard by division (switch divisions on and off), one dropdown for the boards, and "This season" (from August 1) in place of "All time" | 2 | Andy | Dec 26 |
+| [x] | 2.17 | Leaderboard by division (switch divisions on and off), one dropdown for the boards, and "This season" (from August 1) in place of "All time" | 2 | Andy | Dec 26 (#51) |
 | | | **Total** | **42** | | |
 
 **Order and scope (Andy, Dec 25, 2026).** The aim is to finish Phase 2 over
