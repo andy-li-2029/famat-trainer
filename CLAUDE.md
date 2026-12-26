@@ -3,7 +3,7 @@
 This file is read automatically by Claude Code at the start of every session, on
 every computer. Andy and Shawn both work through Claude Code, so these rules are
 how the two of you (and your Claude Codes) stay consistent. Change it only through a
-pull request that the other person reviews.
+pull request, and tell the other person.
 
 ## What we're building
 
@@ -12,10 +12,10 @@ Alpha Theta) math team. Students practice past and coach-written questions in
 timed tests and free practice, earn points and streaks, and compete on a team
 leaderboard. The coach sees who practiced and how they did.
 
-- **Andy Li and Shawn Singh**: co-builders with equal say. Scope and priority decisions
-  are made together. Roles (decided Dec 18, 2026, details in `docs/ROLES.md`): Andy
-  owns accounts, teams and content (Role 1); Shawn owns the practice engine and game
-  (Role 2). Task owners are in the `Who` column of `docs/ROADMAP.md`. Tasks can move
+- **Andy Li** is the founder and project lead, and **Shawn Singh** is a contributor (changed
+  Dec 26, 2026; it was "co-builders with equal say"). Andy decides scope and priorities, and
+  Shawn can object to any change. The first role split and who built what are in
+  `docs/ROLES.md`. Task owners are in the `Who` column of `docs/ROADMAP.md`. Tasks can move
   between us; see "Git workflow" for how we avoid collisions.
 - **Coach**: our math team coach and main coach user. (The docs say "Coach" instead of
   a name until Coach OKs having their name in a public repo.)
@@ -176,17 +176,15 @@ git push -u origin feature/bulk-upload
 Then open the PR on github.com (or `gh pr create` if GitHub CLI is installed).
 The PR description says what changed, how to test it, and any screenshots.
 
-**Review before merging.** Andy reviews Shawn's PRs; Shawn reviews Andy's. GitHub
-doesn't force this (the `main` rule requires 0 approvals), so it's up to us:
+**Merging.** We agreed that either of us may merge our own PRs, as long as the other person
+hasn't said no. GitHub doesn't force a review (the `main` rule requires 0 approvals), so:
 
-- **Code, database, security or dependency changes** (anything in `src/` or
-  `supabase/`, `package.json`, config files): always wait for the other person's
-  approval.
-- **Changes to this file (CLAUDE.md)**: always wait for approval (see the top of this file).
-- **Small docs-only PRs** (fixing typos, ticking roadmap boxes, claiming a task,
-  notes): the author may merge without waiting, and tells the other person the same day.
-  The other person can still comment after it's merged.
-- When unsure, wait for review.
+- **Tell the other person the same day** what you merged. They can still comment or object
+  afterward, and then we fix it.
+- **Database changes**: tell them before you start, so only one person changes the database at a time.
+- **Things that need both of us** (new personal info about students, sending student data
+  anywhere): still wait for a clear yes. See "Privacy rules".
+- When unsure, ask first.
 
 Claude doesn't decide on its own that a PR can skip review; the human does. Merge with
 "Squash and merge," then delete the branch.

@@ -15,7 +15,7 @@
    policies in the same file. Copy the pattern from an existing migration.
 4. Add checks to `tests/access.test.mjs`, then run `npm run test:db`. It uses a
    throwaway database in memory, so it can't harm the real one.
-5. Open a PR and wait for approval. Then apply it (below).
+5. Open a PR and tell the other person. If they haven't said no, apply it (below).
 
 ## Applying migrations to `famat-trainer-dev`
 

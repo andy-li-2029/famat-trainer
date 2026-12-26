@@ -127,7 +127,7 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy | Dec 25 (#46) |
 | | | **Total** | **44** | | |
 
-**Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
+**Order and scope (Andy, Dec 25, 2026).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
 1. Left to build: a simple coach dashboard (2.1, 2.2), levels (2.5) and badges (2.6).
@@ -154,7 +154,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
 | | | **Total** | **77** | | |
 
-**Order (Andy, Dec 25, 2026; Shawn still to agree).** Phase 3 starts as soon as Phase 2 is done.
+**Order (Andy, Dec 25, 2026).** Phase 3 starts as soon as Phase 2 is done.
 
 1. Team rounds in live rooms (3.5) and live ciphering (3.9), if Coach says they'd be useful.
 2. Then duels (3.1), Hustle (3.8), and speed and mental math (2.8).

@@ -186,8 +186,8 @@ Available over break: Andy ~50 hours, Shawn ~30 hours.
 |---|---|---|
 | Content lead | Topic list, uploads, verification, FAMAT rule checks | Andy (Role 1) |
 | Coach & team contact | Talks to Coach, collects feedback and bug reports | Andy (Role 1) |
-| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Shawn (Role 2) |
-| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Shawn (Role 2) |
+| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Andy (first planned for Shawn) |
+| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Andy (first planned for Shawn) |
 | Accounts owner | Owns the Supabase/Vercel/Google accounts, invites the other | Andy (already set up GitHub) |
 
 ---
@@ -197,14 +197,16 @@ Available over break: Andy ~50 hours, Shawn ~30 hours.
 This is for college applications in two years, so the record has to be clear and
 written down now, not remembered later.
 
-1. **Titles follow the work.** Changed by Andy on Dec 26, 2026. Shawn hasn't confirmed it yet.
+1. **Titles follow the work.** Changed Dec 26, 2026. Andy asked Shawn, who was neutral and left the
+   decision to Andy.
    - **Andy: founder and project lead.** He started the project on Dec 13, 2026, wrote its first
      rules, plan and data model, set up and runs the GitHub, Supabase and Vercel accounts, and built
      most of the app and all of its question data.
    - **Shawn: contributor.** He joined in the first week and built the app skeleton, themes and
      navigation, math display, topic tests, points and streaks, and the first leaderboard.
-   - **Before this:** the Dec 18 plan called both "co-founders" with equal say, before any code was
-     written. The numbers behind the change are under "What each person built".
+   - **Before this:** the first project rules (Dec 13) called Andy the project lead. The Dec 18 plan
+     called both "co-founders" with equal say, before any code was written. By Andy's account, that
+     was Shawn's request. The numbers behind the change are under "What each person built".
 2. **The record is GitHub plus this repo.**
    - The `Who` column in `docs/ROADMAP.md` says who owned each task.
    - Each pull request shows who wrote it and who reviewed it.
@@ -267,7 +269,7 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
 A pull request can be large or small, so these show who did the work, not exactly how much.
 On the live app, every practice set, test and question check so far was done from Andy's account.
 
-**Direction (Andy's account; GitHub can't show it, and Shawn hasn't confirmed it yet)**
+**Direction (Andy's account; it's in their messages, not on GitHub)**
 - Andy started nearly every step, and Shawn's PRs came after Andy asked for them.
 - Andy planned the work and gave Shawn step-by-step instructions for the tasks he built, including what
   to give Claude Code. This was in messages and in person. Shawn ran those tasks,
