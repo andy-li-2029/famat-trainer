@@ -95,7 +95,7 @@ export async function getResults(userId: string, attemptId: string): Promise<Que
     .from("attempts")
     .select(`responses(${RESPONSE_COLUMNS})`)
     .eq("id", attemptId)
-    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    // The database only gives people their own anyway. Asking for them is a second safety net.
     .eq("user_id", userId)
     .eq("status", "submitted")
     .single()
@@ -198,7 +198,7 @@ export async function countSolved(userId: string, teamId: string): Promise<numbe
     .eq("team_id", teamId)
     .eq("verified", true)
     .eq("responses.is_correct", true)
-    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    // The database only gives people their own anyway. Asking for them is a second safety net.
     .eq("responses.attempt.user_id", userId);
   if (error) throw new Error("Couldn't count the questions you've solved.");
   return count ?? 0;

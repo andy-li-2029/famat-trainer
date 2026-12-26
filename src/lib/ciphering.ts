@@ -40,7 +40,7 @@ export async function getOpenRound(userId: string, teamId: string) {
     .select(
       "id, scoring, round:ciphering_rounds(question_count, question_started_at), responses(graded_at)",
     )
-    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    // The database only gives people their own anyway. Asking for them is a second safety net.
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("mode", "ciphering")

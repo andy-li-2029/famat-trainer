@@ -423,16 +423,12 @@ describe("attempts, points and streaks", () => {
     assert.deepEqual(await list(ANA, "select user_id from public.daily_activity"), [ANA]);
   });
 
-  test("a coach sees their whole team's and nobody else's", async () => {
-    assert.deepEqual(await list(COACH, "select id from public.attempts"), [ATTEMPT_DONE, ATTEMPT_OPEN, ATTEMPT_BEN]);
-    assert.equal((await rows(COACH, "select * from public.responses")).length, 3);
-    assert.deepEqual(await list(COACH, "select user_id from public.points_ledger"), [ANA, BEN]);
-    assert.deepEqual(await list(COACH, "select user_id from public.daily_activity"), [ANA, BEN]);
-  });
-
-  test("a site admin doesn't see teammates' scores", async () => {
-    for (const table of ["attempts", "responses", "points_ledger", "daily_activity"]) {
-      assert.deepEqual(await rows(ADMIN, `select * from public.${table}`), [], table);
+  // Coaches get totals from the dashboard's functions instead (see "coach dashboard").
+  test("coaches and site admins can't read anyone else's", async () => {
+    for (const who of [COACH, ADMIN]) {
+      for (const table of ["attempts", "responses", "points_ledger", "daily_activity", "ciphering_rounds"]) {
+        assert.deepEqual(await rows(who, `select * from public.${table}`), [], table);
+      }
     }
   });
 
@@ -587,8 +583,8 @@ describe("joining a team", () => {
     assert.deepEqual(await list(ANA, "select display_name from public.profiles"), ["Ana"]);
     await assert.rejects(join(ANA, await codeOf(TEAM_1)), /removed_from_team/);
     assert.equal(await changed(ANA, "update public.team_memberships set removed_at = null"), 0);
-    // The coach still sees the scores and the name that goes with them.
-    assert.equal((await rows(COACH, "select * from public.attempts where user_id = $1", [ANA])).length, 2);
+    // The scores are still there, and the coach still sees the name that goes with them.
+    assert.equal((await rows(OWNER, "select * from public.attempts where user_id = $1", [ANA])).length, 2);
     assert.equal((await rows(COACH, "select * from public.profiles where id = $1", [ANA])).length, 1);
   });
 });
@@ -2130,6 +2126,214 @@ describe("topic progress", () => {
   });
 });
 
+describe("coach dashboard", () => {
+  const CARL = id("a5"); // a third student, so a question can have three tries
+  const call = (who, name, ...args) =>
+    rows(who, `select * from public.${name}(${args.map((_, i) => `$${i + 1}`)})`, args);
+  const DASHBOARD = [
+    ["coach_divisions", TEAM_1], ["coach_topics", TEAM_1, DIVISION], ["coach_weeks", TEAM_1, DIVISION],
+    ["coach_missed_questions", TEAM_1, DIVISION], ["coach_contest_topics", TEAM_1, DIVISION],
+    ["coach_students", TEAM_1, DIVISION], ["coach_student", TEAM_1, ANA],
+    ["coach_student_topics", TEAM_1, ANA], ["coach_student_mocks", TEAM_1, ANA],
+  ];
+  let next = 0;
+  /** Adds one graded answer from this many days ago. B is right. */
+  async function answer(who, question, letter, daysAgo = 0, mode = "free_practice") {
+    const attempt = id(`c0${++next}`);
+    await as(OWNER, `insert into public.attempts
+      (id, user_id, team_id, mode, scoring, status, submitted_at, started_at, score)
+      values ($1, $2, '${TEAM_1}', $3, $4, 'submitted', now() - make_interval(days => $5),
+        now() - make_interval(days => $5), $6)`,
+      [attempt, who, mode, JSON.stringify(RULES), daysAgo, letter === "B" ? 5 : 0]);
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      values ($1, $2, 1, $3, $4, 0, now() - make_interval(days => $5))`,
+      [attempt, question, letter, letter === "B", daysAgo]);
+  }
+  const topic = async (who = COACH) => (await call(who, "coach_topics", TEAM_1, DIVISION))[0];
+
+  beforeEach(async () => {
+    await as(OWNER, "delete from public.attempts");
+    await as(OWNER, "delete from public.daily_activity");
+    await as(OWNER, "insert into auth.users values ($1)", [CARL]);
+    await as(OWNER, "insert into public.profiles (id, display_name) values ($1, 'carl')", [CARL]);
+    await as(OWNER, "insert into public.team_memberships (team_id, user_id) values ($1, $2)", [TEAM_1, CARL]);
+    await as(OWNER, "update public.profiles set division_id = $1 where id = any($2::uuid[])",
+      [DIVISION, [ANA, BEN, CARL, ZOE, COACH]]);
+  });
+
+  test("only a current coach of that team can use any of it", async () => {
+    for (const [name, ...args] of DASHBOARD) {
+      await call(COACH, name, ...args);
+      for (const who of [ANA, ADMIN, COACH_2, NEWBIE]) {
+        await assert.rejects(call(who, name, ...args), /not_a_coach/, name);
+      }
+      await assert.rejects(call("anon", name, ...args), /permission denied/, name);
+      await assert.rejects(call(COACH, name, null, ...args.slice(1)), /not_a_coach/, name);
+    }
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [COACH]);
+    for (const [name, ...args] of DASHBOARD) {
+      await assert.rejects(call(COACH, name, ...args), /not_a_coach/, name);
+    }
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    for (const sql of [
+      `select private.require_coach('${TEAM_1}')`,
+      `select * from private.division_students('${TEAM_1}')`,
+      `select * from private.division_answers('${TEAM_1}', '${DIVISION}')`,
+    ]) {
+      for (const who of [ANA, COACH]) await assert.rejects(as(who, sql), /permission denied/, sql);
+    }
+    // This one can be, but it finds nothing about anyone else.
+    await answer(ANA, Q_ANSWERED, "B");
+    const about = (who) => rows(who, "select answered from private.topic_progress($1, $2, $3)",
+      [ANA, TEAM_1, DIVISION]);
+    assert.deepEqual(await about(ANA), [{ answered: 1 }]);
+    for (const who of [BEN, COACH, ADMIN]) assert.deepEqual(await about(who), [{ answered: 0 }]);
+  });
+
+  test("topics use everyone's latest answers, and trends use first tries", async () => {
+    await answer(ANA, Q_ANSWERED, "A", 40);
+    await answer(ANA, Q_ANSWERED, "B", 2);
+    await answer(BEN, Q_ANSWERED, "B", 1);
+    await answer(BEN, Q_NEVER_SEEN, "C", 100);
+    assert.deepEqual(await topic(), {
+      topic_id: TOPIC, topic_name: "Made-up shared topic", students: 2, answered: 3, correct: 2,
+      recent_tries: 1, recent_right: 1, before_tries: 1, before_right: 0,
+    });
+  });
+
+  test("blanks on tests don't count, but Show answer in practice does", async () => {
+    await answer(ANA, Q_ANSWERED, null, 1, "mock");
+    assert.equal((await topic()).answered, 0);
+    await answer(BEN, Q_ANSWERED, null, 1);
+    const { answered, correct } = await topic();
+    assert.deepEqual([answered, correct], [1, 0]);
+  });
+
+  test("coaches, removed students, other divisions and other teams aren't counted", async () => {
+    await answer(COACH, Q_ANSWERED, "B");
+    await answer(ANA, Q_ANSWERED, "B");
+    await answer(BEN, Q_ANSWERED, "B");
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]);
+    await as(OWNER, "update public.profiles set division_id = null where id = $1", [BEN]);
+    assert.equal((await topic()).answered, 0);
+    assert.deepEqual((await call(COACH, "coach_students", TEAM_1, DIVISION)).map((s) => s.display_name), ["carl"]);
+    for (const who of [ANA, COACH, ZOE]) {
+      assert.deepEqual(await call(COACH, "coach_student", TEAM_1, who), []);
+      assert.deepEqual(await call(COACH, "coach_student_topics", TEAM_1, who), []);
+      assert.deepEqual(await call(COACH, "coach_student_mocks", TEAM_1, who), []);
+    }
+  });
+
+  test("the first page lists every division, with its lowest topic once there's enough", async () => {
+    const division = async () => (await call(COACH, "coach_divisions", TEAM_1))
+      .find((d) => d.division_id === DIVISION);
+    await as(OWNER, `insert into public.divisions (id, name) values ('${id("d2")}', 'Empty one')`);
+    assert.equal((await call(COACH, "coach_divisions", TEAM_1)).find((d) => d.division_name === "Empty one").has_questions, false);
+
+    await as(OWNER, "insert into public.daily_activity values ($1, $2, private.team_date($1, now()))", [TEAM_1, ANA]);
+    await answer(ANA, Q_ANSWERED, "B", 1);
+    await answer(BEN, Q_ANSWERED, "A", 30);
+    // Two topics on one question still make one try.
+    await as(OWNER, `insert into public.topics (id, team_id, name) values ('${id("703")}', null, 'Another')`);
+    await as(OWNER, `insert into public.question_topics values ('${Q_ANSWERED}', '${id("703")}')`);
+    assert.deepEqual(await division(), {
+      division_id: DIVISION, division_name: "Made-up Division", students: 3, practiced: 1,
+      has_questions: true, recent_tries: 1, recent_right: 1, before_tries: 1, before_right: 0,
+      lowest_topic: null,
+    });
+
+    const more = await addQuestions(10);
+    await as(OWNER, "insert into public.question_topics select unnest($1::uuid[]), $2", [more, TOPIC]);
+    for (const question of more) await answer(ANA, question, "A", 1);
+    assert.equal((await division()).lowest_topic, "Made-up shared topic");
+  });
+
+  test("weeks go back 12, oldest first", async () => {
+    await as(OWNER, "insert into public.daily_activity values ($1, $2, private.team_date($1, now()))", [TEAM_1, ANA]);
+    await answer(ANA, Q_ANSWERED, "B");
+    await answer(BEN, Q_ANSWERED, "A", 21);
+    const weeks = await call(COACH, "coach_weeks", TEAM_1, DIVISION);
+    const numbers = weeks.map((w) => [w.tries, w.correct, w.practiced]);
+    assert.equal(weeks.length, 12);
+    assert.deepEqual(numbers.at(-1), [1, 1, 1]);
+    assert.deepEqual(numbers.at(-4), [1, 0, 0]);
+    assert.equal(numbers.flat().reduce((a, b) => a + b), 4);
+  });
+
+  test("a missed question needs 3 tries and half wrong, and never says who", async () => {
+    const missed = () => call(COACH, "coach_missed_questions", TEAM_1, DIVISION);
+    await answer(ANA, Q_ANSWERED, "A", 2);
+    await answer(BEN, Q_ANSWERED, "A", 2);
+    assert.deepEqual(await missed(), []);
+    await answer(CARL, Q_ANSWERED, "B", 2);
+    // Getting it right later doesn't change the first try.
+    await answer(ANA, Q_ANSWERED, "B");
+    assert.deepEqual(await missed(), [{
+      question_id: Q_ANSWERED, source_name: "Made-up test", source_detail: null,
+      prompt: "What is $1 + 1$?", topics: ["Made-up shared topic"], tried: 3, missed: 2,
+      common_wrong: "A", correct_choice: "B",
+    }]);
+    // Only one person picked each wrong answer, so neither is common.
+    await answer(ANA, Q_NEVER_SEEN, "A");
+    await answer(BEN, Q_NEVER_SEEN, "C");
+    await answer(CARL, Q_NEVER_SEEN, "B");
+    assert.equal((await missed()).find((q) => q.question_id === Q_NEVER_SEEN).common_wrong, null);
+    await as(OWNER, "update public.responses set graded_at = now() - interval '60 days'");
+    assert.deepEqual(await missed(), []);
+  });
+
+  test("typed questions count too, without a common wrong answer", async () => {
+    const [typed] = await addTyped(["2"]);
+    await as(OWNER, "insert into public.question_topics values ($1, $2)", [typed, TOPIC]);
+    for (const who of [ANA, BEN, CARL]) await answer(who, typed, "7", 1);
+    assert.equal((await topic()).answered, 3);
+    const [missed] = await call(COACH, "coach_missed_questions", TEAM_1, DIVISION);
+    assert.deepEqual([missed.missed, missed.common_wrong, missed.correct_choice], [3, null, null]);
+  });
+
+  test("contest topics count what past contests asked, verified or not", async () => {
+    const contests = () => call(COACH, "coach_contest_topics", TEAM_1, DIVISION);
+    assert.deepEqual(await contests(), [], "this test has no contest");
+    await as(OWNER, "update public.sources set level = 'regional', name = 'January Regional 2099' where id = $1", [SOURCE_1]);
+    await as(OWNER, `insert into public.topics (id, team_id, name) values ('${id("703")}', null, 'Another')`);
+    await as(OWNER, `insert into public.question_topics values ('${Q_UNVERIFIED}', '${id("703")}')`);
+    assert.deepEqual(await contests(), [
+      { contest: "month_1", topic_id: TOPIC, topic_name: "Made-up shared topic", questions: 4, contest_questions: 4 },
+      { contest: "month_1", topic_id: id("703"), topic_name: "Another", questions: 1, contest_questions: 4 },
+    ]);
+  });
+
+  test("a student's page has the percent they see, and nothing about single answers", async () => {
+    await answer(ANA, Q_ANSWERED, "A", 40);
+    await answer(ANA, Q_ANSWERED, "B", 1);
+    await answer(ANA, Q_NEVER_SEEN, "A", 1);
+    await answer(BEN, Q_NEVER_SEEN, "B", 1);
+    const [theirs] = await rows(ANA, "select * from public.my_topic_progress($1, $2)", [TEAM_1, DIVISION]);
+    const [shown] = await call(COACH, "coach_student_topics", TEAM_1, ANA);
+    assert.equal(shown.percent, theirs.percent);
+    assert.deepEqual(shown, {
+      topic_id: TOPIC, topic_name: "Made-up shared topic", answered: 2, correct: 1, percent: 50,
+      recent_tries: 1, recent_right: 0, before_tries: 1, before_right: 0,
+    });
+    assert.deepEqual(await call(COACH, "coach_student", TEAM_1, ANA), [{
+      display_name: "Ana", division_id: DIVISION, division_name: "Made-up Division", practiced: false,
+    }]);
+  });
+
+  test("mock scores are only handed-in mock tests, oldest first", async () => {
+    await answer(ANA, Q_ANSWERED, "B", 1, "mock");
+    await answer(ANA, Q_NEVER_SEEN, "A", 9, "mock");
+    await answer(ANA, Q_ANSWERED, "B", 2, "topic");
+    await answer(ANA, Q_ANSWERED, "B", 2);
+    await answer(BEN, Q_ANSWERED, "B", 2, "mock");
+    assert.deepEqual((await call(COACH, "coach_student_mocks", TEAM_1, ANA)).map((m) => [m.score, m.best]),
+      [[0, 5], [5, 5]]);
+  });
+});
+
 describe("daily problem", () => {
   const today = async (who, team = TEAM_1) =>
     (await rows(who, "select * from public.my_daily_problem($1)", [team]))[0];
@@ -3053,7 +3257,7 @@ describe("solo ciphering", () => {
       await assert.rejects(call("anon", round, 1, "7"), DENIED);
     }
     const see = (who) => list(who, "select attempt_id from public.ciphering_rounds");
-    assert.deepEqual([await see(BEN), await see(COACH), await see(ANA), await see(ZOE)], [[round], [round], [], []]);
+    assert.deepEqual([await see(BEN), await see(COACH), await see(ANA), await see(ZOE)], [[round], [], [], []]);
     await as(COACH, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
     await assert.rejects(answer(BEN, round, 1, "7"), /attempt_not_found/);
     await assert.rejects(begin(BEN), /not_on_team/);

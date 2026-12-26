@@ -122,7 +122,7 @@ export async function getUnfinished(userId: string, teamId: string) {
   const { data, error } = await supabase
     .from("attempts")
     .select("id, deadline_at")
-    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    // The database only gives people their own anyway. Asking for them is a second safety net.
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("status", "in_progress")

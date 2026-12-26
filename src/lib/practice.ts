@@ -122,7 +122,7 @@ export async function getOpenPractice(userId: string, teamId: string) {
   const { data, error } = await supabase
     .from("attempts")
     .select("id, endless_filters, responses(graded_at)")
-    // Coaches can read their whole team's attempts, so always ask for this person's own.
+    // The database only gives people their own anyway. Asking for them is a second safety net.
     .eq("user_id", userId)
     .eq("team_id", teamId)
     .eq("mode", "free_practice")

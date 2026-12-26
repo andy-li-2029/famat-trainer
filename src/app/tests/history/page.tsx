@@ -58,6 +58,7 @@ async function History() {
       </dl>
       <p className="text-sm text-muted">
         “Solved” means different questions you&apos;ve gotten right, in tests, practice and ciphering.
+        Coaches can see your mock test scores, but never your exact answers.
       </p>
       {graphed.length > 0 ? (
         <ScoreGraph
