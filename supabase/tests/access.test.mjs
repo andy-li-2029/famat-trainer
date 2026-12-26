@@ -150,7 +150,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 21);
+    assert.equal(tables.length, 22);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -1975,5 +1975,195 @@ describe("topic progress", () => {
     await assert.rejects(topics("anon"), /permission denied/);
     await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [ANA]);
     assert.deepEqual(await topics(ANA), []);
+  });
+});
+
+describe("daily problem", () => {
+  const today = async (who, team = TEAM_1) =>
+    (await rows(who, "select * from public.my_daily_problem($1)", [team]))[0];
+  const answer = (who, question, letter = "B", team = TEAM_1) =>
+    as(who, "select public.answer_daily_problem($1, $2, $3)", [team, question, letter]);
+  const setDivision = (who, division = DIVISION) =>
+    as(OWNER, "update public.profiles set division_id = $2 where id = $1", [who, division]);
+  const ledger = (who) => rows(OWNER,
+    "select amount, reason from public.points_ledger where user_id = $1 and attempt_id is not null", [who]);
+  /** A whole test runs at one frozen moment, so this moves everything saved back a day. */
+  async function nextDay() {
+    await as(OWNER, "update public.daily_questions set question_date = question_date - 1000");
+    await as(OWNER, "update public.daily_questions set question_date = question_date + 999");
+    await as(OWNER, "update public.attempts set daily_date = daily_date - 1 where daily_date is not null");
+    await as(OWNER, "delete from public.daily_activity");
+  }
+  const unverify = (question) =>
+    as(OWNER, "update public.questions set verified = false where id = $1", [question]);
+  let added;
+
+  beforeEach(async () => {
+    for (const who of [ANA, BEN, COACH, ADMIN, ZOE]) await setDivision(who);
+    await as(OWNER, "update public.questions set verified = false");
+    added = await addQuestions(30);
+  });
+
+  test("everyone in a division gets the same verified question, all day", async () => {
+    const mine = await today(BEN);
+    assert.ok(added.includes(mine.question_id));
+    assert.deepEqual([mine.attempt_id, mine.is_correct], [null, null]);
+    for (const who of [ADMIN, COACH, BEN]) assert.equal((await today(who)).question_id, mine.question_id);
+  });
+
+  test("a division needs 30 verified questions to start", async () => {
+    await unverify(added[0]);
+    assert.equal(await today(BEN), undefined);
+    await assert.rejects(answer(BEN, added[1]), /daily_problem_changed/);
+    await as(OWNER, "update public.questions set verified = true where id = $1", [added[0]]);
+    assert.ok(await today(BEN));
+    await setDivision(BEN, null);
+    assert.equal(await today(BEN), undefined, "no division picked yet");
+    assert.equal(await today(ZOE, TEAM_2), undefined, "another team's questions don't count");
+  });
+
+  test("no question comes back until they've all had a turn", async () => {
+    const seen = [];
+    for (let day = 0; day < 30; day++) {
+      seen.push((await today(BEN)).question_id);
+      await nextDay();
+    }
+    assert.deepEqual([...seen].sort(), [...added].sort());
+    assert.ok(added.includes((await today(BEN)).question_id), "then it starts over");
+  });
+
+  test("a right answer pays 5, marks the day and shows as done", async () => {
+    const { question_id } = await today(BEN);
+    await answer(BEN, question_id);
+    assert.deepEqual(await ledger(BEN), [{ amount: 5, reason: "Daily problem" }]);
+    const done = await today(BEN);
+    assert.deepEqual([done.question_id, done.is_correct], [question_id, true]);
+    const row = await attemptRow(done.attempt_id);
+    assert.deepEqual([row.status, row.mode, row.score, row.deadline_at], ["submitted", "free_practice", 5, null]);
+    const [{ practiced_today }] = await rows(BEN, "select * from public.my_progress($1)", [TEAM_1]);
+    assert.equal(practiced_today, true);
+    assert.equal((await today(ADMIN)).attempt_id, null, "nobody else's changed");
+  });
+
+  test("a wrong answer pays nothing, but keeps the streak", async () => {
+    await answer(BEN, (await today(BEN)).question_id, "A");
+    assert.deepEqual(await ledger(BEN), []);
+    assert.equal((await today(BEN)).is_correct, false);
+    const [{ practiced_today }] = await rows(BEN, "select * from public.my_progress($1)", [TEAM_1]);
+    assert.equal(practiced_today, true);
+  });
+
+  test("there's one try, even after switching divisions", async () => {
+    const { question_id } = await today(BEN);
+    await answer(BEN, question_id, "A");
+    await answer(BEN, question_id, "B");
+    assert.equal((await today(BEN)).is_correct, false);
+    await as(OWNER, "insert into public.divisions (id, name) values ($1, 'Another division')", [id("d2")]);
+    const others = await addQuestions(30);
+    await as(OWNER, "update public.questions set division_id = $1 where id = any($2::uuid[])", [id("d2"), others]);
+    await setDivision(BEN, id("d2"));
+    await setDivision(ADMIN, id("d2"));
+    assert.equal((await today(BEN)).question_id, question_id, "still shows the one they did");
+    const theirs = (await today(ADMIN)).question_id;
+    assert.ok(others.includes(theirs), "each division has its own");
+    await answer(BEN, theirs);
+    assert.deepEqual(await ledger(BEN), []);
+  });
+
+  test("it's gone the next day, and a late answer doesn't count", async () => {
+    const old = (await today(BEN)).question_id;
+    await answer(ADMIN, old);
+    await nextDay();
+    const fresh = await today(ADMIN);
+    assert.notEqual(fresh.question_id, old);
+    assert.equal(fresh.attempt_id, null, "they can do the new one");
+    await assert.rejects(answer(BEN, old), /daily_problem_changed/);
+    assert.deepEqual(await ledger(BEN), []);
+    await answer(ADMIN, fresh.question_id);
+    assert.equal((await ledger(ADMIN)).length, 2);
+  });
+
+  test("an unverified or deleted question gets replaced for whoever hasn't answered", async () => {
+    const first = (await today(BEN)).question_id;
+    await answer(BEN, first);
+    await unverify(first); // 29 left, which is fine once the day has started
+    const second = (await today(ADMIN)).question_id;
+    assert.notEqual(second, first);
+    assert.equal((await today(COACH)).question_id, second);
+    assert.equal((await today(BEN)).question_id, first, "keeps the one they did");
+    await assert.rejects(answer(ADMIN, first), /daily_problem_changed/);
+    assert.equal(await changed(COACH, "delete from public.questions where id = $1", [second]), 1);
+    await as(OWNER, "insert into public.daily_questions values ($1, $2, '2026-01-01', $3)", [TEAM_1, DIVISION, first]);
+    assert.equal(await today(ADMIN), undefined, "28 left, and today has to start over");
+  });
+
+  test("it pays even if they already got it right in practice, and practice doesn't pay again", async () => {
+    const { question_id } = await today(BEN);
+    const PRACTICE = "00000000-0000-4000-8000-000000000203";
+    const practiceIt = async (who) => {
+      await as(OWNER, "update public.questions set verified = (id = $1)", [question_id]);
+      const [{ id: set }] = await rows(who, "select public.start_practice($1, $2, $3::jsonb) as id",
+        [TEAM_1, PRACTICE, JSON.stringify({ division_id: DIVISION })]);
+      await as(who, "select public.check_answer($1, 1, 'B')", [set]);
+      await as(OWNER, "update public.questions set verified = true where id = any($1::uuid[])", [added]);
+    };
+    await practiceIt(BEN);
+    await answer(BEN, question_id);
+    assert.deepEqual((await ledger(BEN)).map((l) => l.reason).sort(), ["Daily problem", "Practice question"]);
+    await answer(ADMIN, question_id);
+    await practiceIt(ADMIN);
+    assert.deepEqual(await ledger(ADMIN), [{ amount: 5, reason: "Daily problem" }]);
+  });
+
+  test("an open practice set isn't touched", async () => {
+    const [{ id: open }] = await rows(BEN, "select public.start_practice($1, $2, $3::jsonb) as id",
+      [TEAM_1, "00000000-0000-4000-8000-000000000203", JSON.stringify({ division_id: DIVISION })]);
+    await answer(BEN, (await today(BEN)).question_id);
+    assert.equal((await attemptRow(open)).status, "in_progress");
+    assert.equal((await responses(open)).length, 10);
+  });
+
+  test("the answer stays locked until they've answered, and during a test", async () => {
+    const { question_id } = await today(BEN);
+    const key = () => list(BEN, "select correct_choice from public.question_answers where question_id = $1", [question_id]);
+    assert.deepEqual(await key(), []);
+    await addFormat(3);
+    const exam = await start(BEN);
+    await assert.rejects(answer(BEN, question_id), /test_in_progress/);
+    assert.deepEqual(await key(), []);
+    await submit(BEN, exam);
+    await answer(BEN, question_id);
+    assert.deepEqual(await key(), ["B"]);
+  });
+
+  test("bad answers are refused without using up the try", async () => {
+    const { question_id } = await today(BEN);
+    for (const bad of [null, "F", "b", ""]) {
+      await assert.rejects(answer(BEN, question_id, bad), /invalid_answer/);
+    }
+    const other = added.find((q) => q !== question_id);
+    for (const bad of [null, other, Q_TEAM_2]) {
+      await assert.rejects(answer(BEN, bad), /daily_problem_changed/);
+    }
+    assert.equal((await today(BEN)).attempt_id, null);
+  });
+
+  test("only current members get in, and nobody can touch the table", async () => {
+    const { question_id } = await today(BEN);
+    for (const who of [ZOE, NEWBIE]) {
+      await assert.rejects(today(who), /not_on_team/);
+      await assert.rejects(answer(who, question_id), /not_on_team/);
+    }
+    await assert.rejects(today(BEN, null), /not_on_team/);
+    await assert.rejects(today("anon"), /permission denied/);
+    await assert.rejects(answer("anon", question_id), /permission denied/);
+    for (const who of [BEN, COACH, ADMIN, "anon"]) {
+      await assert.rejects(as(who, "select * from public.daily_questions"), /permission denied/);
+      await assert.rejects(as(who, "delete from public.daily_questions"), /permission denied/);
+      await assert.rejects(as(who, "select private.daily_question($1, $2)", [TEAM_1, DIVISION]), /permission denied/);
+    }
+    await as(OWNER, "update public.team_memberships set removed_at = now() where user_id = $1", [BEN]);
+    await assert.rejects(today(BEN), /not_on_team/);
+    await assert.rejects(answer(BEN, question_id), /not_on_team/);
   });
 });

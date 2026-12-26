@@ -18,7 +18,7 @@ export function ProgressCards({ progress }: { progress: Progress }) {
       </div>
       <p className="text-sm text-muted">
         A test earns its FAMAT score. In practice, a question earns 5 points
-        the first time you get it right.
+        the first time you get it right. The daily problem earns 5 points too.
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -48,7 +48,7 @@ export function ProgressCards({ progress }: { progress: Progress }) {
 function streakMessage(streak: number, practicedToday: boolean) {
   if (practicedToday) return "You practiced today. See you tomorrow!";
   if (streak > 0) return "Practice today to keep your streak going.";
-  return "Hand in a test or check a practice question to start a streak.";
+  return "Answer a question or hand in a test to start a streak.";
 }
 
 function Stat({ label, value }: { label: string; value: number }) {

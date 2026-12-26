@@ -6,6 +6,7 @@ import { CONTESTS } from "@/lib/contests";
 import { field, type FormState } from "@/lib/form-state";
 import { UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
+import { LOCKED, type PracticeResult } from "@/lib/practice-results";
 import type { ChoiceLetter } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
 import { createClient } from "@/lib/supabase/server";
@@ -53,10 +54,6 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   if (error) return { ...refill, error: "Something went wrong. Please try again." };
   redirect(`/practice/${data}?q=1`);
 }
-
-const LOCKED = "Practice is locked until you finish your test.";
-
-export type PracticeResult = { error?: string };
 
 /** Grades one question. No answer means "show me", which counts as a miss. */
 export async function checkAnswer(

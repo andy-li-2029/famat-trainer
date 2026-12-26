@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { AnswerContext } from "@/components/AnswerContext";
-import { checkAnswer, finishPractice, type PracticeResult } from "@/lib/practice-actions";
+import { finishPractice } from "@/lib/practice-actions";
+import type { PracticeResult } from "@/lib/practice-results";
 import type { ChoiceLetter } from "@/lib/question";
 
 /** Runs an action, then does `next` if it worked. Stays busy until the page has caught up. */
@@ -41,12 +42,14 @@ function ErrorBox({ error }: { error: string }) {
  * here: checking sends their pick to the server, which grades it and then draws the page again.
  */
 export function AnswerForm({
-  id,
-  position,
+  check,
+  oneTry = false,
   children,
 }: {
-  id: string;
-  position: number;
+  /** The server action that grades it. No answer means "show me". */
+  check: (answer: ChoiceLetter | null) => Promise<PracticeResult>;
+  /** They have to pick something, so there's no "Show answer". */
+  oneTry?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -54,8 +57,7 @@ export function AnswerForm({
   const [selected, setSelected] = useState<ChoiceLetter | null>(null);
   const context = useMemo(() => ({ selected, onSelect: setSelected }), [selected]);
 
-  const check = (answer: ChoiceLetter | null) =>
-    run(() => checkAnswer(id, position, answer), () => router.refresh());
+  const send = (answer: ChoiceLetter | null) => run(() => check(answer), () => router.refresh());
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,17 +67,19 @@ export function AnswerForm({
       </div>
       <ErrorBox error={error} />
       <div className="flex gap-2">
+        {!oneTry && (
+          <button
+            type="button"
+            onClick={() => send(null)}
+            disabled={busy}
+            className="min-h-12 flex-1 rounded-lg border border-muted bg-surface px-4 font-semibold disabled:opacity-60"
+          >
+            Show answer
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => check(null)}
-          disabled={busy}
-          className="min-h-12 flex-1 rounded-lg border border-muted bg-surface px-4 font-semibold disabled:opacity-60"
-        >
-          Show answer
-        </button>
-        <button
-          type="button"
-          onClick={() => check(selected)}
+          onClick={() => send(selected)}
           disabled={busy || !selected}
           className="min-h-12 flex-1 rounded-lg bg-accent px-4 font-semibold text-on-accent disabled:opacity-60"
         >

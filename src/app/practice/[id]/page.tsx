@@ -3,14 +3,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TextLink } from "@/components/AuthForm";
-import { MathText } from "@/components/MathText";
+import { PracticeQuestion } from "@/components/PracticeQuestion";
 import { QuestionView } from "@/components/QuestionView";
 import { OUTCOMES, ResultQuestion } from "@/components/ResultQuestion";
 import { ReportProblem } from "@/components/ReportProblem";
 import { ResultsBrowser } from "@/components/ResultsBrowser";
-import { TeachMeLink } from "@/components/TeachMeLink";
 import { requireMember } from "@/lib/account";
 import { getPractice, type PracticeSet } from "@/lib/practice";
+import { checkAnswer } from "@/lib/practice-actions";
 import { getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "../LockedNotice";
 import { AnswerForm, StopButton } from "./AnswerForm";
@@ -66,12 +66,6 @@ async function PracticeSetView({ params, searchParams }: PageProps<"/practice/[i
   return <Question id={id} set={set} current={current} next={next} />;
 }
 
-const VERDICTS = {
-  correct: { text: "✓ Correct!", color: "text-correct" },
-  wrong: { text: "✗ Not quite", color: "text-wrong" },
-  blank: { text: "Here's the answer", color: "text-ink" },
-};
-
 function Question({
   id,
   set,
@@ -84,8 +78,7 @@ function Question({
   /** The next question to do, if there is one. */
   next?: number;
 }) {
-  const { position, checked, picked, outcome, question, answer, steps } = current;
-  const verdict = VERDICTS[outcome];
+  const { position, checked, question } = current;
 
   return (
     <div className="flex flex-col gap-4">
@@ -94,41 +87,18 @@ function Question({
         {!set.endless && ` of ${set.questions.length}`}
       </h1>
 
-      {!checked ? (
-        <AnswerForm key={position} id={id} position={position}>
+      <PracticeQuestion result={current} learnParams={`practice=${id}&n=${position}`}>
+        <AnswerForm key={position} check={checkAnswer.bind(null, id, position)}>
           {question ? (
             <QuestionView question={question} />
           ) : (
             <p>A coach just took this question out. Tap “Show answer” to move on.</p>
           )}
         </AnswerForm>
-      ) : question && answer ? (
-        <QuestionView question={question} selected={picked} answer={{ correct: answer.correct }} />
-      ) : (
-        <p>A coach took this question out.</p>
-      )}
-
-      {/* Always on the page, so screen readers say what appears inside it. */}
-      <div role="status" className="empty:hidden">
-        {checked && question && answer && (
-          <p className={`text-xl font-semibold ${verdict.color}`}>{verdict.text}</p>
-        )}
-      </div>
+      </PracticeQuestion>
 
       {checked && (
         <>
-          {question && answer?.solution && (
-            <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
-              <h2 className="font-semibold">Solution</h2>
-              <MathText text={answer.solution} />
-            </section>
-          )}
-          {question && steps && (
-            <TeachMeLink
-              href={`/learn/${question.id}?practice=${id}&n=${position}`}
-              lessonTitle={steps.lessonTitle}
-            />
-          )}
           <Link
             href={next ? `/practice/${id}?q=${next}` : `/practice/${id}`}
             prefetch={false} // loading it early could show old answers

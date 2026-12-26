@@ -281,6 +281,23 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
 - **Two versions of `start_practice` exist for now.** The app uses the one that takes `filters`.
   Remove the older one in a later migration, once the live app has updated.
 
+**The daily problem** (task 2.11) is one question per division each day, the same for everyone in it.
+`daily_questions` remembers which question goes with which day. Nobody can read or write that table
+directly, only through two functions:
+
+| Function | What it does |
+|---|---|
+| `my_daily_problem` | Today's question for the caller's division, and how they did if they've answered. The first person to ask each day gets it picked. No row means the division doesn't have one yet. |
+| `answer_daily_problem` | Grades their one try. It refuses if the day ended or the question was replaced while they were working, and while they have a timed test going. |
+
+- It picks any verified multiple choice question at random. None comes back until they've all had a
+  turn. A division needs 30 to start.
+- It's gone at midnight, team time, and missed days can't be made up.
+- If today's question gets unverified or deleted, whoever hasn't answered gets another one.
+- An answer is saved as a finished one-question practice set with `attempts.daily_date` filled in,
+  so points, streaks, topics and "missed" count it like any practice question. One a day per person,
+  even if they switch divisions.
+
 **Topic tests** use `start_set` with a topic. The picker gets its numbers from
 `topic_question_counts(team)`: for each topic the caller can see, how many verified multiple choice
 questions this team has per division. It runs as the caller (RLS applies), so it reveals nothing new.
@@ -308,7 +325,8 @@ only names and totals.
 
 - **Points match FAMAT scoring** (changed Dec 25, 2026; it was 10 per right answer). A test
   earns exactly its score: +5 right, 0 wrong, +1 blank. Practice earns 5
-  for each question, the first time the student gets it right in practice.
+  for each question, the first time the student gets it right in practice. The daily problem
+  earns the same 5, even if they'd already gotten that question right in practice.
   The catch we accepted: an empty 30-question test earns 30 points.
 - **New formats pay their own score.** The points are copied from the graded score, never set
   separately, so ciphering's 12/8/4 will work the same way. Each ledger row links to its
