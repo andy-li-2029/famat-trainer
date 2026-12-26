@@ -15,7 +15,10 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 const LOST_CONNECTION = { error: "Couldn't reach the app. Check your internet and try again." };
 
 /** "3.png" goes with question 3. */
-const numberIn = (fileName: string) => Number(/^#?0*(\d{1,3})\.\w+$/.exec(fileName)?.[1] ?? 0);
+const numberIn = (fileName: string) => {
+  const number = /^#?0*(\d{1,3})\.\w+$/.exec(fileName)?.[1];
+  return number === undefined ? null : Number(number);
+};
 
 type Upload<Result> = (
   contents: string,
@@ -111,7 +114,7 @@ export function UploadForm({
       const picked = new Set<number>();
       for (const file of files) {
         const n = numberIn(file.name);
-        if (n === 0) {
+        if (n === null) {
           problems.push(`${file.name}: name it after its question, like 3.png.`);
           continue;
         }

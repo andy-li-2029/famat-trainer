@@ -5,9 +5,10 @@
 
 import { requireEditor } from "@/lib/account";
 import { field } from "@/lib/form-state";
-import { CHOICE_LETTERS } from "@/lib/question";
+import { CHOICE_LETTERS, toCorrect, type QuestionAnswer } from "@/lib/question";
 import { getQuestion } from "@/lib/question-bank";
 import { createClient } from "@/lib/supabase/server";
+import { answerColumns, readAccepted } from "@/lib/typed-answer.ts";
 
 /** What went wrong, or nothing if it saved. */
 export type SaveResult = { error?: string };
@@ -61,6 +62,48 @@ export async function saveQuestion(id: string, form: FormData): Promise<SaveResu
   const prompt = text("prompt");
   if (!prompt) return { error: "The question is empty." };
 
+  const key = old.choices ? readChoices(form, text) : readTypedAnswers(form, text);
+  if ("error" in key) return key;
+  const { choices, correct } = key;
+
+  const difficulty = Number(field(form, "difficulty")) || null;
+  if (!isDifficulty(difficulty)) return { error: "Difficulty goes from 1 to 5." };
+
+  const question = { shared_stem: text("sharedStem") || null, prompt, choices };
+  const solution = text("solution") || null;
+  const changed =
+    JSON.stringify([question, correct, solution]) !==
+    JSON.stringify([
+      { shared_stem: old.shared_stem, prompt: old.prompt, choices: old.choices },
+      old.answer && toCorrect(old.answer),
+      old.answer && old.answer.solution,
+    ]);
+  if (!changed) return updateQuestion(id, { difficulty });
+
+  // Two tables, so two steps. This order is the safe one: if the second step fails, students
+  // can't see the half-saved question, because the first step already unverified it.
+  const saved = await updateQuestion(id, { ...question, difficulty, verified: false });
+  if (saved.error) return saved;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("question_answers")
+    .upsert({ question_id: id, ...answerColumns(correct), solution }, { onConflict: "question_id" });
+  return error ? { error: "Only part of this saved. Please tap Save again." } : {};
+}
+
+type ReadKey =
+  | { error: string }
+  | { choices: string[] | null; correct: QuestionAnswer["correct"] };
+
+/** The part of the form for a question where students type the answer. */
+function readTypedAnswers(form: FormData, text: (name: string) => string): ReadKey {
+  const accepted = readAccepted(text("accepted").split("\n").filter((line) => line.trim()));
+  if (typeof accepted === "string") return { error: accepted };
+  return { choices: null, correct: { accepted, exactForm: field(form, "exactForm") === "on" } };
+}
+
+/** The part of the form for a multiple choice question. */
+function readChoices(form: FormData, text: (name: string) => string): ReadKey {
   const choices = CHOICE_LETTERS.map((letter) => text(`choice${letter}`));
   while (choices.at(-1) === "") choices.pop();
   if (choices.length < 2) return { error: "Add at least two choices." };
@@ -74,27 +117,5 @@ export async function saveQuestion(id: string, form: FormData): Promise<SaveResu
   if (CHOICE_LETTERS.indexOf(correct) >= choices.length) {
     return { error: `${correct} is marked correct, but it's empty.` };
   }
-
-  const difficulty = Number(field(form, "difficulty")) || null;
-  if (!isDifficulty(difficulty)) return { error: "Difficulty goes from 1 to 5." };
-
-  const question = { shared_stem: text("sharedStem") || null, prompt, choices };
-  const answer = { correct_choice: correct, solution: text("solution") || null };
-  const changed =
-    JSON.stringify([question, answer]) !==
-    JSON.stringify([
-      { shared_stem: old.shared_stem, prompt: old.prompt, choices: old.choices },
-      old.answer && { correct_choice: old.answer.correct_choice, solution: old.answer.solution },
-    ]);
-  if (!changed) return updateQuestion(id, { difficulty });
-
-  // Two tables, so two steps. This order is the safe one: if the second step fails, students
-  // can't see the half-saved question, because the first step already unverified it.
-  const saved = await updateQuestion(id, { ...question, difficulty, verified: false });
-  if (saved.error) return saved;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("question_answers")
-    .upsert({ question_id: id, ...answer }, { onConflict: "question_id" });
-  return error ? { error: "Only part of this saved. Please tap Save again." } : {};
+  return { choices, correct };
 }

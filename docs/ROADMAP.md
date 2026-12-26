@@ -100,7 +100,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 | [x] | 2.9 | "Report a problem with this question" button + coach review queue | 2 | Andy |
 | [x] | 2.10 | More preset themes (10 in all), 6 fonts and 3 text sizes | 2 | Andy |
 | [x] | 2.11 | Daily problem: one question per division each day | 2 | Andy |
-| [ ] | 2.12 | Free-response input: text + √/π/^/fraction buttons, live preview, exact-match checking (do before 2.7, 2.8) | 3 | |
+| [x] | 2.12 | Free-response input: symbol buttons, live preview, and checking that accepts any simplified form unless the question asks for one (see FAMAT_RULES.md). Untimed ciphering practice, and typed questions in uploads and the question bank | 3 | Andy |
 | [x] | 2.13 | Saved questions: save any question you've answered, sort them into your own folders, practice only those | 3 | Andy |
 | [x] | 2.14 | History: all past tests with scores, a graph of mock test scores, and how many questions you've solved | 2 | Andy |
 | [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy |
@@ -109,7 +109,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 **Order and scope (Andy, Dec 25, 2026; Shawn still to agree).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
-1. Weak-topic practice (3.2) moved up and is done. Next: free-response input (2.12), then solo
+1. Weak-topic practice (3.2) moved up and is done. So is free-response input (2.12). Next: solo
    ciphering (2.7).
 2. Ask Coach first: the coach dashboard (2.1, 2.2), Bowl (3.5) and live ciphering (3.9). Would he or
    the team use them? Assigned practice (2.3) only if he asks for it.

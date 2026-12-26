@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { before, beforeEach, afterEach, describe, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { isRight, keyFor } from "../../src/lib/typed-answer.ts";
 
 const here = (path) => new URL(path, import.meta.url);
 const db = new PGlite();
@@ -231,8 +232,11 @@ describe("questions", () => {
     const [{ id: q }] = await rows(COACH, `insert into public.questions
       (team_id, division_id, source_id, prompt, question_type)
       values ('${TEAM_1}', '${DIVISION}', '${SOURCE_1}', 'New', 'free_response') returning id`);
-    await assert.rejects(as(COACH, "insert into public.question_answers (question_id, accepted_answers) values ($1, '{}')", [q]), /one_kind_of_answer/);
-    await as(COACH, "insert into public.question_answers (question_id, accepted_answers) values ($1, '{7/2}')", [q]);
+    await assert.rejects(as(COACH, "insert into public.question_answers (question_id, accepted_answers) values ($1, '{}')", [q]), /one_kind_of_answer|a_key_for_each_answer/);
+    await assert.rejects(as(COACH, "insert into public.question_answers (question_id, accepted_answers) values ($1, '{7/2}')", [q]), /a_key_for_each_answer/);
+    await as(COACH, `insert into public.question_answers (question_id, accepted_answers, answer_keys)
+      values ($1, '{7/2}', $2)`, [q, JSON.stringify([keyFor("7/2")])]);
+    await assert.rejects(as(COACH, "update public.question_answers set accepted_answers = '{7/2,9/2}' where question_id = $1", [q]), /a_key_for_each_answer/);
     assert.equal(await changed(COACH, "update public.questions set verified = true where id = $1", [q]), 1);
   });
 });
@@ -698,6 +702,22 @@ const addQuestions = async (count, choices = "{1,2,3,4,5}") => {
   await as(OWNER, "update public.questions set verified = true where id = any($1::uuid[])", [added]);
   return added;
 };
+/** Adds verified typed questions to team 1, one for each answer. Returns their ids in order. */
+const addTyped = async (accepted, { exact = false, number = null } = {}) => {
+  const added = [];
+  for (const answer of accepted) {
+    const [{ id: q }] = await rows(OWNER, `insert into public.questions
+      (team_id, division_id, source_id, prompt, question_type, source_detail)
+      values ($1, $2, $3, 'Made-up question', 'free_response', $4) returning id`,
+      [TEAM_1, DIVISION, SOURCE_1, number]);
+    await as(OWNER, `insert into public.question_answers
+      (question_id, accepted_answers, answer_keys, exact_form) values ($1, $2, $3, $4)`,
+      [q, [answer], JSON.stringify([keyFor(answer)]), exact]);
+    await as(OWNER, "update public.questions set verified = true where id = $1", [q]);
+    added.push(q);
+  }
+  return added;
+};
 const start = async (who, { team = TEAM_1, format = FORMAT, division = DIVISION, topic = null } = {}) =>
   (await rows(who, "select public.start_set($1, $2, $3, $4) as id", [team, format, division, topic]))[0].id;
 const save = (who, attempt, position, answer) =>
@@ -1139,14 +1159,111 @@ describe("free practice", () => {
     await assert.rejects(practice(BEN, { division: id("d9") }), /no_questions/);
   });
 
-  test("only multiple choice questions, because there's nowhere to type an answer yet", async () => {
-    await hideOthers();
-    const [typed, tapped] = await addQuestions(2);
-    await as(OWNER, "update public.questions set verified = false where id = $1", [typed]);
-    await as(OWNER, "update public.question_answers set correct_choice = null, accepted_answers = '{2}' where question_id = $1", [typed]);
-    await as(OWNER, "update public.questions set question_type = 'free_response', choices = null where id = $1", [typed]);
-    await as(OWNER, "update public.questions set verified = true where id = $1", [typed]);
-    assert.deepEqual(await questions(await practice(BEN)), [tapped]);
+  describe("typed questions", () => {
+    const TYPED = { extra: { question_type: "free_response" } };
+    const type = (who, attempt, position, text, key = text && keyFor(text)) =>
+      as(who, "select public.check_answer($1, $2, $3, $4)", [attempt, position, text, key && JSON.stringify(key)]);
+
+    test("never mix with multiple choice", async () => {
+      await hideOthers();
+      const tapped = await addQuestions(2);
+      const typed = await addTyped(["2", "3"], { number: "#0" });
+      assert.deepEqual((await questions(await practice(BEN))).sort(), tapped);
+      assert.deepEqual((await questions(await practice(BEN, TYPED))).sort(), typed.sort());
+      await assert.rejects(practice(BEN, { extra: { question_type: "essay" } }), /unknown_filter/);
+    });
+
+    test("an unlimited set stays with typed questions", async () => {
+      await addQuestions(3);
+      const typed = await addTyped(["2", "2", "2"]);
+      const set = await practice(BEN, { ...TYPED, endless: true });
+      for (let n = 1; n <= 3; n++) await type(BEN, set, n, "2");
+      assert.deepEqual((await questions(set)).sort(), typed.sort());
+      assert.equal((await attemptRow(set)).status, "submitted");
+    });
+
+    test("each one is graded and kept, and only then shows its answer", async () => {
+      await hideOthers();
+      const [q] = await addTyped(["√3/2"]);
+      const set = await practice(BEN, TYPED);
+      assert.deepEqual(await unlocked(BEN), []);
+      await type(BEN, set, 1, "1/2 sqrt(3)");
+      const [row] = await responses(set);
+      assert.deepEqual([row.answer, row.is_correct], ["1/2 sqrt(3)", true]);
+      assert.deepEqual(await unlocked(BEN), [q]);
+      assert.equal((await attemptRow(set)).score, 5);
+    });
+
+    test("there's only one try, and Show answer counts as blank", async () => {
+      await addTyped(["2", "2"]);
+      const set = await practice(BEN, TYPED);
+      await type(BEN, set, 1, "3");
+      await type(BEN, set, 1, "2");
+      await type(BEN, set, 2, null);
+      assert.deepEqual((await responses(set)).map((r) => [r.answer, r.is_correct]), [["3", false], [null, false]]);
+    });
+
+    test("the database and the app agree on what's right", async () => {
+      const answers = ["1/2", "2/4", "0.5", "√8", "2√2", "3 or 5", "5, 3", "(3,5)", "x=5", "y=5", "5", "2x+2", "2(x+1)",
+        "ln(4)", "2ln(2)", "no solution", "∞", "-∞", "1/2598960", "1/2598961", "3^40", "2+3i, 2-3i", "2±3i", "x>3", "3<x", "0", "10^300"];
+      for (const exact of [false, true]) {
+        for (const accepted of answers) {
+          for (const given of answers) {
+            const [{ fits }] = await rows(OWNER, "select private.typed_answer_fits($1, $2, $3) as fits",
+              [JSON.stringify(keyFor(given)), JSON.stringify([keyFor("77"), keyFor(accepted)]), exact]);
+            assert.equal(fits, isRight(keyFor(given), [keyFor(accepted)], exact), `${given} for ${accepted}, exact ${exact}`);
+          }
+        }
+      }
+    });
+
+    test("the right letter or a made-up key gets nothing", async () => {
+      const [typed] = await addTyped(["2"]);
+      const set = await practice(BEN, TYPED);
+      const key = keyFor("2");
+      for (const [text, bad] of [["2", null], ["", key], ["2".repeat(121), key], ["2", {}], ["2", []],
+        ["2", { ...key, values: ["2"] }], ["2", { ...key, values: 2 }], ["2", { ...key, form: "x".repeat(5000) }]]) {
+        await assert.rejects(type(BEN, set, 1, text, bad), /invalid_answer/, JSON.stringify(bad));
+      }
+      await type(BEN, set, 1, "3");
+      assert.equal((await responses(set))[0].is_correct, false);
+      assert.ok(typed);
+      const tapped = await practice(BEN);
+      await assert.rejects(type(BEN, tapped, 1, "2"), /invalid_answer/);
+      for (const who of [BEN, COACH, "anon"]) {
+        await assert.rejects(as(who, "select private.typed_answer_fits('{}', '[]', false)"), /permission denied/);
+      }
+    });
+
+    test("tests and the daily problem never use them", async () => {
+      await hideOthers();
+      await addTyped(["2", "3", "4"]);
+      await addFormat(1);
+      await assert.rejects(start(BEN), /no_questions|not_enough_questions/);
+    });
+
+    test("the pickers count each kind by itself", async () => {
+      await hideOthers();
+      await addQuestions(2);
+      await addTyped(["2", "3", "4"]);
+      const total = async (name, type) => (await rows(BEN, `select ready from public.${name}($1${type ? ", $2" : ""})`,
+        type ? [TEAM_1, type] : [TEAM_1])).map((r) => r.ready);
+      for (const name of ["practice_counts", "source_question_counts"]) {
+        assert.equal((await total(name))[0], 2, name);
+        assert.equal((await total(name, "free_response"))[0], 3, name);
+      }
+    });
+
+    test("they count toward a topic", async () => {
+      const [q] = await addTyped(["2"]);
+      await as(OWNER, "insert into public.question_topics values ($1, $2)", [q, TOPIC]);
+      await hideOthers();
+      await as(OWNER, "update public.questions set verified = true where id = $1", [q]);
+      const set = await practice(BEN, TYPED);
+      await type(BEN, set, 1, "2");
+      const [row] = await rows(BEN, "select answered, correct from public.my_topic_progress($1, $2)", [TEAM_1, DIVISION]);
+      assert.deepEqual([row.answered, row.correct], [1, 1]);
+    });
   });
 
   test("questions you haven't had come first", async () => {

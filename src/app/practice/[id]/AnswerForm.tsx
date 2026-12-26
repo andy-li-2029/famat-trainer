@@ -5,7 +5,6 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { AnswerContext } from "@/components/AnswerContext";
 import { finishPractice } from "@/lib/practice-actions";
 import type { PracticeResult } from "@/lib/practice-results";
-import type { ChoiceLetter } from "@/lib/question";
 
 /** Runs an action, then does `next` if it worked. Stays busy until the page has caught up. */
 function useAction() {
@@ -47,20 +46,27 @@ export function AnswerForm({
   children,
 }: {
   /** The server action that grades it. No answer means "show me". */
-  check: (answer: ChoiceLetter | null) => Promise<PracticeResult>;
+  check: (answer: string | null) => Promise<PracticeResult>;
   /** They have to pick something, so there's no "Show answer". */
   oneTry?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
   const { error, busy, run } = useAction();
-  const [selected, setSelected] = useState<ChoiceLetter | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const context = useMemo(() => ({ selected, onSelect: setSelected }), [selected]);
 
-  const send = (answer: ChoiceLetter | null) => run(() => check(answer), () => router.refresh());
+  const send = (answer: string | null) => run(() => check(answer), () => router.refresh());
 
   return (
-    <div className="flex flex-col gap-4">
+    // A real form, so the Enter key checks a typed answer.
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (selected && !busy) send(selected);
+      }}
+      className="flex flex-col gap-4"
+    >
       {/* "inert" means nothing inside can be tapped. */}
       <div inert={busy}>
         <AnswerContext value={context}>{children}</AnswerContext>
@@ -78,15 +84,14 @@ export function AnswerForm({
           </button>
         )}
         <button
-          type="button"
-          onClick={() => send(selected)}
+          type="submit"
           disabled={busy || !selected}
           className="min-h-12 flex-1 rounded-lg bg-accent px-4 font-semibold text-on-accent disabled:opacity-60"
         >
           {busy ? "Checking…" : "Check"}
         </button>
       </div>
-    </div>
+    </form>
   );
 }
 

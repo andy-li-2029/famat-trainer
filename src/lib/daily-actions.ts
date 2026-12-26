@@ -2,13 +2,12 @@
 
 import { requireMember } from "@/lib/account";
 import { LOCKED, type PracticeResult } from "@/lib/practice-results";
-import type { ChoiceLetter } from "@/lib/question";
 import { createClient } from "@/lib/supabase/server";
 
 /** Grades today's problem. `questionId` is the one on their screen, in case the day has ended. */
 export async function answerDailyProblem(
   questionId: string,
-  answer: ChoiceLetter | null,
+  answer: string | null,
 ): Promise<PracticeResult> {
   const { team } = await requireMember();
   const supabase = await createClient();

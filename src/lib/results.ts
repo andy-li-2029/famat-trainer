@@ -1,5 +1,12 @@
 import "server-only";
-import { CHOICE_LETTERS, type ChoiceLetter, type QuestionAnswer, type QuestionForDisplay } from "@/lib/question";
+import {
+  ANSWER_COLUMNS,
+  toCorrect,
+  withLetters,
+  type AnswerRow,
+  type QuestionAnswer,
+  type QuestionForDisplay,
+} from "@/lib/question";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 import type { Scoring } from "@/lib/timed-set";
@@ -11,7 +18,8 @@ export type Outcome = "correct" | "wrong" | "blank";
 
 export type QuestionResult = {
   position: number;
-  picked: ChoiceLetter | null;
+  /** A letter, or what they typed. */
+  picked: string | null;
   outcome: Outcome;
   points: number;
   /** Missing if a coach has unverified the question since the test. */
@@ -23,19 +31,19 @@ export type QuestionResult = {
 
 /** A question with its answer and explanation. Only comes back once they've been graded on it. */
 export const GRADED_QUESTION_COLUMNS =
-  "id, shared_stem, prompt, choices, images, key:question_answers(correct_choice, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))";
+  `id, shared_stem, prompt, choices, images, key:question_answers(${ANSWER_COLUMNS}, solution), steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))` as const;
 
 /** What to ask the database for about each response. toResult() turns it into the above. */
 export const RESPONSE_COLUMNS = `position, answer, is_correct, points, question:questions(${GRADED_QUESTION_COLUMNS})` as const;
 
 export type ResponseRow = {
   position: number;
-  answer: ChoiceLetter | null;
+  answer: string | null;
   /** This and `points` are empty until it's graded. */
   is_correct: boolean | null;
   points: number | null;
   question: (QuestionRow & {
-    key: { correct_choice: ChoiceLetter; solution: string | null } | null;
+    key: (AnswerRow & { solution: string | null }) | null;
     // The database sends a list, but there's one at most.
     steps: { verified: boolean; lesson: { title: string; verified: boolean } | null }[];
   }) | null;
@@ -48,7 +56,8 @@ export type QuestionRow = {
   id: string;
   shared_stem: string | null;
   prompt: string;
-  choices: string[];
+  /** Null means they type the answer. */
+  choices: string[] | null;
   images: StoredImage[];
 };
 
@@ -56,7 +65,7 @@ export const toDisplay = (question: QuestionRow): QuestionForDisplay => ({
   id: question.id,
   sharedStem: question.shared_stem,
   prompt: question.prompt,
-  choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+  choices: withLetters(question.choices),
   images: imagesForDisplay(question.images),
 });
 
@@ -69,7 +78,7 @@ export function toResult(row: ResponseRow): QuestionResult {
     points: points ?? 0,
     question: question && toDisplay(question),
     answer: question?.key
-      ? { correct: question.key.correct_choice, solution: question.key.solution }
+      ? { correct: toCorrect(question.key), solution: question.key.solution }
       : null,
     steps: checkedSteps(question?.steps[0]),
   };

@@ -1,6 +1,6 @@
 import "server-only";
 import type { LessonText } from "@/lib/lesson-file";
-import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
+import { ANSWER_COLUMNS, toCorrect, withLetters, type AnswerRow, type QuestionAnswer, type QuestionForDisplay } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +13,7 @@ export type Lesson = LessonText & { id: string; verified: boolean };
 /** A question worked step by step, with its answer. */
 export type WorkedQuestion = {
   question: QuestionForDisplay;
-  correct: ChoiceLetter | null;
+  correct: QuestionAnswer["correct"] | null;
   /** Such as "Example Test 2099 #12". */
   label: string;
   steps: string;
@@ -25,7 +25,7 @@ const LESSON = `id, title, big_idea, why_it_works, how_to_use_it, worked_example
   try_one, try_one_answer, drawings, verified`;
 const STEPS = `steps, easy_mistake, verified,
   question:questions(id, source_detail, shared_stem, prompt, choices, images, source:sources(name),
-    key:question_answers(correct_choice))`;
+    key:question_answers(${ANSWER_COLUMNS}))`;
 
 // Two links go from steps to lessons (the main one and the extra one), so every query has to
 // say which it means. These are the names the database gave them.
@@ -42,10 +42,10 @@ type StepsRow = {
     source_detail: string | null;
     shared_stem: string | null;
     prompt: string;
-    choices: string[];
+    choices: string[] | null;
     images: StoredImage[];
     source: { name: string };
-    key: { correct_choice: ChoiceLetter } | null;
+    key: AnswerRow | null;
   };
 };
 
@@ -54,10 +54,10 @@ const toWorked = ({ steps, easy_mistake, verified, question }: StepsRow): Worked
     id: question.id,
     sharedStem: question.shared_stem,
     prompt: question.prompt,
-    choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+    choices: withLetters(question.choices),
     images: imagesForDisplay(question.images),
   },
-  correct: question.key?.correct_choice ?? null,
+  correct: question.key && toCorrect(question.key),
   label: [question.source.name, question.source_detail].filter(Boolean).join(" "),
   steps,
   easyMistake: easy_mistake,

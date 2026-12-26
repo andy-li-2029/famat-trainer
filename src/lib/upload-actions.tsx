@@ -8,10 +8,11 @@ import type { ReactNode } from "react";
 import { QuestionView } from "@/components/QuestionView";
 import { getDivisions, requireEditor } from "@/lib/account";
 import { readCsvFile, type TestDetails } from "@/lib/csv-file";
-import { CHOICE_LETTERS } from "@/lib/question";
+import { withLetters } from "@/lib/question";
 import { MAX_FILE_BYTES, readQuestionFile, type QuestionFile } from "@/lib/question-file";
 import { isPicturePath, PICTURE_BUCKET, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
+import { answerColumns } from "@/lib/typed-answer.ts";
 
 export type Preview =
   | { error: string }
@@ -137,7 +138,7 @@ export async function previewUpload(
           id: `preview-${question.n}`,
           sharedStem: question.sharedStem,
           prompt: question.prompt,
-          choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+          choices: withLetters(question.choices),
           // "blob:" is a file still on this person's device. Nothing else belongs here.
           images: pictures[question.n]?.startsWith("blob:") ? [{ src: pictures[question.n] }] : [],
         }}
@@ -233,6 +234,7 @@ export async function importUpload(
         import_key: keyFor(testId, question.n),
         shared_stem: question.sharedStem,
         prompt: question.prompt,
+        question_type: question.choices ? "multiple_choice" : "free_response",
         choices: question.choices,
         // A file without pictures leaves the ones a question already has.
         images: pictures[question.n]
@@ -250,7 +252,7 @@ export async function importUpload(
   const answers = await supabase.from("question_answers").upsert(
     toSave.map((question) => ({
       question_id: idFor.get(keyFor(testId, question.n)),
-      correct_choice: question.answer,
+      ...answerColumns(question.answer),
       solution: question.solution,
     })),
     { onConflict: "question_id" },

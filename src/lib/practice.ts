@@ -35,10 +35,18 @@ export type PracticeCount = {
   ready: number;
 };
 
+/** Ciphering questions are the ones where students type the answer. */
+export type PracticeKind = "choices" | "ciphering";
+
+const typeOf = (kind: PracticeKind) => (kind === "ciphering" ? "free_response" : "multiple_choice");
+
 /** Every mix that has at least one question. The database does the counting. */
-export async function getPracticeCounts(teamId: string): Promise<PracticeCount[]> {
+export async function getPracticeCounts(teamId: string, kind: PracticeKind): Promise<PracticeCount[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("practice_counts", { target_team_id: teamId });
+  const { data, error } = await supabase.rpc("practice_counts", {
+    target_team_id: teamId,
+    wanted_type: typeOf(kind),
+  });
   if (error) throw new Error("Couldn't count the questions.");
   // We have no generated database types, so this says what the function returns.
   const rows = (data ?? []) as {
@@ -68,9 +76,12 @@ export type SourceChoice = {
 const LEVEL_ORDER = ["invitational", "regional", "statewide", "state_convention", "nationals"];
 
 /** Every test with questions to practice: newest year first, then in school-year order. */
-export async function getSourceChoices(teamId: string): Promise<SourceChoice[]> {
+export async function getSourceChoices(teamId: string, kind: PracticeKind): Promise<SourceChoice[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("source_question_counts", { target_team_id: teamId });
+  const { data, error } = await supabase.rpc("source_question_counts", {
+    target_team_id: teamId,
+    wanted_type: typeOf(kind),
+  });
   if (error) throw new Error("Couldn't count the tests.");
   const rows = (data ?? []) as {
     division_id: string;

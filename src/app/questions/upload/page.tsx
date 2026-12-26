@@ -46,8 +46,13 @@ async function Upload() {
             and open it in Google Sheets or Excel.
           </li>
           <li>
-            Replace the made-up questions with yours, one per row. Only the solution and choices C
-            to E can be empty.
+            Replace the made-up questions with yours, one per row. The solution, choices C to E and
+            Exact form can be empty.
+          </li>
+          <li>
+            For a question where students type the answer, like ciphering, leave all the choices
+            empty and put the answer in Answer, like <code>√3/2</code> or <code>$1/2$</code>. If the
+            question asks for a certain form, put yes in Exact form.
           </li>
           <li>
             Put math between dollar signs, like <code>$x^2$</code> or{" "}

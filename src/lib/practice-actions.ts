@@ -8,9 +8,10 @@ import { NO_FOLDER } from "@/lib/folder-names";
 import { UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
 import { LOCKED, type PracticeResult } from "@/lib/practice-results";
-import type { ChoiceLetter } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
 import { createClient } from "@/lib/supabase/server";
+import { keyFor, type AnswerKey } from "@/lib/typed-answer.ts";
+import { TypingError } from "@/lib/typed-math.ts";
 
 /** Starts a practice set. If they had one going, the database ends it. */
 export async function startPractice(_: FormState, form: FormData): Promise<FormState> {
@@ -46,6 +47,7 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
       highest_number: level.highest,
       only_missed: onlyMissed,
       only_saved: onlySaved,
+      question_type: field(form, "kind") === "ciphering" ? "free_response" : "multiple_choice",
       weak_topics: field(form, "weak") === "on",
       saved_in: savedIn,
     },
@@ -73,13 +75,40 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
 export async function checkAnswer(
   id: string,
   position: number,
-  answer: ChoiceLetter | null,
+  answer: string | null,
+): Promise<PracticeResult> {
+  return check(id, position, answer, null);
+}
+
+/** The same, for a question where they typed the answer. */
+export async function checkTypedAnswer(
+  id: string,
+  position: number,
+  answer: string | null,
+): Promise<PracticeResult> {
+  if (answer === null) return check(id, position, null, null);
+  let key: AnswerKey;
+  try {
+    key = keyFor(answer);
+  } catch (error) {
+    // The box already checks this, so it only happens if someone skips the page.
+    return { error: error instanceof TypingError ? error.message : "Type an answer." };
+  }
+  return check(id, position, answer, key);
+}
+
+async function check(
+  id: string,
+  position: number,
+  answer: string | null,
+  key: AnswerKey | null,
 ): Promise<PracticeResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("check_answer", {
     target_attempt_id: id,
     target_position: position,
     new_answer: answer,
+    new_key: key,
   });
   if (error?.message.includes("test_in_progress")) return { error: LOCKED };
   if (error?.message.includes("not_found")) {
