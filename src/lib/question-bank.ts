@@ -1,5 +1,12 @@
 import "server-only";
-import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
+import {
+  ANSWER_COLUMNS,
+  toCorrect,
+  withLetters,
+  type AnswerRow,
+  type QuestionAnswer,
+  type QuestionForDisplay,
+} from "@/lib/question";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,24 +22,22 @@ export type BankQuestion = {
   difficulty: number | null;
   shared_stem: string | null;
   prompt: string;
-  choices: string[];
+  /** Null means students type the answer. */
+  choices: string[] | null;
   images: StoredImage[];
   verified: boolean;
   source: { id: string; name: string };
   division: { id: string; name: string };
   /** Missing if an upload stopped partway. */
-  answer: { correct_choice: ChoiceLetter; solution: string | null } | null;
+  answer: (AnswerRow & { solution: string | null }) | null;
   /** Its longer explanation. The database sends a list, but there's one at most. */
   steps: { verified: boolean; lesson: { title: string; verified: boolean } }[];
 };
 
 const COLUMNS = `id, source_detail, difficulty, shared_stem, prompt, choices, images, verified,
   source:sources(id, name), division:divisions(id, name),
-  answer:question_answers(correct_choice, solution),
+  answer:question_answers(${ANSWER_COLUMNS}, solution),
   steps:question_steps(verified, lesson:lessons!question_steps_lesson_id_team_id_fkey(title, verified))`;
-
-// Typed answers come later (task 2.12), and these pages can't show them yet.
-const TYPE = "multiple_choice";
 
 /** Lists stop here when no test is picked, to keep the page light. */
 const LIST_LIMIT = 40;
@@ -58,8 +63,6 @@ export async function getTests(teamId: string): Promise<TestCount[]> {
     .from("sources")
     .select("id, name, total:questions(count), unchecked:questions(count)")
     .eq("team_id", teamId)
-    .eq("total.question_type", TYPE)
-    .eq("unchecked.question_type", TYPE)
     .eq("unchecked.verified", false)
     .overrideTypes<Row[], { merge: false }>();
   if (error) throw new Error("Couldn't load the tests.");
@@ -92,8 +95,7 @@ export async function findQuestions(teamId: string, filters: BankFilters) {
   let query = supabase
     .from("questions")
     .select(COLUMNS, { count: "exact" })
-    .eq("team_id", teamId)
-    .eq("question_type", TYPE);
+    .eq("team_id", teamId);
   if (divisionId) query = query.eq("division_id", divisionId);
   if (sourceId) query = query.eq("source_id", sourceId);
   if (verified !== undefined) query = query.eq("verified", verified);
@@ -118,7 +120,6 @@ export async function getQuestion(teamId: string, id: string): Promise<BankQuest
     .from("questions")
     .select(COLUMNS)
     .eq("team_id", teamId)
-    .eq("question_type", TYPE)
     .eq("id", id)
     .maybeSingle()
     .overrideTypes<BankQuestion, { merge: false }>();
@@ -129,7 +130,7 @@ export async function getQuestion(teamId: string, id: string): Promise<BankQuest
 /** The same question in the shape QuestionView draws. */
 export function forDisplay(question: BankQuestion): {
   question: QuestionForDisplay;
-  answer?: { correct: ChoiceLetter; solution: string | null };
+  answer?: QuestionAnswer;
 } {
   const { id, shared_stem, prompt, choices, images, answer } = question;
   return {
@@ -137,10 +138,10 @@ export function forDisplay(question: BankQuestion): {
       id,
       sharedStem: shared_stem,
       prompt,
-      choices: choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+      choices: withLetters(choices),
       images: imagesForDisplay(images),
     },
-    answer: answer ? { correct: answer.correct_choice, solution: answer.solution } : undefined,
+    answer: answer ? { correct: toCorrect(answer), solution: answer.solution } : undefined,
   };
 }
 

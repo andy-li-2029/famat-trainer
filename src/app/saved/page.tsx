@@ -6,6 +6,7 @@ import { MathText } from "@/components/MathText";
 import { QuestionView } from "@/components/QuestionView";
 import { SaveQuestion } from "@/components/SaveQuestion";
 import { TeachMeLink } from "@/components/TeachMeLink";
+import { TypedResult } from "@/components/TypedResult";
 import { WithSaved } from "@/components/WithSaved";
 import { requireMember } from "@/lib/account";
 import { getFolders, getSavedPage, SAVED_PER_PAGE, type SavedQuestion } from "@/lib/saved";
@@ -122,20 +123,27 @@ async function Saved({ searchParams }: Pick<PageProps<"/saved">, "searchParams">
 }
 
 function SavedCard({ saved: { question, answer, steps } }: { saved: SavedQuestion }) {
-  const correct = question.choices.find(({ letter }) => letter === answer?.correct);
+  const correct = answer?.correct;
+  const choice = question.choices?.find(({ letter }) => letter === correct);
   return (
     <>
       <QuestionView question={question} />
-      {answer && correct && (
+      {answer && correct && (choice || typeof correct === "object") && (
         <details className="group/answer rounded-lg border border-line bg-surface">
           <summary className="flex min-h-11 cursor-pointer items-center px-4 font-semibold text-accent">
             <span className="group-open/answer:hidden">Show answer</span>
             <span className="hidden group-open/answer:inline">Hide answer</span>
           </summary>
           <div className="flex flex-col gap-3 px-4 pb-4">
-            <p className="font-semibold text-correct">
-              {correct.letter}. <MathText text={correct.text} inline />
-            </p>
+            {typeof correct === "object" ? (
+              <TypedResult typed={null} answer={correct} />
+            ) : (
+              choice && (
+                <p className="font-semibold text-correct">
+                  {choice.letter}. <MathText text={choice.text} inline />
+                </p>
+              )
+            )}
             {answer.solution && <MathText text={answer.solution} />}
           </div>
         </details>

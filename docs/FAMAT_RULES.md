@@ -78,12 +78,26 @@ Fast-paced individual round, about 30 to 36 minutes in total.
 | Minute 2 | 8 |
 | Minute 3 | 4 |
 
-- **Sliding scale:** if nobody in the division answers a question correctly in
-  minute 1, the top value slides to the earliest minute someone does get it right.
+- **Sliding scale:** the first minute in which anyone in the division gets the question
+  right is worth 12, and the minutes after it step down from there:
 
-**In the app** (decided Dec 13, 2026): solo practice always scores **12 / 8 / 4**.
-The sliding scale applies only when a group takes ciphering together (Phase 3 live mode).
-A wrong answer scores **0**; it doesn't lose points (confirmed by Andy, Dec 25, 2026).
+| First correct answer came in | Minute 1 | Minute 2 | Minute 3 |
+|---|---|---|---|
+| Minute 1 | 12 | 8 | 4 |
+| Minute 2 | none correct | 12 | 8 |
+| Minute 3 | none correct | none correct | 12 |
+
+- One answer per question, and a wrong answer scores **0**.
+- There's a warning with 15 seconds left in each minute.
+- Some rounds start with a **question 0**: a practice question that isn't scored.
+
+The points and the sliding scale match the national convention's 2027 sponsor packet
+(mualphatheta.org). The rest was confirmed by Andy on Dec 25, 2026.
+
+**In the app** (decided Dec 13 and 25, 2026): ciphering is always typed, never multiple
+choice. Solo practice always scores **12 / 8 / 4**, because there's no room of students to
+compare against. The sliding scale applies only when a group takes ciphering together (3.9,
+live group ciphering). Question 0 shows up only in untimed practice.
 
 ## Hustle (team event)
 
@@ -115,11 +129,19 @@ A wrong answer scores **0**; it doesn't lose points (confirmed by Andy, Dec 25, 
   it wants.
 - **Exact answers** are almost always preferred (e.g. `√2`, not `1.414`).
 - **Never units.** Units are stated in the question; the answer is a bare number or expression.
+- FAMAT's 2021-22 sponsor guide lists the accepted forms for team questions when the
+  question doesn't ask for one: denominators rationalized, simplest radical form, and
+  fractions, improper fractions or mixed numbers in simplest form.
 
-**In the app** (decided Dec 13, 2026): students type simple text (`3/4`, `sqrt(2)/3`,
-`5pi`) with buttons for √, π, ^ and fractions, and see a live rendered preview. The app
-ignores spaces and capitals, then compares against **each question's list of accepted
-exact answers**. It never converts between forms (no turning `0.1` into `1/10`).
+**In the app** (decided Dec 25, 2026; replaces the Dec 13 rule): students type simple text
+(`3/4`, `sqrt(2)/3`, `5pi`) with buttons for the symbols, and see it drawn as they type.
+- If the question asks for a form, only that form counts.
+- If it doesn't, any **simplified** form with the same value counts: `1/2`, `0.5`, and both
+  `ln(4)` and `2ln(2)`. `2/4`, `√8`, `1/√2` and `3*4` are wrong, and the app says "right
+  value, but not simplified."
+- A rounded decimal is a different value, so `1.414` is wrong for `√2`.
+- Order never matters: `√2 - 1` and `-1 + √2` are the same. So are `3 or 5` and `5 or 3`.
+  A point like `(3, 4)` keeps its order.
 
 ## Where questions come from
 

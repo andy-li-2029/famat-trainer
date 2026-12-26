@@ -12,11 +12,17 @@
 //         "needs_image": false, "flags": [] }
 //     ]
 //   }
+// A question where students type the answer has "answers" instead of "choices" and "key_answer":
+//   { "n": 0, "prompt": "What is $1 \\div 2$?", "answers": ["1/2"], "exact_form": false }
+// `exact_form` means the question asks for a certain form, so only the listed answers count.
+// Ciphering rounds can have a question 0, which is for practice and isn't scored.
+//
 // `needs_image` means it can't load without its picture, which is uploaded next to the file.
 // `match` is whether Claude's own answer agreed with the answer key.
 
-import type { ChoiceLetter } from "@/lib/question";
+import type { ChoiceLetter, TypedAnswer } from "@/lib/question";
 import { SOURCE_LEVELS } from "@/lib/source-levels";
+import { readAccepted } from "@/lib/typed-answer.ts";
 
 // Must match the check on the `sources` table.
 const KINDS = ["famat_public_bank", "team_private", "coach_material", "ai_generated", "other"];
@@ -40,9 +46,9 @@ export type FileQuestion = {
   n: number;
   sharedStem: string | null;
   prompt: string;
-  /** In order: the first is A, the second is B, and so on. */
-  choices: string[];
-  answer: ChoiceLetter;
+  /** In order: the first is A, the second is B, and so on. Null means they type the answer. */
+  choices: string[] | null;
+  answer: ChoiceLetter | TypedAnswer;
   solution: string | null;
 };
 
@@ -97,7 +103,7 @@ export function checkQuestionFile(file: unknown, pictured: number[]): QuestionFi
   const seen = new Set<number>();
   file.questions.forEach((raw: unknown, i) => {
     const n = isObject(raw) ? raw.n : null;
-    if (!isObject(raw) || typeof n !== "number" || !Number.isInteger(n) || n < 1) {
+    if (!isObject(raw) || typeof n !== "number" || !Number.isInteger(n) || n < 0) {
       skipped.push({ label: `Item ${i + 1} in the file`, reason: "It has no question number." });
       return;
     }
@@ -140,6 +146,16 @@ function readQuestion(n: number, raw: Json, hasPicture: boolean): FileQuestion |
 
   const prompt = text(raw.prompt);
   if (!prompt) return "It has no question text.";
+  const rest = { n, sharedStem: text(raw.shared_stem), prompt, solution: text(raw.claude_solution) };
+  if (raw.answers !== undefined) {
+    if (isObject(raw.choices) && Object.keys(raw.choices).length > 0) {
+      return "It has choices and typed answers. Use one or the other.";
+    }
+    const accepted = readAccepted(raw.answers);
+    if (typeof accepted === "string") return accepted;
+    return { ...rest, choices: null, answer: { accepted, exactForm: raw.exact_form === true } };
+  }
+  if (n === 0) return "Only a question with a typed answer can be number 0.";
   if (!isObject(raw.choices)) return "It has no answer choices.";
   const given = raw.choices;
   const letters = Object.keys(given).sort();
@@ -152,12 +168,5 @@ function readQuestion(n: number, raw: Json, hasPicture: boolean): FileQuestion |
   const answer = LETTERS.find((letter) => letter === raw.key_answer);
   if (!answer || !letters.includes(answer)) return "Its answer isn't one of its choices.";
 
-  return {
-    n,
-    sharedStem: text(raw.shared_stem),
-    prompt,
-    choices: choices as string[],
-    answer,
-    solution: text(raw.claude_solution),
-  };
+  return { ...rest, choices: choices as string[], answer };
 }

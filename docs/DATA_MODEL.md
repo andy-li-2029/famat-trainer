@@ -153,9 +153,13 @@ stay private to our team even after other schools join.
 
 **question_answers**: one row per question, in its own table because RLS can hide rows but
 not columns.
-- correct answer: a letter for multiple choice; for free response a **list of accepted
-  exact answers** (e.g. `7/2`, plus `\frac{7}{2}` if needed). Matching ignores spaces
-  and capitals but never converts forms (`0.1` ≠ `1/10`). No units, ever.
+- correct answer: a letter for multiple choice, or a **list of accepted answers** for free
+  response, typed the way a student would (`7/2`, `√3/2`, `3 or 5`). No units, ever.
+- `answer_keys`: one key for each accepted answer. A key is the answer boiled down by
+  `src/lib/typed-answer.ts`: what it's worth, how it's written with the order taken out, and
+  whether it's simplified. The app makes them; the database refuses an answer without one.
+- `exact_form`: the question asks for a certain form, so only the listed ones count.
+  Otherwise any simplified form with the same value does.
 - solution (optional)
 
 **question_topics**: join table, one row per (question, topic) pair.
@@ -236,8 +240,8 @@ deadline, submit time, status (in progress / submitted / quit), total score. It 
 the scoring rules used**, so if a coach changes scoring later, old scores don't change.
 
 **responses**: one row per question in an attempt: the question, its position, the
-student's answer (or blank), correct or not, points earned, when it was graded, time
-spent (ciphering scoring needs this). **All reports
+student's answer (or blank), the key of a typed answer, correct or not, points earned, when
+it was graded, time spent (ciphering scoring needs this). **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
 
 **Students can't write attempts, responses, points or daily activity**, so nobody can fake a
@@ -424,4 +428,5 @@ their own profile and the shared divisions, topics and formats.
 Being a site admin doesn't show teammates' scores. A site admin could still get to them by
 making themselves a coach, so only trusted people get this role.
 
-`npm run test:db` checks these rules with made-up users.
+`npm run test:db` checks these rules with made-up users. `npm run test:answers` checks how typed
+answers are read and compared.

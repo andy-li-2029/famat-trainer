@@ -5,7 +5,7 @@ import { AuthForm } from "@/components/AuthForm";
 import { RadioCards } from "@/components/RadioCards";
 import { NO_FOLDER } from "@/lib/folder-names";
 import { CONTESTS } from "@/lib/contests";
-import type { PracticeCount, PracticeFormat, SourceChoice } from "@/lib/practice";
+import type { PracticeCount, PracticeFormat, PracticeKind, SourceChoice } from "@/lib/practice";
 import { startPractice } from "@/lib/practice-actions";
 import { LENGTHS, UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
@@ -25,8 +25,7 @@ export type TopicFocus = {
 export function PracticeForm({
   format,
   divisions,
-  counts,
-  sources,
+  questions,
   myDivisionId,
   startTopicId,
   topicFocus,
@@ -36,8 +35,8 @@ export function PracticeForm({
 }: {
   format: PracticeFormat;
   divisions: ReadyDivision[];
-  counts: PracticeCount[];
-  sources: SourceChoice[];
+  /** What there is to practice, for each kind of question. */
+  questions: Record<PracticeKind, { counts: PracticeCount[]; sources: SourceChoice[] }>;
   myDivisionId: string;
   /** Picked from the start, if their division has it. */
   startTopicId: string;
@@ -49,10 +48,14 @@ export function PracticeForm({
   /** Null if they haven't saved any questions. */
   folders: Folder[] | null;
 }) {
-  const usable = divisions.filter((division) => division.ready > 0);
+  const [kind, setKind] = useState<PracticeKind>("choices");
+  const { counts, sources } = questions[kind];
+  const readyIn = (id: string, which = kind) =>
+    questions[which].counts.find((row) => row.divisionId === id && !row.contest && !row.topic)
+      ?.ready ?? 0;
   // Start on the student's own division if it has questions. Otherwise they pick one.
   const [divisionId, setDivisionId] = useState(
-    usable.find((division) => division.id === myDivisionId)?.id,
+    readyIn(myDivisionId) > 0 ? myDivisionId : undefined,
   );
   // An empty string means "any".
   const [contest, setContest] = useState("");
@@ -67,7 +70,7 @@ export function PracticeForm({
   const [length, setLength] = useState(String(format.question_count));
   const [order, setOrder] = useState("mixed");
 
-  if (usable.length === 0) {
+  if (questions.choices.counts.length + questions.ciphering.counts.length === 0) {
     return <p>There aren&apos;t any questions to practice yet.</p>;
   }
 
@@ -84,7 +87,12 @@ export function PracticeForm({
   const years = [...new Set(sourcesHere.map(yearOf))];
   const lengths = [...new Set([...LENGTHS, format.question_count])].sort((a, b) => a - b);
 
-  function pickDivision(id: string) {
+  function pickKind(next: PracticeKind) {
+    setKind(next);
+    pickDivision([divisionId, myDivisionId].find((id) => id && readyIn(id, next) > 0));
+  }
+
+  function pickDivision(id: string | undefined) {
     setDivisionId(id);
     setContest("");
     setTopicId("");
@@ -105,18 +113,41 @@ export function PracticeForm({
         {(state) => (
           <>
             <input type="hidden" name="format" value={format.id} />
-            {/* Change events bubble up, so this hears which division got picked. */}
-            <div onChange={(event) => pickDivision((event.target as HTMLInputElement).value)}>
+            {/* Change events bubble up, so these hear what got picked. */}
+            {questions.ciphering.counts.length > 0 && (
+              <div
+                onChange={(event) =>
+                  pickKind((event.target as HTMLInputElement).value as PracticeKind)
+                }
+              >
+                <RadioCards
+                  legend="Kind of question"
+                  name="kind"
+                  selected={kind}
+                  cards={[
+                    { value: "choices", label: "Multiple choice", note: "Pick A to E" },
+                    { value: "ciphering", label: "Ciphering", note: "Type your answer" },
+                  ]}
+                />
+              </div>
+            )}
+            <div
+              key={kind} // each kind has its own counts, and maybe another starting division
+              onChange={(event) => pickDivision((event.target as HTMLInputElement).value)}
+            >
               <RadioCards
                 legend="Division"
                 name="division"
                 selected={divisionId}
-                cards={divisions.map(({ id, name, ready }) => ({
-                  value: id,
-                  label: name,
-                  note: ready === 1 ? "1 question" : ready ? `${ready} questions` : "None yet",
-                  disabled: ready === 0,
-                }))}
+                cards={divisions.map(({ id, name }) => {
+                  const ready = readyIn(id);
+                  return {
+                    value: id,
+                    label: name,
+                    note: ready === 1 ? "1 question" : ready ? `${ready} questions` : "None yet",
+                    disabled: ready === 0,
+                  };
+                })}
               />
             </div>
 
@@ -203,16 +234,19 @@ export function PracticeForm({
               </fieldset>
             )}
 
-            <RadioCards
-              legend="Level"
-              name="level"
-              selected={state.level ?? "any"}
-              cards={LEVELS.map(({ id, name, lowest, highest }) => ({
-                value: id,
-                label: name,
-                note: lowest ? `#${lowest}–${highest} on a test` : "Every question",
-              }))}
-            />
+            {/* Levels go by a question's number out of 30, and a ciphering round only has 10 or so. */}
+            {kind === "choices" && (
+              <RadioCards
+                legend="Level"
+                name="level"
+                selected={state.level ?? "any"}
+                cards={LEVELS.map(({ id, name, lowest, highest }) => ({
+                  value: id,
+                  label: name,
+                  note: lowest ? `#${lowest}–${highest} on a test` : "Every question",
+                }))}
+              />
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <Dropdown label="How many" name="length" value={length} onPick={setLength}>

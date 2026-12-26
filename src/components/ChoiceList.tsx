@@ -19,11 +19,11 @@ type Props = {
   /** Unique per question on the page, e.g. "q-123". Groups the radio buttons. */
   name: string;
   choices: Choice[];
-  defaultSelected?: ChoiceLetter | null;
+  defaultSelected?: string | null;
   /** Called with the new answer, or null when cleared. */
   onSelect?: (letter: ChoiceLetter | null) => void | Promise<void>;
   /** Show-answer mode. Only pass this after the student has submitted. */
-  reveal?: { correct: ChoiceLetter; selected: ChoiceLetter | null };
+  reveal?: { correct: ChoiceLetter; selected: string | null };
 };
 
 export function ChoiceList({
@@ -33,7 +33,7 @@ export function ChoiceList({
   onSelect,
   reveal,
 }: Props) {
-  const [picked, setPicked] = useState<ChoiceLetter | null>(defaultSelected);
+  const [picked, setPicked] = useState(defaultSelected);
   // During a test, the page keeps track of the answer instead.
   const page = useContext(AnswerContext);
   const current = page ? page.selected : picked;

@@ -17,7 +17,7 @@ export type TestDetails = {
 
 const LETTERS = ["a", "b", "c", "d", "e"];
 const NEEDED = ["number", "question", "a", "b", "answer"];
-const COLUMNS = [...NEEDED, "c", "d", "e", "solution"];
+const COLUMNS = [...NEEDED, "c", "d", "e", "solution", "exact form"];
 
 /**
  * Splits CSV text into rows of cells. A cell in "quotes" can hold commas and line breaks, and
@@ -103,6 +103,24 @@ export function readCsvFile(
         label: `#${Number(number)}`,
         reason: `Choice ${title(date)} is a date (${get(date)}). Spreadsheets do that to fractions like 1/2. Type it as math instead: $\\frac{1}{2}$.`,
       });
+      return;
+    }
+    // No choices means students type the answer.
+    if (letters.length === 0) {
+      const answer = get("answer");
+      const problem = DATE.test(answer)
+        ? `Its answer is a date (${answer}). Spreadsheets do that to fractions like 1/2. Type $1/2$ instead.`
+        : /^[a-e]$/i.test(answer) && `It has no choices, and its answer is just ${answer.toUpperCase()}.`;
+      if (problem) skipped.push({ label: `#${Number(number)}`, reason: problem });
+      else {
+        questions.push({
+          n: Number(number),
+          prompt: get("question"),
+          answers: answer ? [answer] : [],
+          exact_form: /^(yes|y|true|x)$/i.test(get("exact form")),
+          claude_solution: get("solution"),
+        });
+      }
       return;
     }
     questions.push({

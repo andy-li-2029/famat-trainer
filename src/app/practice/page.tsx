@@ -38,11 +38,13 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   // The database refuses too. This just says so before they try.
   if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
 
-  const [format, divisions, counts, sources, open, anySaved, folders] = await Promise.all([
+  const [format, divisions, counts, sources, typedCounts, typedSources, open, anySaved, folders] = await Promise.all([
     getPracticeFormat(),
     getReadyDivisions(team.id),
-    getPracticeCounts(team.id),
-    getSourceChoices(team.id),
+    getPracticeCounts(team.id, "choices"),
+    getSourceChoices(team.id, "choices"),
+    getPracticeCounts(team.id, "ciphering"),
+    getSourceChoices(team.id, "ciphering"),
     getOpenPractice(userId, team.id),
     hasSaved(),
     getFolders(),
@@ -51,7 +53,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   const topicFocus = Object.fromEntries(
     await Promise.all(
       divisions
-        .filter(({ ready }) => ready > 0)
+        .filter(({ id }) => [...counts, ...typedCounts].some((count) => count.divisionId === id))
         .map(async ({ id }): Promise<[string, TopicFocus]> => {
           const topics = await getTopicProgress(team.id, id);
           return [
@@ -82,8 +84,10 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
           key={`${userId}|${topic}|${weak}`}
           format={format}
           divisions={divisions}
-          counts={counts}
-          sources={sources}
+          questions={{
+            choices: { counts, sources },
+            ciphering: { counts: typedCounts, sources: typedSources },
+          }}
           myDivisionId={division.id}
           startTopicId={typeof topic === "string" ? topic : ""}
           topicFocus={topicFocus}

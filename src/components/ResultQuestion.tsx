@@ -70,7 +70,7 @@ export function ResultQuestion({
         </>
       ) : (
         <p className="text-muted">
-          A coach took this question out.{picked && ` You picked ${picked}.`}
+          A coach took this question out.{picked && ` Your answer was ${picked}.`}
         </p>
       )}
     </section>

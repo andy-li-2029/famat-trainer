@@ -1,7 +1,7 @@
 import "server-only";
 import type { DivisionChoice } from "@/lib/account";
 import { getDivisions } from "@/lib/account";
-import { CHOICE_LETTERS, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
+import { withLetters, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
 import { createClient } from "@/lib/supabase/server";
@@ -208,7 +208,7 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
           id: question.id,
           sharedStem: question.shared_stem,
           prompt: question.prompt,
-          choices: question.choices.map((text, i) => ({ letter: CHOICE_LETTERS[i], text })),
+          choices: withLetters(question.choices),
           images: imagesForDisplay(question.images),
         },
       })),

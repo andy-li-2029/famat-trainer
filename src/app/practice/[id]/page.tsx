@@ -12,7 +12,7 @@ import { SaveQuestion } from "@/components/SaveQuestion";
 import { WithSaved } from "@/components/WithSaved";
 import { requireMember } from "@/lib/account";
 import { getPractice, type PracticeSet } from "@/lib/practice";
-import { checkAnswer } from "@/lib/practice-actions";
+import { checkAnswer, checkTypedAnswer } from "@/lib/practice-actions";
 import { questionIds } from "@/lib/results";
 import { getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "../LockedNotice";
@@ -91,7 +91,10 @@ function Question({
       </h1>
 
       <PracticeQuestion result={current} learnParams={`practice=${id}&n=${position}`}>
-        <AnswerForm key={position} check={checkAnswer.bind(null, id, position)}>
+        <AnswerForm
+          key={position}
+          check={(question?.choices === null ? checkTypedAnswer : checkAnswer).bind(null, id, position)}
+        >
           {question ? (
             <QuestionView question={question} />
           ) : (

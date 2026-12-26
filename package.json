@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:db": "node --test supabase/tests/access.test.mjs"
+    "test:db": "node --no-warnings --test supabase/tests/access.test.mjs",
+    "test:answers": "node --no-warnings --test src/lib/typed-answer.test.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

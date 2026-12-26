@@ -376,7 +376,8 @@ export function AnswerSlot({ position, children }: { position: number; children:
   const { answers, record } = runner;
   const selected = answers[position] ?? null;
   const value = useMemo(
-    () => ({ selected, onSelect: (letter: ChoiceLetter | null) => record(position, letter) }),
+    () => ({ selected, // Tests only have multiple choice, so it's always a letter.
+      onSelect: (letter: string | null) => record(position, letter as ChoiceLetter | null) }),
     [selected, record, position],
   );
   return (
