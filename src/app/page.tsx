@@ -4,11 +4,11 @@ import { requireMember } from "@/lib/account";
 import { getDailyProblem } from "@/lib/daily";
 import { getMyProgress } from "@/lib/progress";
 import { getTopicProgress } from "@/lib/topic-progress";
-import { ENOUGH_ANSWERS, percent, sortTopics } from "@/lib/topic-stats";
+import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
 import { DailyCard } from "./DailyCard";
 import { ProgressCards } from "./ProgressCards";
 
-// Home: the daily problem, your streak and points, a nudge to practice today, and your weakest topic.
+// Home: the daily problem, your streak and points, a nudge to practice today, and your lowest topic.
 export default function Home() {
   return (
     <div className="flex flex-col gap-6">
@@ -41,8 +41,7 @@ async function Progress() {
           <span className="text-sm font-semibold text-muted">Your topics</span>
           {weakest ? (
             <span className="break-words">
-              Weakest: <span className="font-semibold">{weakest.name}</span>, {percent(weakest)}%
-              right
+              Lowest: <span className="font-semibold">{weakest.name}</span>, {weakest.percent}%
             </span>
           ) : (
             <span>Answer {ENOUGH_ANSWERS} questions in a topic to see how you&apos;re doing.</span>

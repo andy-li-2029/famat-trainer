@@ -46,6 +46,7 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
       highest_number: level.highest,
       only_missed: onlyMissed,
       only_saved: onlySaved,
+      weak_topics: field(form, "weak") === "on",
       saved_in: savedIn,
     },
     // Anything that isn't a whole number falls back to the format's own length.

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { requireMember } from "@/lib/account";
 import { getTopicProgress } from "@/lib/topic-progress";
-import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
+import { ENOUGH_ANSWERS, sortTopics, weakTopics } from "@/lib/topic-stats";
 import { TopicBrowser } from "./TopicBrowser";
 
 export const metadata: Metadata = { title: "Your topics" };
@@ -24,7 +24,8 @@ export default function TopicsPage() {
 
 async function Topics() {
   const { userId, team, division } = await requireMember();
-  const { ranked, rest } = sortTopics(await getTopicProgress(team.id, division.id));
+  const topics = await getTopicProgress(team.id, division.id);
+  const { ranked, rest } = sortTopics(topics);
 
   if (ranked.length + rest.length === 0) {
     return <p>There aren&apos;t any {division.name} topics to practice yet.</p>;
@@ -33,8 +34,16 @@ async function Topics() {
     <>
       <p className="text-muted">
         {division.name}
-        {ranked.length > 0 && ", weakest first"}. Only you can see this page.
+        {ranked.length > 0 && ", lowest first"}. Only you can see this page.
       </p>
+      {weakTopics(topics).length > 0 && (
+        <Link
+          href="/practice?weak=1"
+          className="flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
+        >
+          Practice my weak topics
+        </Link>
+      )}
       {ranked.length > 0 && <TopicBrowser key={userId + division.id} topics={ranked} />}
       {rest.length > 0 && (
         <section className="flex flex-col gap-2">
@@ -62,7 +71,9 @@ async function Topics() {
       )}
       <p className="text-sm text-muted">
         Each question counts once, using your latest answer. Blanks on tests don&apos;t count, but
-        “Show answer” in practice counts as a miss.
+        “Show answer” in practice counts as a miss. The big percent is the average of all time and
+        your last 20 questions, so it can climb as you get better. Your 3 lowest topics under 80%
+        count as weak.
       </p>
     </>
   );

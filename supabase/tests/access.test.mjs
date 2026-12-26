@@ -1911,6 +1911,7 @@ describe("topic progress", () => {
   test("lists every topic with a verified question, tried or not", async () => {
     assert.deepEqual(await topics(ANA), [{
       topic_id: TOPIC, topic_name: "Made-up shared topic", answered: 0, correct: 0, first_tries: [],
+      recent_answered: 0, recent_correct: 0, percent: null, weak_rank: null,
     }]);
     assert.deepEqual(await topics(ANA, TEAM_1, id("99")), []);
   });
@@ -2328,6 +2329,246 @@ describe("saved questions", () => {
       await as(BEN, "select public.check_answer($1, 2, 'B')", [set]);
       assert.deepEqual((await responses(set)).map((r) => r.question_id).sort(), some(0, 1));
       assert.equal((await attemptRow(set)).status, "submitted");
+    });
+  });
+});
+
+describe("weak-topic practice", () => {
+  const topicRows = (who) =>
+    rows(who, "select * from public.my_topic_progress($1, $2)", [TEAM_1, DIVISION]);
+  const progress = async (who) => Object.fromEntries((await topicRows(who)).map((t) => [t.topic_name, t]));
+  /** The weak topics' names, weakest first. */
+  const weak = async (who) => (await topicRows(who)).filter((t) => t.weak_rank)
+    .sort((a, b) => a.weak_rank - b.weak_rank).map((t) => t.topic_name);
+  let next = 0;
+  let topicOf; // question id → topic name
+
+  /** Adds a topic with this many questions. Returns their ids. */
+  async function topic(name, count) {
+    const topicId = id(`7e${++next}`);
+    await as(OWNER, "insert into public.topics (id, team_id, name) values ($1, null, $2)", [topicId, name]);
+    const added = await addQuestions(count);
+    await as(OWNER, "insert into public.question_topics select unnest($1::uuid[]), $2", [added, topicId]);
+    for (const question of added) topicOf[question] = name;
+    return added;
+  }
+  /** Adds graded practice answers, in order: "110" is right, right, wrong. */
+  async function answered(who, questions, marks, { day = 1 } = {}) {
+    const attempt = id(`fe${++next}`);
+    const at = `2027-01-0${day} 10:00:00+00`;
+    await as(OWNER, `insert into public.attempts
+      (id, user_id, team_id, mode, scoring, status, submitted_at, started_at)
+      values ($1, $2, '${TEAM_1}', 'free_practice', '{}', 'submitted', $3, $3)`, [attempt, who, at]);
+    await as(OWNER, `insert into public.responses
+      (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+      select $1, q, n, 'A', substr($3, n::integer, 1) = '1', 0, $4
+      from unnest($2::uuid[]) with ordinality as list(q, n) where n <= length($3)`,
+    [attempt, questions, marks, at]);
+  }
+  const practice = async (who, { count = 10, endless = false, easyFirst = false, ...filters } = {}) =>
+    (await rows(who, "select public.start_practice($1, $2, $3::jsonb, $4, $5, $6) as id",
+      [TEAM_1, "00000000-0000-4000-8000-000000000203",
+        JSON.stringify({ division_id: DIVISION, weak_topics: true, ...filters }), count, endless, easyFirst]))[0].id;
+  const questions = async (set) => (await responses(set)).map((r) => r.question_id);
+  /** How many of the set's questions came from each topic. */
+  async function mix(set) {
+    const counts = {};
+    for (const question of await questions(set)) {
+      counts[topicOf[question]] = (counts[topicOf[question]] ?? 0) + 1;
+    }
+    return counts;
+  }
+  const others = (counts, ...names) =>
+    Object.entries(counts).reduce((sum, [name, n]) => sum + (names.includes(name) ? 0 : n), 0);
+
+  beforeEach(async () => {
+    topicOf = {};
+    await as(OWNER, "delete from public.attempts");
+    await as(OWNER, "update public.questions set verified = false");
+  });
+
+  describe("what counts as weak", () => {
+    test("the percent is the average of all time and the last 20", async () => {
+      const q = await topic("Limits", 60);
+      await answered(ANA, q, "10".repeat(20)); // 20 of 40
+      let row = (await progress(ANA)).Limits;
+      assert.deepEqual([row.answered, row.correct, row.recent_answered, row.recent_correct, row.percent],
+        [40, 20, 20, 10, 50]);
+      await answered(ANA, q.slice(40), "1".repeat(18) + "00", { day: 2 });
+      row = (await progress(ANA)).Limits;
+      // 38 of 60 is 63.3%, and 18 of 20 is 90%.
+      assert.deepEqual([row.answered, row.correct, row.recent_answered, row.recent_correct, row.percent],
+        [60, 38, 20, 18, 77]);
+    });
+
+    test("redoing an old question moves it into the last 20", async () => {
+      const q = await topic("Limits", 21);
+      await answered(ANA, q, "0" + "1".repeat(20));
+      assert.equal((await progress(ANA)).Limits.recent_correct, 20);
+      await answered(ANA, q.slice(0, 1), "0", { day: 2 });
+      const row = (await progress(ANA)).Limits;
+      assert.deepEqual([row.answered, row.recent_answered, row.recent_correct], [21, 20, 19]);
+    });
+
+    test("it needs 5 answers and has to be under 80%", async () => {
+      await answered(ANA, await topic("Four misses", 6), "0000");
+      await answered(ANA, await topic("Exactly 80", 6), "11110");
+      await answered(ANA, await topic("Under 80", 6), "11100");
+      await topic("Never tried", 6);
+      assert.deepEqual(await weak(ANA), ["Under 80"]);
+      const all = await progress(ANA);
+      assert.deepEqual([all["Exactly 80"].percent, all["Never tried"].percent], [80, null]);
+    });
+
+    test("only the 3 weakest, weakest first, and more answers wins a tie", async () => {
+      await answered(ANA, await topic("A 60", 10), "11100");
+      await answered(ANA, await topic("B 40", 10), "11000");
+      await answered(ANA, await topic("C 40, more", 10), "1111000000");
+      await answered(ANA, await topic("D 20", 10), "10000");
+      assert.deepEqual(await weak(ANA), ["D 20", "C 40, more", "B 40"]);
+      assert.deepEqual(await weak(BEN), [], "nobody else's");
+      assert.deepEqual(await weak(COACH), []);
+    });
+  });
+
+  describe("picking questions", () => {
+    /** 3 weak topics for Ana (0%, 20%, 40%), 1 strong one, and 6 she hasn't tried. */
+    async function setUp({ size = 30 } = {}) {
+      await answered(ANA, await topic("Weakest", size), "00000");
+      await answered(ANA, await topic("Weaker", size), "10000");
+      await answered(ANA, await topic("Weak", size), "11000");
+      await answered(ANA, await topic("Strong", size), "11111");
+      for (let i = 1; i <= 6; i++) await topic(`New ${i}`, size);
+      assert.deepEqual(await weak(ANA), ["Weakest", "Weaker", "Weak"]);
+    }
+
+    test("7 of 10 come from weak topics, the weakest gets the extra, and nothing repeats", async () => {
+      await setUp();
+      const had = await list(OWNER, "select question_id from public.responses");
+      for (let i = 0; i < 5; i++) {
+        const set = await practice(ANA);
+        const counts = await mix(set);
+        assert.deepEqual([counts.Weakest, counts.Weaker, counts.Weak], [3, 2, 2]);
+        const picked = await questions(set);
+        assert.equal(new Set(picked).size, 10);
+        assert.ok(picked.every((question) => !had.includes(question)), "new ones first");
+        // The other 3 come from 3 different topics.
+        assert.equal(Object.keys(counts).length, 6);
+        await as(OWNER, "delete from public.attempts where id = $1", [set]);
+      }
+    });
+
+    test("other lengths keep to about 7 in 10", async () => {
+      await setUp();
+      for (const [count, least, most] of [[5, 3, 4], [20, 14, 14], [30, 21, 21]]) {
+        const fromWeak = count - others(await mix(await practice(ANA, { count })), "Weakest", "Weaker", "Weak");
+        assert.ok(fromWeak >= least && fromWeak <= most, `${fromWeak} of ${count}`);
+        await as(OWNER, "delete from public.attempts where status = 'in_progress'");
+      }
+    });
+
+    test("the rest lean toward topics with under 5 answers", async () => {
+      await answered(ANA, await topic("Weak", 30), "00000");
+      for (let i = 1; i <= 4; i++) await answered(ANA, await topic(`Known ${i}`, 30), "11111");
+      for (let i = 1; i <= 4; i++) await topic(`New ${i}`, 30);
+      let fromNew = 0;
+      for (let i = 0; i < 40; i++) {
+        const set = await practice(ANA);
+        const counts = await mix(set);
+        assert.equal(counts.Weak, 7);
+        fromNew += others(counts, "Weak", "Known 1", "Known 2", "Known 3", "Known 4");
+        await as(OWNER, "delete from public.attempts where id = $1", [set]);
+      }
+      // 120 picks. No leaning would give about 60.
+      assert.ok(fromNew > 68 && fromNew < 115, `${fromNew} of 120`);
+    });
+
+    test("when weak topics run out, others fill in, and the other way around", async () => {
+      await answered(ANA, await topic("Weak", 6), "00000");
+      await topic("New", 30);
+      assert.deepEqual(await mix(await practice(ANA)), { Weak: 6, New: 4 });
+      await as(OWNER, "update public.questions set verified = false where id = any($1::uuid[])",
+        [Object.keys(topicOf).filter((q) => topicOf[q] === "New")]);
+      await as(OWNER, "delete from public.attempts where status = 'in_progress'");
+      assert.deepEqual(await mix(await practice(ANA)), { Weak: 6 });
+    });
+
+    test("with nothing weak yet it spreads out over the topics", async () => {
+      for (let i = 1; i <= 10; i++) await topic(`New ${i}`, 12);
+      const counts = await mix(await practice(BEN));
+      assert.equal(Object.keys(counts).length, 10, "one from each");
+    });
+
+    test("it works with questions that have two topics or none", async () => {
+      const both = await topic("Weak", 8);
+      await answered(ANA, both, "00000");
+      const other = await topic("Other", 8);
+      const [{ id: weakId }] = await rows(OWNER, "select id from public.topics where name = 'Weak'");
+      await as(OWNER, "insert into public.question_topics select unnest($1::uuid[]), $2", [other.slice(0, 4), weakId]);
+      await addQuestions(4);
+      const picked = await questions(await practice(ANA, { count: 100 }));
+      assert.deepEqual([picked.length, new Set(picked).size], [20, 20]);
+    });
+
+    test("it goes with the other filters, and never picks unverified or another team's", async () => {
+      await setUp({ size: 8 });
+      const missed = await questions(await practice(ANA, { only_missed: true, count: 100 }));
+      assert.equal(missed.length, 12);
+      assert.ok(missed.every((q) => topicOf[q].startsWith("Weak")));
+      await as(OWNER, "update public.questions set verified = false where id = any($1::uuid[])", [missed]);
+      const rest = await questions(await practice(ANA, { count: 100 }));
+      assert.equal(rest.length, 80 - 12);
+      assert.ok(!rest.some((q) => missed.includes(q) || q === Q_TEAM_2));
+    });
+
+    test("easy to hard still orders the set", async () => {
+      await setUp();
+      await as(OWNER, `update public.questions set source_detail = '#' || (1 + floor(random() * 30))::integer
+        where verified`);
+      const set = await practice(ANA, { easyFirst: true });
+      const numbers = (await rows(OWNER, `select private.question_number(q.source_detail) as n
+        from public.responses r join public.questions q on q.id = r.question_id
+        where r.attempt_id = $1 order by r.position`, [set])).map((r) => r.n);
+      assert.ok(numbers.every((n) => n !== null));
+      assert.deepEqual(numbers, [...numbers].sort((a, b) => a - b));
+    });
+
+    test("an unlimited set takes turns, about 7 in 10 from weak topics", async () => {
+      await setUp();
+      const set = await practice(ANA, { count: null, endless: true });
+      // Half right keeps all three weak.
+      for (let n = 1; n < 60; n++) {
+        const [{ question_id }] = await rows(OWNER,
+          "select question_id from public.responses where attempt_id = $1 and position = $2", [set, n]);
+        const right = !topicOf[question_id].startsWith("Weak") || n % 2 === 0;
+        await as(ANA, "select public.check_answer($1, $2, $3)", [set, n, right ? "B" : "A"]);
+      }
+      const counts = await mix(set);
+      const parts = [counts.Weakest, counts.Weaker, counts.Weak];
+      const fromWeak = parts.reduce((a, b) => a + b);
+      assert.ok(fromWeak >= 28 && fromWeak <= 55, `${fromWeak} of 60`);
+      assert.ok(Math.min(...parts) >= 7, `shared out: ${parts}`);
+    });
+
+    test("an unlimited set notices when a topic stops being weak", async () => {
+      await answered(ANA, await topic("Weak", 60), "00000");
+      await topic("Other", 60);
+      const set = await practice(ANA, { count: null, endless: true });
+      let n = 1;
+      while ((await weak(ANA)).includes("Weak") && n < 60) {
+        await as(ANA, "select public.check_answer($1, $2, 'B')", [set, n++]);
+      }
+      assert.ok(n < 60, "it got off the list");
+      const { answered: total, correct } = (await progress(ANA)).Weak;
+      assert.ok(total >= 20 && total - correct === 5, `${correct} of ${total}`);
+    });
+
+    test("nobody can call the picking functions directly", async () => {
+      for (const who of [ANA, COACH, "anon"]) {
+        for (const call of ["practice_matches(null, '{}')", "pick_weak_topics(null, '{}', 1, 0)"]) {
+          await assert.rejects(as(who, `select * from private.${call}`), /permission denied/);
+        }
+      }
     });
   });
 });

@@ -225,7 +225,7 @@ student chooses when they start:
 |---|---|
 | `mock` | A division |
 | `topic` | A division, then one topic in it |
-| `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed or saved, how many questions, and the order |
+| `free_practice` | A division, and if they want: a topic, a contest or one test, a range of question numbers, only ones they missed or saved, a focus on their weak topics, how many questions, and the order |
 
 A format can fill in `division_id` or `topic_id` (ids from those tables), and then the app
 skips that choice. Real topic names never go in the public repo, so there's one shared
@@ -282,6 +282,19 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
   `source_question_counts(team)` (single tests). Both run as the caller (RLS applies).
 - **Two versions of `start_practice` exist for now.** The app uses the one that takes `filters`.
   Remove the older one in a later migration, once the live app has updated.
+
+**Weak-topic practice** (task 3.2) is the `weak_topics` filter of `start_practice`. The numbers below
+are our own picks, not FAMAT rules.
+
+- **What's weak** comes from `my_topic_progress`, the same function "Your topics" uses: the 3 lowest
+  topics under 80%, with at least 5 answers each.
+- **The percent** is the average of all time and the last 20 questions in that topic. All time alone
+  would take over 100 questions to notice someone got better, and 20 alone is too much luck.
+- **About 7 in 10 questions** come from the weak topics, shared out evenly, and the weakest gets any
+  extra. The rest come from other topics, 3 times as likely from ones with under 5 answers, so we
+  find out whether those are weak too. If one side runs out, the other fills in.
+- **Unlimited sets** work this out again for each question. Other sets do it once, at the start.
+- It works with every other filter. The app turns the Topic menu off, since this picks the topics.
 
 **The daily problem** (task 2.11) is one question per division each day, the same for everyone in it.
 `daily_questions` remembers which question goes with which day. Nobody can read or write that table

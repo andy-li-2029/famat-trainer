@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { GRAPH_WINDOW, graphPoints, percent, type TopicProgress } from "@/lib/topic-stats";
+import { GRAPH_WINDOW, graphPoints, type TopicProgress } from "@/lib/topic-stats";
 import { TopicGraph } from "./TopicGraph";
+
+const share = (right: number, total: number) => `${Math.round((100 * right) / total)}%`;
 
 /** One topic's graph at the top, and the list that picks which topic it shows. */
 export function TopicBrowser({ topics }: { topics: TopicProgress[] }) {
@@ -63,10 +65,14 @@ export function TopicBrowser({ topics }: { topics: TopicProgress[] }) {
               <span className="min-w-0">
                 <span className="block font-semibold break-words">{topic.name}</span>
                 <span className="block text-sm text-muted">
-                  {topic.correct} of {topic.answered} right
+                  {topic.weakRank !== null && "Weak · "}
+                  {topic.answered > topic.recentAnswered
+                    ? `All time ${share(topic.correct, topic.answered)} · Last ${topic.recentAnswered}: ${share(topic.recentCorrect, topic.recentAnswered)}`
+                    : // They haven't done over 20, so both would be the same.
+                      `${topic.correct} of ${topic.answered} right`}
                 </span>
               </span>
-              <span className="shrink-0 text-lg font-semibold">{percent(topic)}%</span>
+              <span className="shrink-0 text-lg font-semibold">{topic.percent}%</span>
             </button>
           </li>
         ))}
