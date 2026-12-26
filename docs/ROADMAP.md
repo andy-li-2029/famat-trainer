@@ -111,8 +111,8 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 
 | ✓ | # | Task | Hours | Who | Done |
 |---|---|---|---|---|---|
-| [ ] | 2.1 | Coach dashboard: who practiced this week, scores by student | 5 | | |
-| [ ] | 2.2 | Coach dashboard: scores by topic (team and per student) | 3 | | |
+| [x] | 2.1 | Coach dashboard: every division side by side, who practiced this week, trends over time, and a page for each student (topics first, mock scores closed at the bottom) | 5 | Andy | Dec 26 |
+| [x] | 2.2 | Coach dashboard: topics (division and student), most-missed questions, and what came up most on past contests | 3 | Andy | Dec 26 |
 | [x] | 2.4 | Weak-topic report for students (accuracy by topic, with a graph) | 4 | Andy | Dec 25 (#36) |
 | [ ] | 2.5 | Levels per topic | 3 | | |
 | [ ] | 2.6 | Badges (a small set, ~10, defined as data) | 4 | | |
@@ -130,7 +130,7 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 **Order and scope (Andy, Dec 25, 2026).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
 
-1. Left to build: a simple coach dashboard (2.1, 2.2), levels (2.5) and badges (2.6).
+1. Left to build: levels (2.5) and badges (2.6). The coach dashboard (2.1, 2.2) is built.
 2. After break, ask before changing them: Coach about the dashboard, the team about levels and badges.
 3. Weak-topic practice (3.2) moved up from Phase 3 and is done. Assigned practice (2.3) and speed and
    mental math (2.8) moved to Phase 3. Moved tasks keep their old numbers.

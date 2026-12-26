@@ -249,7 +249,7 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
   #27 and #28.
 
 **Phase 2 so far (and 3.2)**
-- **Andy:** topic accuracy (2.4), solo ciphering (2.7), problem reports (2.9), more themes and fonts
+- **Andy:** the coach dashboard (2.1, 2.2), topic accuracy (2.4), solo ciphering (2.7), problem reports (2.9), more themes and fonts
   (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
   (2.15), leaderboard splits and boards (2.16) and weak-topic practice (3.2). PRs #23, #24 and #35–#46.
 
