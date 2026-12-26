@@ -12,6 +12,8 @@ due, and how credit is recorded. Task owners are in the `Who` column of
 
 This is a starting split, not a contract. If one of us is ahead or stuck, we move
 tasks between us, and update the `Who` column in the same PR (see "Credit" below).
+**The task lists below are the Dec 18 plan.** What really happened is in `docs/ROADMAP.md` and in
+"What each person built" at the end.
 
 ---
 
@@ -29,7 +31,7 @@ tasks between us, and update the `Who` column in the same PR (see "Credit" below
 | # | Task | Hours | Why together |
 |---|---|---|---|
 | 1.1 | Project skeleton + first deploy | 3 | You both need to understand the base everything sits on |
-| 1.3 | Database schema v1 + security rules (RLS) | 4 | The schema shapes both roles' features; design it as a pair |
+| 1.3 | Database schema v1 + security rules (RLS) (**built by Andy, Dec 21**) | 4 | The schema shapes both roles' features; design it as a pair |
 
 Do these on a call or in person, taking turns driving (one types, one reviews live).
 Task 1.4 (seed data) goes to Role 1 because it comes straight from the topic list.
@@ -113,7 +115,7 @@ day, the math display, the themes, and the points, streaks and leaderboard.
 | 1.14 | Results screen (**moved to Andy, Dec 24**) | 2 |
 | 1.15 | Points and daily streaks | 2 |
 | 1.16 | Team leaderboard | 2 |
-| 1.17 | Half of device testing | 2.5 |
+| 1.17 | Half of device testing (**done by Andy, Dec 25**) | 2.5 |
 | | **Own code** | **23.5** |
 | | Plus shared 1.1 + 1.3 | 7 |
 | | **Total code, with the usual 1.3x overrun** | **~40** |
@@ -123,6 +125,7 @@ day, the math display, the themes, and the points, streaks and leaderboard.
 2.12 free-response input, 2.7 ciphering, 2.8 speed + mental math, 2.4 weak-topic
 report, 2.5 levels, 2.6 badges, 2.10 more themes + text size, 2.11 Problem of the
 Day, 3.1 async duels, 3.2 adaptive practice, 3.3 AI hints.
+(**Built by Andy, Dec 25:** 2.4, 2.7, 2.10, 2.11, 2.12 and 3.2.)
 
 ### Skills you'd learn
 
@@ -219,7 +222,29 @@ written down now, not remembered later.
 
 ## What each person built
 
-_(Fill in at the end of each phase.)_
+From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of each phase.
+
+**Planning (Phase 0, Dec 13–20)**
+- **Andy:** the project rules, first roadmap, data model, FAMAT rules and role plan. PRs #1–#5 here,
+  and #1, #2, #3 and #5 in the archived repo.
+- **Shawn:** Windows setup steps, his hours and his role choice (#4 in the archived repo). He also
+  merged three of Andy's planning PRs there (#2, #3, #5).
+
+**Phase 1**
+- **Andy:** the database and its security rules (1.3), starting data (1.4), login (1.5), joining a
+  team (1.6), team page (1.7), question upload and pictures (1.9), question bank (1.10), timed-test
+  engine and mock tests (1.11), free practice (1.12), results (1.14), device testing (1.17), and the
+  first deploy (1.1). PRs #9, #11–#22, #25, #26 and #29–#34.
+- **Shawn:** the app skeleton (1.1), themes, layout and navigation (1.2), question display with math
+  (1.8), topic tests (1.13), points and streaks (1.15), and the leaderboard (1.16). PRs #6, #7, #8,
+  #27 and #28.
+
+**Phase 2 so far (and 3.2)**
+- **Andy:** topic accuracy (2.4), solo ciphering (2.7), problem reports (2.9), more themes and fonts
+  (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
+  (2.15), leaderboard splits and boards (2.16) and weak-topic practice (3.2). PRs #23, #24 and #35–#46.
+
+**Outside this repo:** Andy does the question data work, in a private repo.
 
 ---
 
