@@ -141,7 +141,12 @@ live group ciphering). Question 0 shows up only in untimed practice.
   value, but not simplified."
 - A rounded decimal is a different value, so `1.414` is wrong for `√2`.
 - Order never matters: `√2 - 1` and `-1 + √2` are the same. So are `3 or 5` and `5 or 3`.
-  A point like `(3, 4)` keeps its order.
+  A point like `(3, 4)` keeps its order. So do three or more capital letters, like `PRQ`.
+- Units get a message asking to leave them out, not a wrong answer. Degree and dollar signs
+  are ignored, so `20°` is `20`.
+- `f(x) =`, `y' =` or `x =` in front can be left out, but not mixed up with another one.
+- Intervals join with `∪` (or a capital U). A matrix is `[1, 2; 3, 4]`, a vector is
+  `<1, 2>`, a time is `6:00 PM`, and a log with a base is `log_2(7)`.
 
 ## Where questions come from
 

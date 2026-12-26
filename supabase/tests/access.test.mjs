@@ -1205,7 +1205,8 @@ describe("free practice", () => {
 
     test("the database and the app agree on what's right", async () => {
       const answers = ["1/2", "2/4", "0.5", "√8", "2√2", "3 or 5", "5, 3", "(3,5)", "x=5", "y=5", "5", "2x+2", "2(x+1)",
-        "ln(4)", "2ln(2)", "no solution", "∞", "-∞", "1/2598960", "1/2598961", "3^40", "2+3i, 2-3i", "2±3i", "x>3", "3<x", "0", "10^300"];
+        "ln(4)", "2ln(2)", "no solution", "∞", "-∞", "1/2598960", "1/2598961", "3^40", "2+3i, 2-3i", "2±3i", "x>3", "3<x", "0", "10^300",
+        "(1,2) ∪ (3,4)", "(3,4) U (1,2)", "[1,2;3,4]", "[1,3;2,4]", "6:00 PM", "6 pm", "<1,2>", "θ", "f(x)=2x+2", "7^1503", "7*7^1502", "PRQ", "QRP"];
       for (const exact of [false, true]) {
         for (const accepted of answers) {
           for (const given of answers) {
