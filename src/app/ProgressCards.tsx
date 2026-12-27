@@ -29,7 +29,7 @@ export function ProgressCards({ progress }: { progress: Progress }) {
       </div>
       <p className="text-sm text-muted">
         A test earns its FAMAT score. In practice, a question earns 5 points
-        the first time you get it right. The daily problem earns 5 points too.
+        the first time you get it right each season. The daily problem earns 5 points too.
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row">

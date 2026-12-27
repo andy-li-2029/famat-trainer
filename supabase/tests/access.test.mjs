@@ -1394,7 +1394,7 @@ describe("free practice", () => {
     assert.equal((await attemptRow(attempt)).status, "submitted");
   });
 
-  test("a practice question pays only the first time you get it right", async () => {
+  test("a practice question pays only the first time you get it right each season", async () => {
     await hideOthers();
     const [only] = await addQuestions(1);
     const earned = async (who) => (await rows(OWNER,
@@ -1407,6 +1407,16 @@ describe("free practice", () => {
     assert.equal(await earned(BEN), before + 5);
     await answer(BEN, "B");
     assert.equal(await earned(BEN), before + 5, "right again pays nothing");
+
+    // Move everything so far to just before this season started.
+    const start = `private.season_start('${TEAM_1}', now())`;
+    await as(OWNER, `update public.responses set graded_at = ${start} - interval '1 minute' where graded_at is not null`);
+    assert.equal(await earned(BEN), before + 5, "moving the dates pays nothing by itself");
+    await answer(BEN, "B");
+    assert.equal(await earned(BEN), before + 10, "a new season pays again");
+    await answer(BEN, "B");
+    assert.equal(await earned(BEN), before + 10, "but only once");
+
     const anas = await earned(ANA);
     await as(OWNER, "update public.attempts set status = 'submitted', submitted_at = now(), score = 0 where id = $1", [ATTEMPT_OPEN]);
     await answer(ANA, "B");
@@ -3203,7 +3213,7 @@ describe("solo ciphering", () => {
     assert.deepEqual(await had(BEN), fresh.sort());
   });
 
-  test("a question only pays the first time they get it right, in practice or ciphering", async () => {
+  test("a question only pays the first time they get it right in a season, in practice or ciphering", async () => {
     const practice = (await rows(BEN, "select public.start_practice($1, $2, $3::jsonb, 1) as id",
       [TEAM_1, "00000000-0000-4000-8000-000000000203",
         JSON.stringify({ division_id: DIVISION, question_type: "free_response" })]))[0].id;
@@ -3220,6 +3230,10 @@ describe("solo ciphering", () => {
     };
     assert.deepEqual(await play(), Array(9).fill({ amount: 12, reason: "Ciphering question" }));
     assert.deepEqual(await play(), []);
+
+    await as(OWNER, `update public.responses set graded_at = private.season_start('${TEAM_1}', now()) - interval '1 minute'
+      where graded_at is not null`);
+    assert.deepEqual(await play(), Array(10).fill({ amount: 12, reason: "Ciphering question" }), "a new season pays again");
   });
 
   test("stopping early keeps the points so far, and a round with nothing done doesn't count", async () => {

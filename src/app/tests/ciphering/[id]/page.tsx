@@ -93,7 +93,7 @@ function Start({ id, round }: { id: string; round: CipheringRound }) {
         </li>
         <li>You get one try on each question, and then you see the answer.</li>
         <li>The clock doesn&apos;t stop if you leave or refresh. Take a break between questions instead.</li>
-        <li>Leaderboard points only count the first time you get a question right.</li>
+        <li>Leaderboard points only count the first time you get a question right each season.</li>
       </ul>
       <ReadyButton id={id} position={1} label="I'm ready" />
       <StopRound id={id} points={null} />
