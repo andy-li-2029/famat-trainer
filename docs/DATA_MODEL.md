@@ -395,15 +395,17 @@ points ever (tasks 1.16, 2.16 and 2.17).
 
 - **Points match FAMAT scoring** (changed Dec 25, 2026; it was 10 per right answer). A test
   earns exactly its score: +5 right, 0 wrong, +1 blank. Practice earns 5
-  for each question, the first time the student gets it right in practice. The daily problem
+  for each question, the first time the student gets it right that season. The daily problem
   earns the same 5, even if they'd already gotten that question right in practice.
   The catch we accepted: an empty 30-question test earns 30 points.
 - **New formats pay their own score.** The points are copied from the graded score, never set
   separately, so ciphering's 12/8/4 works the same way. Each ledger row links to its
   attempt, which knows the format, so a separate ciphering or team leaderboard stays possible.
-- **Practice and ciphering pay once per question**, the first time they get it right in either one.
-  Otherwise someone could memorize a few answers and type them in for 12 points each, over and over.
-  The round's own score still counts every right answer.
+- **Practice and ciphering pay once per question each season** (changed Dec 27, 2026; it was once
+  ever), the first time they get it right in either one. Without a limit, someone could memorize a few
+  answers and type them in for 12 points each, over and over. Starting over each season means someone
+  who practices Mu two years in a row can earn points both years. The round's own score still counts
+  every right answer.
 - **A streak day** is any day with a handed-in test or a checked practice or ciphering question, in the
   team's time zone. A quit test doesn't count. The streak stays alive until midnight: if you
   haven't practiced yet today, it counts back from yesterday.
