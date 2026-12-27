@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -35,6 +36,15 @@ function separateDisplayMath(text: string) {
   );
 }
 
+/** Wide tables scroll sideways in their own box instead of stretching a phone screen. */
+function ScrollingTable({ children }: { children?: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table>{children}</table>
+    </div>
+  );
+}
+
 export function MathText({ text, inline = false }: Props) {
   const markdown = (
     <ReactMarkdown
@@ -54,7 +64,7 @@ export function MathText({ text, inline = false }: Props) {
       components={
         inline
           ? { p: ({ children }) => <span className="block">{children}</span> }
-          : undefined
+          : { table: ScrollingTable }
       }
     >
       {separateDisplayMath(text)}
