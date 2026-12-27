@@ -103,7 +103,7 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [ ] | Convert the tests into questions the app can use, checked against the answer keys (with Claude Code) | Andy | started Dec 20, ongoing |
 | [x] | Topic lists for Alpha, Theta and Mu, and a topic on nearly every question loaded | Andy | Dec 25 |
 | [x] | Load the questions into the app | Andy | Dec 22–25 |
-| [ ] | Check questions by hand and mark them verified. Students only see verified ones, and Andy has checked every one so far | Andy | ongoing |
+| [ ] | Check questions and mark them verified. Students only see verified ones. Every answer was compared with the official key: Claude solved each question first, then the two were compared. Andy read through many of the questions one by one, and on Dec 26 a second blind check of a random sample found no wrong answers, so Andy approved the rest that matched the key as one batch. What's left is checked by hand | Andy | ongoing |
 
 ---
 
