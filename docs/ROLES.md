@@ -256,7 +256,8 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
 **Question data (private repo)**
 - **Andy:** all of it. He gathered the tests and answer keys, agreed the rules with Coach, worked out
   what each test was, ran the conversion with Claude Code, built the topic lists, loaded the
-  questions, and has checked every question verified so far. The steps are in `docs/ROADMAP.md`.
+  questions, read through many of them one by one, and decided how the rest get checked (with Claude
+  Code, against the official keys). The steps are in `docs/ROADMAP.md`.
 
 **Merged pull requests by Dec 25, 2026**
 
@@ -267,7 +268,8 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
 | **Total** | **160** | **5** |
 
 A pull request can be large or small, so these show who did the work, not exactly how much.
-On the live app, every practice set, test and question check so far was done from Andy's account.
+On the live app, every practice set, test and one-by-one question check so far was done from Andy's
+account.
 
 **Direction (Andy's account; it's in their messages, not on GitHub)**
 - Andy started nearly every step, and Shawn's PRs came after Andy asked for them.
