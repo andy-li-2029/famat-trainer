@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { TextLink } from "@/components/AuthForm";
 import { LevelIcon } from "@/components/LevelIcon";
+import { PointsRules } from "@/components/PointsRules";
 import { levelFor } from "@/lib/levels";
 import { days, type Progress } from "@/lib/progress";
 
@@ -25,12 +27,10 @@ export function ProgressCards({ progress }: { progress: Progress }) {
           <p className="text-sm text-muted">
             {next ? `${toGo.toLocaleString("en-US")} points to ${next.name}` : "The top level!"}
           </p>
+          <TextLink href="/levels">See all levels</TextLink>
         </Stat>
       </div>
-      <p className="text-sm text-muted">
-        A test earns its FAMAT score. In practice, a question earns 5 points
-        the first time you get it right each season. The daily problem earns 5 points too.
-      </p>
+      <PointsRules />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link

@@ -126,7 +126,8 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | 2.15 | "Teach me this": lessons and step-by-step explanations, uploaded and checked by a person | 4 | Andy | Dec 24 (#23, #24) |
 | [x] | 2.16 | Leaderboard splits and boards: tap a name to see where their points came from, one board for each kind, and a daily problem count (this week's days on Home, most solved on its own board) | 3 | Andy | Dec 25 (#46) |
 | [x] | 2.17 | Leaderboard by division (switch divisions on and off), one dropdown for the boards, and "This season" (from August 1) in place of "All time" | 2 | Andy | Dec 26 (#51) |
-| | | **Total** | **42** | | |
+| [x] | 2.18 | Levels page: all ten levels with their icons and points, and where you are, linked from Home and the leaderboard | 1 | Andy | Dec 27 (#55) |
+| | | **Total** | **43** | | |
 
 **Order and scope (Andy, Dec 25, 2026).** The aim is to finish Phase 2 over
 winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
