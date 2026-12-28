@@ -20,7 +20,6 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
   const level = LEVELS.find(({ id }) => id === field(form, "level")) ?? LEVELS[0];
   const onlyMissed = field(form, "missed") === "on";
   const topicId = field(form, "topic");
-  const sourceId = field(form, "source");
   const length = field(form, "length");
   // The form remembers its dropdowns by itself. These go back so the rest stays filled in.
   const refill = { level: level.id, onlyMissed };
@@ -41,7 +40,6 @@ export async function startPractice(_: FormState, form: FormData): Promise<FormS
     filters: {
       division_id: divisionId,
       topic_id: isId(topicId) ? topicId : null,
-      source_id: isId(sourceId) ? sourceId : null,
       contest: CONTESTS.find(({ id }) => id === field(form, "contest"))?.id ?? null,
       lowest_number: level.lowest,
       highest_number: level.highest,

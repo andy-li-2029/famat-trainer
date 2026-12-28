@@ -4,6 +4,7 @@ import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
 import { requireMember } from "@/lib/account";
 import { getCipheringFormat, getOpenRound } from "@/lib/ciphering";
+import { getRealTests } from "@/lib/real-tests";
 import { getPastTests } from "@/lib/results";
 import {
   getMockFormats,
@@ -12,10 +13,8 @@ import {
   getTopicFormats,
   getUnfinished,
 } from "@/lib/timed-set";
-import { CipheringStartForm } from "./CipheringStartForm";
-import { StartForm } from "./StartForm";
+import { TestForm, type Kind } from "./TestForm";
 import { TestList } from "./TestList";
-import { TopicStartForm } from "./TopicStartForm";
 
 export const metadata: Metadata = { title: "Tests" };
 
@@ -53,6 +52,20 @@ async function Tests() {
     getReadyDivisions(team.id, "ciphering"),
     getOpenRound(userId, team.id),
   ]);
+  // Needs the formats, which say how many questions a real test can be missing.
+  const realTests = await getRealTests(team.id, {
+    mock: formats[0] ?? null,
+    topic: topicFormats[0] ?? null,
+    ciphering,
+  });
+  const kinds: Kind[] = [
+    ...formats.map((format) => ({ mode: "mock" as const, format })),
+    ...topicFormats.map((format) => ({ mode: "topic" as const, format })),
+  ];
+  // Left out during a round, and until someone has checked a ciphering question.
+  if (ciphering && !round && typed.some(({ ready }) => ready > 0)) {
+    kinds.push({ mode: "ciphering", format: ciphering });
+  }
   return (
     <>
       {unfinished && (
@@ -73,31 +86,18 @@ async function Tests() {
           link="Go back to your round"
         />
       )}
-      {formats.map((format) => (
-        <StartForm
-          key={`${userId}-${format.id}`} // a fresh form for each person (see setup/page.tsx)
-          format={format}
+      {kinds.length > 0 ? (
+        <TestForm
+          key={userId} // a fresh form for each person (see setup/page.tsx)
+          kinds={kinds}
           divisions={divisions}
-          myDivisionId={division.id}
-        />
-      ))}
-      {topicFormats.map((format) => (
-        <TopicStartForm
-          key={`${userId}-${format.id}`}
-          format={format}
-          divisions={divisions}
+          cipheringDivisions={typed}
           topics={topics}
+          realTests={realTests}
           myDivisionId={division.id}
         />
-      ))}
-      {/* It stays off the page until someone has checked a ciphering question. */}
-      {ciphering && !round && typed.some(({ ready }) => ready > 0) && (
-        <CipheringStartForm
-          key={`${userId}-${ciphering.id}`}
-          format={ciphering}
-          divisions={typed}
-          myDivisionId={division.id}
-        />
+      ) : (
+        <p>Tests are turned off right now.</p>
       )}
       {recent.length > 0 && (
         <section className="flex flex-col gap-2">

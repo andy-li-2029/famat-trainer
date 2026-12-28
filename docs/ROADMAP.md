@@ -50,7 +50,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 | [x] | 1.9 | Bulk upload: CSV/JSON template, validate, preview, import; images by filename | 6 | Andy | Dec 22–25 (#15, #33, #34) |
 | [x] | 1.10 | Question bank admin page: search, edit one question, verify/unverify | 3 | Andy | Dec 22 (#16) |
 | [x] | 1.11 | Timed-set engine: start set, timer, save answers, submit, server-side scoring | 6 | Andy | Dec 24 (#19, #20, #21) |
-| [x] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Source = one test, or a contest: regionals and statewides are grouped by month, because the month decides the topics. Students also pick how many (5 to 30, or unlimited) and the order (mixed, or easy to hard) | 3 | Andy | Dec 24–25 (#25, #26, #30, #32) |
+| [x] | 1.12 | Free practice with filters (division, topic, difficulty, source, missed before). Difficulty = question number on the original test: 1–10, 11–20, 21–30 (see DATA_MODEL.md). Source = a contest (picking one test moved to 3.10): regionals and statewides are grouped by month, because the month decides the topics. Students also pick how many (5 to 30, or unlimited) and the order (mixed, or easy to hard) | 3 | Andy | Dec 24–25 (#25, #26, #30, #32) |
 | [x] | 1.13 | Mock test and topic test as presets of the engine (mock test done with 1.11; topic test picker built, and topics show up once they're loaded and questions are tagged) | 2 | Shawn | Dec 24 (#28) |
 | [x] | 1.14 | Results screen: right/wrong, correct answer, solution, score breakdown | 2 | Andy | Dec 24 (#22) |
 | [x] | 1.15 | Points and daily streaks (Andy changed the point values to match FAMAT scoring on Dec 25, #29) | 2 | Shawn | Dec 24 (#27) |
@@ -144,6 +144,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
 | ✓ | # | Task | Hours | Who | Done |
 |---|---|---|---|---|---|
 | [x] | 3.2 | Weak-topic practice: "Focus on my weak topics" in practice picks about 7 of every 10 questions from your 3 weakest topics | 5 | Andy | Dec 25 (#42) |
+| [x] | 3.10 | Real past tests: on Tests, pick a random mix or a whole real test (individual, topic or ciphering), in its own order. One form instead of three. A retake only pays for questions you hadn't gotten right yet that season | 4 | Andy | Dec 27 (#56) |
 | [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer). Needs Coach's OK first | 12 | | |
 | [ ] | 3.9 | Live group ciphering with the sliding scale. Needs Coach's OK first | 6 | | |
 | [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | | |
@@ -154,7 +155,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
 | [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | | |
 | [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | | |
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
-| | | **Total** | **77** | | |
+| | | **Total** | **81** | | |
 
 **Order (Andy, Dec 25, 2026).** Phase 3 starts as soon as Phase 2 is done.
 
@@ -167,7 +168,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
   20+ hours and more things that break on school Wi-Fi. Build async duels first; go
   real-time only if people love them.
 - **Bowl rounds, Hustle and live ciphering** all need several devices to stay in sync.
-  Build that "live session" machinery once, then reuse it for all three. At 77 hours,
+  Build that "live session" machinery once, then reuse it for all three. At 81 hours,
   Phase 3 is more than one spring holds: pick the 3 to 4 tasks the team wants most.
 - **AI hints** cost money per use and send question text to an outside company. Fine for
   question text, but never send student names or emails.

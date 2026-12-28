@@ -13,6 +13,8 @@ export type CipheringFormat = {
   name: string;
   question_count: number;
   scoring: TimeScoring;
+  /** The fewest questions a real past round can have and still be offered. Null means none are. */
+  real_test_minimum: number | null;
 };
 
 /** How ciphering is set up, or null if a coach has turned it off. */
@@ -20,7 +22,7 @@ export async function getCipheringFormat(): Promise<CipheringFormat | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("set_templates")
-    .select("id, name, question_count, scoring")
+    .select("id, name, question_count, scoring, real_test_minimum")
     .eq("mode", "ciphering")
     .eq("is_active", true)
     .not("question_count", "is", null)
@@ -76,6 +78,8 @@ export type CipheringRound = {
   /** How many questions the round has in all. */
   total: number;
   scoring: TimeScoring;
+  /** The real round it is, or null for a random mix. */
+  testName: string | null;
   /** How long the open question has been open, by the database's clock. Null if none is open. */
   usedMs: number | null;
   /** The ones they've gotten to so far. An open one is last, and isn't checked yet. */
@@ -94,7 +98,7 @@ export async function getRound(userId: string, id: string): Promise<CipheringRou
   const { data, error } = await supabase
     .from("attempts")
     .select(
-      `status, score, scoring, round:ciphering_rounds(question_count), responses(graded_at, ${RESPONSE_COLUMNS})`,
+      `status, score, scoring, source:sources(name), round:ciphering_rounds(question_count), responses(graded_at, ${RESPONSE_COLUMNS})`,
     )
     .eq("id", id)
     .eq("user_id", userId)
@@ -104,6 +108,7 @@ export async function getRound(userId: string, id: string): Promise<CipheringRou
         status: CipheringRound["status"];
         score: number | null;
         scoring: TimeScoring;
+        source: { name: string } | null;
         round: { question_count: number };
         responses: (ResponseRow & { graded_at: string | null })[];
       },
@@ -118,6 +123,7 @@ export async function getRound(userId: string, id: string): Promise<CipheringRou
     score: data.score ?? questions.reduce((sum, { points }) => sum + points, 0),
     total: data.round.question_count,
     scoring: data.scoring,
+    testName: data.source?.name ?? null,
     usedMs: clock.data as number | null,
     questions,
   };

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
 import { requireMember } from "@/lib/account";
-import { getOpenPractice, getPracticeCounts, getPracticeFormat, getSourceChoices } from "@/lib/practice";
+import { getOpenPractice, getPracticeCounts, getPracticeFormat } from "@/lib/practice";
 import { getFolders, hasSaved } from "@/lib/saved";
 import { getReadyDivisions, getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "./LockedNotice";
@@ -38,13 +38,11 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   // The database refuses too. This just says so before they try.
   if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
 
-  const [format, divisions, counts, sources, typedCounts, typedSources, open, anySaved, folders] = await Promise.all([
+  const [format, divisions, counts, typedCounts, open, anySaved, folders] = await Promise.all([
     getPracticeFormat(),
     getReadyDivisions(team.id),
     getPracticeCounts(team.id, "choices"),
-    getSourceChoices(team.id, "choices"),
     getPracticeCounts(team.id, "ciphering"),
-    getSourceChoices(team.id, "ciphering"),
     getOpenPractice(userId, team.id),
     hasSaved(),
     getFolders(),
@@ -84,10 +82,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
           key={`${userId}|${topic}|${weak}`}
           format={format}
           divisions={divisions}
-          questions={{
-            choices: { counts, sources },
-            ciphering: { counts: typedCounts, sources: typedSources },
-          }}
+          questions={{ choices: counts, ciphering: typedCounts }}
           myDivisionId={division.id}
           startTopicId={typeof topic === "string" ? topic : ""}
           topicFocus={topicFocus}

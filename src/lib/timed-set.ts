@@ -21,6 +21,8 @@ export type TestFormat = {
   question_count: number;
   time_limit_seconds: number;
   scoring: Scoring;
+  /** The fewest questions a real past test can have and still be offered. Null means none are. */
+  real_test_minimum: number | null;
 };
 
 /** The mock tests this team can take. */
@@ -33,7 +35,7 @@ async function getFormats(mode: "mock" | "topic"): Promise<TestFormat[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("set_templates")
-    .select("id, name, question_count, time_limit_seconds, scoring")
+    .select("id, name, question_count, time_limit_seconds, scoring, real_test_minimum")
     .eq("mode", mode)
     .eq("is_active", true)
     .not("question_count", "is", null)
@@ -160,7 +162,14 @@ export type TestQuestion = {
 };
 
 export type TimedSet =
-  | { status: "submitted"; score: number; best: number }
+  | {
+      status: "submitted";
+      score: number;
+      best: number;
+      /** The real test it was, or null for a random mix. */
+      testName: string | null;
+      isRetake: boolean;
+    }
   | { status: "quit" }
   | { status: "in_progress"; secondsLeft: number; questions: TestQuestion[] };
 
@@ -171,6 +180,8 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
     deadline_at: string | null;
     score: number | null;
     scoring: Scoring;
+    is_retake: boolean;
+    source: { name: string } | null;
     responses: {
       position: number;
       answer: ChoiceLetter | null;
@@ -189,7 +200,7 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
   const { data, error } = await supabase
     .from("attempts")
     .select(
-      "status, deadline_at, score, scoring, responses(position, answer, question:questions(id, shared_stem, prompt, choices, images))",
+      "status, deadline_at, score, scoring, is_retake, source:sources(name), responses(position, answer, question:questions(id, shared_stem, prompt, choices, images))",
     )
     .eq("id", id)
     .eq("user_id", userId)
@@ -200,13 +211,14 @@ export async function getTimedSet(userId: string, id: string): Promise<TimedSet 
 
   if (data.status === "quit") return { status: "quit" };
   const best = data.responses.length * data.scoring.correct;
-  if (data.status === "submitted") return { status: "submitted", score: data.score ?? 0, best };
+  const done = { status: "submitted", best, testName: data.source?.name ?? null, isRetake: data.is_retake } as const;
+  if (data.status === "submitted") return { ...done, score: data.score ?? 0 };
 
   const secondsLeft = secondsUntil(data.deadline_at);
   if (secondsLeft === 0) {
     // Don't read the set again to get the score. Asking the same thing twice while drawing
     // one page gives back the first answer, so it would still look unfinished.
-    return { status: "submitted", score: await gradeExpired(id), best };
+    return { ...done, score: await gradeExpired(id) };
   }
   return {
     status: "in_progress",

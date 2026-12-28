@@ -83,7 +83,10 @@ function Start({ id, round }: { id: string; round: CipheringRound }) {
   const minutes = Math.round((points.length * each) / 60);
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Ciphering</h1>
+      <div>
+        <h1 className="text-2xl font-semibold">Ciphering</h1>
+        {round.testName && <p className="text-muted wrap-anywhere">{round.testName}</p>}
+      </div>
       <ul className="flex list-disc flex-col gap-2 pl-5">
         <li>
           {round.total} questions, one at a time, {minutes} minutes each.
@@ -177,6 +180,7 @@ function Recap({ id, round }: { id: string; round: CipheringRound }) {
             out of {questions.length * Math.max(...scoring.points)}
           </span>
         </p>
+        {round.testName && <p className="wrap-anywhere">{round.testName}</p>}
       </div>
       <dl className="flex gap-2 text-center">
         {boxes.map(({ worth, count }) => (

@@ -24,12 +24,14 @@ on conflict do nothing;
 --
 -- Both formats: 30 questions, 60 minutes (3600 seconds), all questions at once, and
 -- +5 correct / 0 wrong / +1 blank. What the scoring labels and the empty filters mean:
--- docs/DATA_MODEL.md, under set_templates.
+-- docs/DATA_MODEL.md, under set_templates. The 25 at the end: a real past test can be missing up to
+-- 5 questions and still be offered. That's our own choice, not a FAMAT rule.
 insert into public.set_templates
-  (id, name, mode, question_count, time_limit_seconds, one_at_a_time, filters, scoring, sort_order)
+  (id, name, mode, question_count, time_limit_seconds, one_at_a_time, filters, scoring, sort_order,
+   real_test_minimum)
 values
   ('00000000-0000-4000-8000-000000000201', 'Mock test', 'mock', 30, 3600, false, '{}',
-    '{"shape": "per_answer", "correct": 5, "wrong": 0, "blank": 1}', 1),
+    '{"shape": "per_answer", "correct": 5, "wrong": 0, "blank": 1}', 1, 25),
   ('00000000-0000-4000-8000-000000000202', 'Topic test', 'topic', 30, 3600, false, '{}',
-    '{"shape": "per_answer", "correct": 5, "wrong": 0, "blank": 1}', 2)
+    '{"shape": "per_answer", "correct": 5, "wrong": 0, "blank": 1}', 2, 25)
 on conflict do nothing;

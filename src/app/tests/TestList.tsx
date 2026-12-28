@@ -19,15 +19,17 @@ export function TestList({ tests, divisions }: { tests: PastTest[]; divisions: D
             prefetch={false}
             className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2"
           >
-            <span>
-              <span className="block font-semibold">
-                {divisions.find((division) => division.id === test.divisionId)?.name ?? "Test"}
-                {" · "}
-                {KINDS[test.kind].name}
+            <span className="min-w-0">
+              <span className="block font-semibold wrap-anywhere">
+                {test.testName ??
+                  `${divisions.find((division) => division.id === test.divisionId)?.name ?? "Test"} · ${KINDS[test.kind].name}`}
               </span>
-              <span className="text-sm text-muted">{test.date}</span>
+              <span className="text-sm text-muted">
+                {test.date}
+                {test.testName && (test.isRetake ? " · Real test, retake" : " · Real test")}
+              </span>
             </span>
-            <span className="font-semibold">
+            <span className="shrink-0 font-semibold">
               {test.score} <span className="text-sm text-muted">out of {test.best}</span>
             </span>
           </Link>
