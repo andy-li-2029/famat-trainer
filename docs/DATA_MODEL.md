@@ -124,7 +124,7 @@ sees it and its coaches edit it. That keeps team-only topic names private.
 
 **sources**: where questions come from. Kind (`famat_public_bank`,
 `team_private`, `coach_material`, `ai_generated`, `other`), competition level
-(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, month (worked out from the name), name ("2025 State
+(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, month and test kind (individual or topic, both worked out from the name and level), name ("2025 State
 Convention, Alpha Individual"), and **visibility** (`team_only` is the only
 value allowed for now). Every source belongs to one team. This is how team-only materials
 stay private to our team even after other schools join.
@@ -207,6 +207,8 @@ topics, difficulty, sources), and **scoring rules**, which come in shapes:
 The scoring code reads the shape and numbers from the row, so a new competition format
 is a new row, not new code. "Full mock test" is just a row: 30 questions, 60 min, 5/0/1.
 Starting values: `docs/FAMAT_RULES.md`, loaded by `supabase/seed.sql`.
+`real_test_minimum` is the fewest questions a real past test can have and still be offered in this
+format. Empty turns real tests off for it.
 
 **The `scoring` column** holds the shape and its numbers as JSON (a small labelled list).
 Per-answer scoring always has these four labels:
@@ -251,18 +253,27 @@ skips that choice. Real topic names never go in the public repo, so there's one 
 **attempts**: one sitting of a set by one student. Who, which template, start time,
 deadline, submit time, status (in progress / submitted / quit), total score. It also keeps a **copy of
 the scoring rules used**, so if a coach changes scoring later, old scores don't change.
+`source_id` is the real test they took (empty for a random mix), and `is_retake` means they'd already
+handed that one in this season.
 
 **responses**: one row per question in an attempt: the question, its position, the
 student's answer (or blank), the key of a typed answer, correct or not, points earned, when
 it was graded. (`time_spent_ms` isn't used: we decided not to record it.) **All reports
 come from this table**: scores by topic, weak topics, "questions I've missed."
 
+**Real past tests** (task 3.10) are whole tests from one contest, taken like a mock test, topic test or
+ciphering round. `real_tests(team)` lists them, with how many questions are ready and how many the
+student has had before. Only sources with a level count, so a coach's worksheet never shows up.
+- The first time each season pays the full score. A **retake** pays only for questions they hadn't
+  gotten right yet that season, anywhere, and nothing for blanks. The score still shows in full.
+- Retakes stay off the score graph and the coach's page.
+
 **Students can't write attempts, responses, points or daily activity**, so nobody can fake a
 score. Timed sets go through four database functions, which act as the signed-in student:
 
 | Function | What it does |
 |---|---|
-| `start_set` | Picks the questions and starts the clock. Questions the student hasn't had come first. If they already have a timed set going, it gives that one back. |
+| `start_set` | Picks the questions and starts the clock. Questions the student hasn't had come first. If they already have a timed set going, it gives that one back. With a source, it's that real test: every ready question, in its own order. |
 | `save_answer` | Saves, changes or clears one answer, while there's time left. |
 | `submit_set` | Grades everything at once and returns the score. It can also take answers that never got saved because the Wi-Fi dropped. |
 | `quit_set` | Ends a set without a score, while there's time left. Nothing is graded, so the correct answers stay locked. |
@@ -295,8 +306,9 @@ submitted sets. Its questions do count as seen, so the next set starts with diff
 - **Easy to hard** goes by question number, like the difficulty filter, so it's only a rough guide.
 - **Unlimited sets** start with one question. Their filters are kept in `attempts.endless_filters`,
   and each answer adds the next question. They end when nothing else matches, or after 100.
-- **The dropdowns** get their numbers from `practice_counts(team)` (contests and topics) and
-  `source_question_counts(team)` (single tests). Both run as the caller (RLS applies).
+- **The dropdowns** get their numbers from `practice_counts(team)` (contests and topics), which runs as the
+  caller (RLS applies). `source_question_counts(team)` (single tests) isn't used anymore: picking one
+  test moved to Tests (3.10). Remove it in a later migration.
 - **Two versions of `start_practice` exist for now.** The app uses the one that takes `filters`.
   Remove the older one in a later migration, once the live app has updated.
 
@@ -306,7 +318,7 @@ and when the open question started. That time is cleared once the question is gr
 
 | Function | What it does |
 |---|---|
-| `start_ciphering` | Makes a round, or gives back the one they have going. No clock yet. Refuses if the division doesn't have enough verified typed questions. |
+| `start_ciphering` | Makes a round, or gives back the one they have going. No clock yet. Refuses if the division doesn't have enough verified typed questions. With a source, it's that real round, in its own order. |
 | `open_ciphering` | "I'm ready." Picks the next question, new ones first, and starts its clock. |
 | `answer_ciphering` | Takes the one answer and grades it by the database's clock, which unlocks the right answer. The last one ends the round. |
 | `check_ciphering` | How long the open question has been open. The page calls it first, so it also gives 0 to one whose time ran out. |

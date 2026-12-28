@@ -64,58 +64,6 @@ export async function getPracticeCounts(teamId: string, kind: PracticeKind): Pro
   }));
 }
 
-/** One test in one division, with how many of its questions students can practice. */
-export type SourceChoice = {
-  id: string;
-  name: string;
-  divisionId: string;
-  year: number | null;
-  ready: number;
-};
-
-const LEVEL_ORDER = ["invitational", "regional", "statewide", "state_convention", "nationals"];
-
-/** Every test with questions to practice: newest year first, then in school-year order. */
-export async function getSourceChoices(teamId: string, kind: PracticeKind): Promise<SourceChoice[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("source_question_counts", {
-    target_team_id: teamId,
-    wanted_type: typeOf(kind),
-  });
-  if (error) throw new Error("Couldn't count the tests.");
-  const rows = (data ?? []) as {
-    division_id: string;
-    source_id: string;
-    source_name: string;
-    level: string | null;
-    year: number | null;
-    month: number | null;
-    ready: number;
-  }[];
-  // Invitationals first, then January to March, then State Convention and Nationals.
-  const season = (row: (typeof rows)[number]) => {
-    if (row.level === "invitational") return 0;
-    if (row.level === "state_convention") return 13;
-    if (row.level === "nationals") return 14;
-    return row.month ?? 15;
-  };
-  return rows
-    .sort(
-      (a, b) =>
-        (b.year ?? 0) - (a.year ?? 0) ||
-        season(a) - season(b) ||
-        LEVEL_ORDER.indexOf(a.level ?? "") - LEVEL_ORDER.indexOf(b.level ?? "") ||
-        a.source_name.localeCompare(b.source_name),
-    )
-    .map((row) => ({
-      id: row.source_id,
-      name: row.source_name,
-      divisionId: row.division_id,
-      year: row.year,
-      ready: row.ready,
-    }));
-}
-
 /** The set this student hasn't finished, if any, and how far they got. */
 export async function getOpenPractice(userId: string, teamId: string) {
   const supabase = await createClient();

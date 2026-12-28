@@ -48,6 +48,10 @@ test, even older tests that were first scored +4/−1/0.
 questions are generally harder, with exceptions: some test writers don't follow this, and
 a test can have one or two easy questions late or one or two hard ones in the middle.
 
+**Real past tests in the app** (decided Dec 27, 2026): one can be missing up to 5 questions, because
+those had mistakes or aren't checked yet. It keeps the full 60 minutes, and the best score is 5 for
+each question it has. That's our own choice, not a FAMAT rule.
+
 **Topic tests** use the same format (30 questions, 60 minutes, same scoring) but cover
 one topic. They appear almost only at **state and national conventions**, not regionals.
 

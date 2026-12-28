@@ -4,6 +4,8 @@ export function PointsRules() {
     <p className="text-sm text-muted">
       A test earns its FAMAT score. In practice, a question earns 5 points
       the first time you get it right each season. The daily problem earns 5 points too.
+      Taking the same real test again only pays for questions you hadn&apos;t gotten right yet that
+      season.
     </p>
   );
 }

@@ -42,7 +42,7 @@ async function Test({ params }: Pick<PageProps<"/tests/[id]">, "params">) {
   }
 
   if (test.status === "submitted") {
-    return <Results userId={userId} id={id} score={test.score} best={test.best} />;
+    return <Results userId={userId} id={id} test={test} />;
   }
 
   return (

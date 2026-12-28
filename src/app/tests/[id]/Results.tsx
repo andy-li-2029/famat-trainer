@@ -3,22 +3,24 @@ import { OUTCOMES, ResultQuestion } from "@/components/ResultQuestion";
 import { ResultsBrowser } from "@/components/ResultsBrowser";
 import { WithSaved } from "@/components/WithSaved";
 import { withSign } from "@/lib/points";
-import { getResults, questionIds, type Outcome } from "@/lib/results";
+import { getPointsPaid, getResults, questionIds, type Outcome } from "@/lib/results";
+import type { TimedSet } from "@/lib/timed-set";
 
 // A graded test: the score, where the points came from, and every question with its answer.
 // The math is drawn on the server; only the number grid and the switch run in the browser.
 export async function Results({
   userId,
   id,
-  score,
-  best,
+  test: { score, best, testName, isRetake },
 }: {
   userId: string;
   id: string;
-  score: number;
-  best: number;
+  test: Extract<TimedSet, { status: "submitted" }>;
 }) {
-  const results = await getResults(userId, id);
+  const [results, paid] = await Promise.all([
+    getResults(userId, id),
+    isRetake ? getPointsPaid(userId, id) : null,
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -27,6 +29,13 @@ export async function Results({
         <p className="text-4xl font-semibold">
           {score} <span className="text-lg text-muted">out of {best}</span>
         </p>
+        {testName && <p className="wrap-anywhere">{testName}</p>}
+        {paid !== null && (
+          <p className="text-muted">
+            This was a retake, so it added {pointsText(paid)} to the leaderboard: only questions
+            you hadn&apos;t gotten right yet this season count.
+          </p>
+        )}
       </div>
 
       <dl className="grid grid-cols-3 gap-2 text-center">

@@ -127,6 +127,10 @@ export type PastTest = {
   /** Missing if every question on it has been unverified since. */
   divisionId: string | null;
   kind: TestKind;
+  /** The real test it was, or null for a random mix. */
+  testName: string | null;
+  /** They'd already taken this real test that season. */
+  isRetake: boolean;
   /** Like "Dec 24", in the team's time zone. Other years get the year too. */
   date: string;
   score: number;
@@ -143,6 +147,8 @@ export async function getPastTests(
   type Row = {
     id: string;
     mode: TestKind;
+    is_retake: boolean;
+    source: { name: string } | null;
     submitted_at: string;
     score: number;
     scoring: Scoring | TimeScoring;
@@ -157,7 +163,7 @@ export async function getPastTests(
     // An attempt doesn't store its division, so that comes from one of its questions. One is
     // enough, and asking for all 30 would add up over a season of tests.
     .select(
-      "id, mode, submitted_at, score, scoring, team:teams(time_zone), total:responses(count), sample:responses(question:questions!inner(division_id))",
+      "id, mode, is_retake, submitted_at, score, scoring, source:sources(name), team:teams(time_zone), total:responses(count), sample:responses(question:questions!inner(division_id))",
     )
     .eq("user_id", userId)
     .eq("team_id", teamId)
@@ -169,10 +175,12 @@ export async function getPastTests(
   const { data, error } = await query.overrideTypes<Row[], { merge: false }>();
   if (error) throw new Error("Couldn't load your past tests.");
 
-  return data.map(({ id, mode, submitted_at, score, scoring, team, total, sample }) => ({
+  return data.map(({ id, mode, is_retake, submitted_at, score, scoring, source, team, total, sample }) => ({
     id,
     divisionId: sample[0]?.question.division_id ?? null,
     kind: mode,
+    testName: source?.name ?? null,
+    isRetake: is_retake,
     date: shortDate(new Date(submitted_at), team.time_zone),
     score,
     best: (total[0]?.count ?? 0) * mostPoints(scoring),
@@ -187,6 +195,20 @@ function shortDate(date: Date, timeZone: string) {
     year: year(date) === year(new Date()) ? undefined : "numeric",
     timeZone,
   });
+}
+
+/** The leaderboard points a test paid. For a retake, that's less than its score. */
+export async function getPointsPaid(userId: string, attemptId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("points_ledger")
+    .select("amount")
+    .eq("attempt_id", attemptId)
+    // The database only gives people their own anyway. Asking for them is a second safety net.
+    .eq("user_id", userId)
+    .overrideTypes<{ amount: number }[], { merge: false }>();
+  if (error) throw new Error("Couldn't load your points.");
+  return data.reduce((sum, { amount }) => sum + amount, 0);
 }
 
 /** How many different questions they've gotten right at least once, in tests and practice. */

@@ -1069,6 +1069,264 @@ describe("timed sets", () => {
   });
 });
 
+describe("real tests", () => {
+  const CIPHERING = "00000000-0000-4000-8000-000000000204";
+  const REAL = id("5a");
+  /** Adds a source and returns its id. */
+  const addSource = async (source, name, level = "regional", team = TEAM_1) => {
+    await as(OWNER, "insert into public.sources (id, team_id, kind, name, level, year) values ($1, $2, 'other', $3, $4, 2099)",
+      [source, team, name, level]);
+    return source;
+  };
+  /** Moves questions to a test and numbers them from last to first, so order has to be worked out. */
+  const putIn = async (source, questions) => {
+    for (const [i, q] of questions.entries()) {
+      await as(OWNER, "update public.questions set source_id = $1, source_detail = $2, verified = true where id = $3",
+        [source, `#${questions.length - i}`, q]);
+    }
+    return [...questions].reverse();
+  };
+  const startReal = async (who, source = REAL, { format = FORMAT, division = DIVISION, topic = null } = {}) =>
+    (await rows(who, "select public.start_set($1, $2, $3, $4, $5) as id", [TEAM_1, format, division, topic, source]))[0].id;
+  const tests = async (who, team = TEAM_1) =>
+    (await rows(who, "select public.real_tests($1) as t", [team]))[0].t;
+  const paid = (attempt) =>
+    rows(OWNER, "select amount, reason from public.points_ledger where attempt_id = $1", [attempt]);
+  /** Takes the test and gets these positions right. The rest stay blank. */
+  const take = async (who, right, source = REAL) => {
+    const attempt = await startReal(who, source);
+    for (const position of right) await save(who, attempt, position, "B");
+    await submit(who, attempt);
+    return attempt;
+  };
+  let inOrder;
+
+  // A real test with 12 of its questions ready (so #2 comes before #10), in a format for 10 to 12.
+  beforeEach(async () => {
+    await as(OWNER, "delete from public.attempts");
+    await addFormat(12, { real_test_minimum: 10 });
+    await addSource(REAL, "January Regional 2099, Made-up Individual");
+    inOrder = await putIn(REAL, await addQuestions(12));
+  });
+
+  test("it has every question of that test, in its own order", async () => {
+    await addQuestions(20); // from another test
+    const attempt = await startReal(BEN);
+    assert.deepEqual((await responses(attempt)).map((r) => r.question_id), inOrder);
+    const row = await attemptRow(attempt);
+    assert.deepEqual([row.source_id, row.is_retake, row.mode], [REAL, false, "mock"]);
+    assert.equal(row.deadline_at - row.started_at, 3600 * 1000);
+  });
+
+  test("it can be missing a few questions, down to the format's minimum", async () => {
+    const hide = (q) => as(OWNER, "update public.questions set verified = false where id = $1", [q]);
+    await hide(inOrder[0]);
+    await hide(inOrder[5]);
+    const attempt = await startReal(BEN);
+    assert.deepEqual((await responses(attempt)).map((r) => r.question_id),
+      inOrder.filter((_, i) => i !== 0 && i !== 5));
+    await as(BEN, "select public.quit_set($1)", [attempt]);
+    await hide(inOrder[7]);
+    await assert.rejects(startReal(BEN), /not_enough_questions/);
+  });
+
+  test("a pile of questions longer than the format isn't a test", async () => {
+    await as(OWNER, "update public.set_templates set question_count = 11 where id = $1", [FORMAT]);
+    await assert.rejects(startReal(BEN), /not_enough_questions/);
+  });
+
+  test("mocks after it use other questions until those run out", async () => {
+    await submit(BEN, await startReal(BEN));
+    const others = await addQuestions(12);
+    await as(OWNER, "update public.questions set verified = false where source_id = $1 and not (id = any($2::uuid[]))",
+      [SOURCE_1, others]);
+    const mock = await start(BEN);
+    assert.deepEqual((await responses(mock)).map((r) => r.question_id).sort(), others.sort());
+  });
+
+  test("individual and topic tests are told apart by level and name", async () => {
+    const kind = async (name, level) => {
+      await db.exec("savepoint kind");
+      const source = await addSource(id("5b"), name, level);
+      const [found] = await list(OWNER, "select test_kind from public.sources where id = $1", [source]);
+      await db.exec("rollback to savepoint kind");
+      return found;
+    };
+    assert.equal(await kind("February Statewide 2099, Made-up", "statewide"), "individual");
+    assert.equal(await kind("Made-up Invitational 2099", "invitational"), "individual");
+    assert.equal(await kind("State Convention 2099, Made-up Individual", "state_convention"), "individual");
+    assert.equal(await kind("State Convention 2099, Made-up Open", "state_convention"), "individual");
+    assert.equal(await kind("State Convention 2099, Made-up Topic", "state_convention"), "topic");
+    assert.equal(await kind("National Convention 2099, Opening Moves", "nationals"), "topic", "whole words only");
+    assert.equal(await kind("Made-up worksheet", null), null);
+  });
+
+  test("the format has to fit the kind of test, and a topic isn't needed", async () => {
+    const topicFormat = id("f7");
+    await addFormat(12, { id: topicFormat, name: "Topic", mode: "topic", real_test_minimum: 10 });
+    const topicTest = await addSource(id("5b"), "State Convention 2099, Made-up Topic", "state_convention");
+    await putIn(topicTest, await addQuestions(12));
+    await assert.rejects(startReal(BEN, topicTest), /test_not_found/);
+    await assert.rejects(startReal(BEN, REAL, { format: topicFormat }), /test_not_found/);
+    const attempt = await startReal(BEN, topicTest, { format: topicFormat });
+    assert.equal((await attemptRow(attempt)).mode, "topic");
+  });
+
+  test("some things aren't a real test you can take", async () => {
+    const worksheet = await addSource(id("5b"), "Made-up worksheet", null);
+    await putIn(worksheet, await addQuestions(12));
+    await assert.rejects(startReal(BEN, worksheet), /test_not_found/);
+    await assert.rejects(startReal(BEN, SOURCE_2), /test_not_found/, "another team's");
+    await assert.rejects(startReal(BEN, id("999")), /test_not_found/);
+    await assert.rejects(startReal(ZOE), /not_on_team/);
+    await as(OWNER, "update public.set_templates set real_test_minimum = null where id = $1", [FORMAT]);
+    await assert.rejects(startReal(BEN), /format_not_supported/, "turned off for this format");
+    assert.deepEqual(await list(OWNER, "select id from public.attempts"), [], "nothing left behind");
+  });
+
+  describe("retakes", () => {
+    test("the first time pays the whole score", async () => {
+      assert.deepEqual(await paid(await take(BEN, [1, 2, 3])), [{ amount: 3 * 5 + 9, reason: "Test score" }]);
+    });
+
+    test("a retake pays only for questions they hadn't gotten right", async () => {
+      await take(BEN, [1, 2, 3]);
+      const again = await take(BEN, [1, 2, 3, 4, 5]);
+      const row = await attemptRow(again);
+      assert.deepEqual([row.is_retake, row.score], [true, 5 * 5 + 7], "the score still shows in full");
+      assert.deepEqual(await paid(again), [{ amount: 10, reason: "Test retake" }]);
+      assert.deepEqual(await paid(await take(BEN, [1, 2, 3, 4, 5])), [], "nothing new the third time");
+      assert.deepEqual(await paid(await take(BEN, [5, 6])), [{ amount: 5, reason: "Test retake" }]);
+    });
+
+    test("getting one right in practice first counts too", async () => {
+      await take(BEN, [1]);
+      await as(OWNER, `insert into public.attempts (id, user_id, team_id, mode, scoring, status, submitted_at, score)
+        values ('${id("b9")}', '${BEN}', '${TEAM_1}', 'free_practice', '{}', 'submitted', now(), 5)`);
+      await as(OWNER, `insert into public.responses (attempt_id, question_id, position, answer, is_correct, points, graded_at)
+        values ('${id("b9")}', '${inOrder[1]}', 1, 'B', true, 5, now())`);
+      assert.deepEqual(await paid(await take(BEN, [1, 2, 3])), [{ amount: 5, reason: "Test retake" }]);
+    });
+
+    test("a question missed on a real test still pays in a mock", async () => {
+      await take(BEN, [1]);
+      await as(OWNER, "update public.questions set verified = false where source_id = $1", [SOURCE_1]);
+      const mock = await start(BEN); // only the real test's questions are left
+      for (let i = 1; i <= 12; i++) await save(BEN, mock, i, "B");
+      await submit(BEN, mock);
+      assert.deepEqual(await paid(mock), [{ amount: 60, reason: "Test score" }]);
+    });
+
+    test("quitting doesn't make the next one a retake, and neither does someone else's", async () => {
+      await as(BEN, "select public.quit_set($1)", [await startReal(BEN)]);
+      await take(ANA, [1]);
+      assert.equal((await attemptRow(await startReal(BEN))).is_retake, false);
+    });
+
+    test("a new season starts over", async () => {
+      const old = await take(BEN, [1, 2]);
+      await as(OWNER, "update public.attempts set submitted_at = now() - interval '2 years' where id = $1", [old]);
+      await as(OWNER, "update public.responses set graded_at = now() - interval '2 years' where attempt_id = $1", [old]);
+      const again = await take(BEN, [1, 2]);
+      assert.equal((await attemptRow(again)).is_retake, false);
+      assert.deepEqual(await paid(again), [{ amount: 20, reason: "Test score" }]);
+    });
+
+    test("the coach's page leaves them out", async () => {
+      await as(OWNER, "update public.profiles set division_id = $1 where id = $2", [DIVISION, BEN]);
+      await take(BEN, [1]);
+      await take(BEN, [1, 2, 3]);
+      const mocks = await rows(COACH, "select * from public.coach_student_mocks($1, $2)", [TEAM_1, BEN]);
+      assert.deepEqual(mocks.map((m) => [m.score, m.best]), [[16, 60]]);
+    });
+  });
+
+  describe("the list", () => {
+    const real = async (who = BEN) => (await tests(who)).find((t) => t.id === REAL);
+
+    test("says what's ready, what they've had, and what they've taken", async () => {
+      assert.deepEqual(await real(), {
+        id: REAL, name: "January Regional 2099, Made-up Individual", division_id: DIVISION, mode: "mock",
+        level: "regional", year: 2099, month: 1, ready: 12, seen: 0, last_number: 12, taken: false,
+      });
+      const attempt = await startReal(BEN);
+      assert.deepEqual([(await real()).seen, (await real()).taken], [12, false], "not handed in yet");
+      await submit(BEN, attempt);
+      assert.equal((await real()).taken, true);
+      assert.deepEqual([(await real(ANA)).seen, (await real(ANA)).taken], [0, false], "only your own");
+    });
+
+    test("counts only verified questions, for coaches too", async () => {
+      await as(OWNER, "update public.questions set verified = false where id = $1", [inOrder[0]]);
+      assert.equal((await real()).ready, 11);
+      assert.equal((await real(COACH)).ready, 11);
+      await as(OWNER, "update public.questions set verified = false where source_id = $1", [REAL]);
+      assert.equal(await real(), undefined);
+    });
+
+    test("leaves out other teams and things that aren't from a contest", async () => {
+      assert.deepEqual((await tests(BEN)).map((t) => t.id), [REAL], "the made-up tests from setup have no level");
+      assert.deepEqual(await tests(ZOE), []);
+      assert.deepEqual(await tests(NEWBIE), []);
+      await assert.rejects(tests("anon"), DENIED);
+    });
+  });
+
+  describe("ciphering", () => {
+    const ROUND = id("5c");
+    let typed;
+    const begin = async (who, source = ROUND) =>
+      (await rows(who, "select public.start_ciphering($1, $2, $3, $4) as id", [TEAM_1, CIPHERING, DIVISION, source]))[0].id;
+    const play = async (who, round, count) => {
+      for (let i = 1; i <= count; i++) {
+        await as(who, "select public.open_ciphering($1, $2)", [round, i]);
+        await as(who, "select public.answer_ciphering($1, $2, $3, $4)", [round, i, "7", JSON.stringify(keyFor("7"))]);
+      }
+    };
+
+    // Question 0 and 11 others, plus a pile of typed questions from somewhere else.
+    beforeEach(async () => {
+      await addTyped(Array(10).fill("7"));
+      await addSource(ROUND, "National Convention 2099, Made-up Ciphering", "nationals");
+      typed = await putIn(ROUND, await addTyped(Array(11).fill("7")));
+      const [zero] = await addTyped(["7"], { number: "#0" });
+      await as(OWNER, "update public.questions set source_id = $1 where id = $2", [ROUND, zero]);
+    });
+
+    test("a real round is as long as the real one, in order, without question 0", async () => {
+      const round = await begin(BEN);
+      await play(BEN, round, 11);
+      assert.deepEqual((await responses(round)).map((r) => r.question_id), typed);
+      const row = await attemptRow(round);
+      assert.deepEqual([row.status, row.source_id, row.is_retake], ["submitted", ROUND, false]);
+      const listed = (await tests(BEN)).find((t) => t.id === ROUND);
+      assert.deepEqual([listed.mode, listed.ready, listed.seen, listed.last_number, listed.taken],
+        ["ciphering", 11, 11, 11, true]);
+    });
+
+    test("taking it again pays nothing for the same questions", async () => {
+      await play(BEN, await begin(BEN), 11);
+      const again = await begin(BEN);
+      await play(BEN, again, 11);
+      assert.equal((await attemptRow(again)).is_retake, true);
+      assert.deepEqual(await paid(again), []);
+    });
+
+    test("it needs the format's minimum, and has to be this team's", async () => {
+      await as(OWNER, "update public.questions set verified = false where id = any($1::uuid[])", [typed.slice(0, 4)]);
+      await assert.rejects(begin(BEN), /not_enough_questions/);
+      await assert.rejects(begin(BEN, SOURCE_2), /test_not_found/);
+      await assert.rejects(begin(BEN, REAL), /not_enough_questions/, "a test with no typed questions");
+      assert.ok(await begin(BEN, null), "a random round still works");
+    });
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    await assert.rejects(as(BEN, "select * from private.real_tests_taken($1, $2)", [BEN, TEAM_1]), DENIED);
+    await assert.rejects(as(BEN, "select private.ciphering_choices($1, $2, null)", [TEAM_1, DIVISION]), DENIED);
+  });
+});
+
 describe("topic test picker counts", () => {
   const counts = (who, team = TEAM_1) =>
     rows(who, "select * from public.topic_question_counts($1)", [team]);

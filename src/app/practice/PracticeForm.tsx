@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthForm } from "@/components/AuthForm";
+import { Dropdown } from "@/components/Dropdown";
 import { RadioCards } from "@/components/RadioCards";
 import { NO_FOLDER } from "@/lib/folder-names";
 import { CONTESTS } from "@/lib/contests";
-import type { PracticeCount, PracticeFormat, PracticeKind, SourceChoice } from "@/lib/practice";
+import type { PracticeCount, PracticeFormat, PracticeKind } from "@/lib/practice";
 import { startPractice } from "@/lib/practice-actions";
 import { LENGTHS, UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
 import type { Folder } from "@/lib/saved";
 import type { ReadyDivision } from "@/lib/timed-set";
 import { ENOUGH_ANSWERS } from "@/lib/topic-stats";
-
-const yearOf = (source: SourceChoice) => (source.year ? String(source.year) : "Other");
 
 /** What "Focus on my weak topics" would do in one division. */
 export type TopicFocus = {
@@ -36,7 +35,7 @@ export function PracticeForm({
   format: PracticeFormat;
   divisions: ReadyDivision[];
   /** What there is to practice, for each kind of question. */
-  questions: Record<PracticeKind, { counts: PracticeCount[]; sources: SourceChoice[] }>;
+  questions: Record<PracticeKind, PracticeCount[]>;
   myDivisionId: string;
   /** Picked from the start, if their division has it. */
   startTopicId: string;
@@ -49,9 +48,9 @@ export function PracticeForm({
   folders: Folder[] | null;
 }) {
   const [kind, setKind] = useState<PracticeKind>("choices");
-  const { counts, sources } = questions[kind];
+  const counts = questions[kind];
   const readyIn = (id: string, which = kind) =>
-    questions[which].counts.find((row) => row.divisionId === id && !row.contest && !row.topic)
+    questions[which].find((row) => row.divisionId === id && !row.contest && !row.topic)
       ?.ready ?? 0;
   // Start on the student's own division if it has questions. Otherwise they pick one.
   const [divisionId, setDivisionId] = useState(
@@ -65,12 +64,10 @@ export function PracticeForm({
       : "",
   );
   const [weakOn, setWeakOn] = useState(startWeak);
-  const [year, setYear] = useState("");
-  const [sourceId, setSourceId] = useState("");
   const [length, setLength] = useState(String(format.question_count));
   const [order, setOrder] = useState("mixed");
 
-  if (questions.choices.counts.length + questions.ciphering.counts.length === 0) {
+  if (questions.choices.length + questions.ciphering.length === 0) {
     return <p>There aren&apos;t any questions to practice yet.</p>;
   }
 
@@ -83,8 +80,6 @@ export function PracticeForm({
     here.flatMap(({ contest: id, topic, ready }) =>
       topic && (id ?? "") === contestId ? [{ ...topic, ready }] : [],
     );
-  const sourcesHere = sources.filter((source) => source.divisionId === divisionId);
-  const years = [...new Set(sourcesHere.map(yearOf))];
   const lengths = [...new Set([...LENGTHS, format.question_count])].sort((a, b) => a - b);
 
   function pickKind(next: PracticeKind) {
@@ -96,8 +91,6 @@ export function PracticeForm({
     setDivisionId(id);
     setContest("");
     setTopicId("");
-    setYear("");
-    setSourceId("");
   }
 
   function pickContest(id: string) {
@@ -114,7 +107,7 @@ export function PracticeForm({
           <>
             <input type="hidden" name="format" value={format.id} />
             {/* Change events bubble up, so these hear what got picked. */}
-            {questions.ciphering.counts.length > 0 && (
+            {questions.ciphering.length > 0 && (
               <div
                 onChange={(event) =>
                   pickKind((event.target as HTMLInputElement).value as PracticeKind)
@@ -151,14 +144,7 @@ export function PracticeForm({
               />
             </div>
 
-            {/* One test already decides the contest and its topics, so these wait. */}
-            <Dropdown
-              label="Contest"
-              name="contest"
-              value={sourceId ? "" : contest}
-              onPick={pickContest}
-              disabled={sourceId !== ""}
-            >
+            <Dropdown label="Contest" name="contest" value={contest} onPick={pickContest}>
               <option value="">Any contest</option>
               {contests.map(({ id, name, ready }) => (
                 <option key={id} value={id}>
@@ -169,9 +155,9 @@ export function PracticeForm({
             <Dropdown
               label="Topic"
               name="topic"
-              value={sourceId || weakOn ? "" : topicId}
+              value={weakOn ? "" : topicId}
               onPick={setTopicId}
-              disabled={sourceId !== "" || weakOn}
+              disabled={weakOn}
             >
               <option value="">Any topic</option>
               {topicsIn(contest).map(({ id, name, ready }) => (
@@ -192,47 +178,11 @@ export function PracticeForm({
               {weakOn && divisionId && topicFocus[divisionId] && (
                 <WeakNote
                   focus={topicFocus[divisionId]}
-                  // Only the ones that come up in the contest they picked. One test doesn't say.
-                  usable={(id) => sourceId !== "" || topicsIn(contest).some((t) => t.id === id)}
+                  // Only the ones that come up in the contest they picked.
+                  usable={(id) => topicsIn(contest).some((t) => t.id === id)}
                 />
               )}
             </div>
-
-            {years.length > 0 && (
-              <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
-                <legend className="px-1 font-semibold">Or one specific test</legend>
-                <Dropdown
-                  label="Year"
-                  value={year}
-                  onPick={(next) => {
-                    setYear(next);
-                    setSourceId("");
-                  }}
-                >
-                  <option value="">Any year</option>
-                  {years.map((option) => (
-                    <option key={option}>{option}</option>
-                  ))}
-                </Dropdown>
-                {year && (
-                  <Dropdown label="Test" name="source" value={sourceId} onPick={setSourceId}>
-                    <option value="">Pick a test</option>
-                    {sourcesHere
-                      .filter((source) => yearOf(source) === year)
-                      .map(({ id, name, ready }) => (
-                        <option key={id} value={id}>
-                          {name} ({ready})
-                        </option>
-                      ))}
-                  </Dropdown>
-                )}
-                {sourceId && (
-                  <p className="text-sm text-muted">
-                    You&apos;ll only get questions from this test, so Contest and Topic are off.
-                  </p>
-                )}
-              </fieldset>
-            )}
 
             {/* Levels go by a question's number out of 30, and a ciphering round only has 10 or so. */}
             {kind === "choices" && (
@@ -374,7 +324,7 @@ function Checkbox({
   onPick: (checked: boolean) => void;
 }) {
   const box = useRef<HTMLInputElement>(null);
-  // Same as the dropdowns below: a form reset would untick it without telling us.
+  // Same as the dropdowns: a form reset would untick it without telling us.
   useEffect(() => {
     if (!box.current) return;
     box.current.defaultChecked = checked;
@@ -392,50 +342,6 @@ function Checkbox({
         className="size-5 shrink-0 accent-accent"
       />
       <span className="min-w-0 break-words">{label}</span>
-    </label>
-  );
-}
-
-/** The phone's own dropdown, which copes with long lists better than a page of boxes. */
-function Dropdown({
-  label,
-  name,
-  value,
-  onPick,
-  disabled,
-  children,
-}: {
-  label: string;
-  /** Leave out if the server doesn't need the answer. */
-  name?: string;
-  value: string;
-  onPick: (value: string) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  const select = useRef<HTMLSelectElement>(null);
-
-  // React resets a form after sending it, which would put every dropdown back to its first
-  // choice without telling us. Marking the current choice as the default makes a reset keep it.
-  useEffect(() => {
-    if (!select.current) return;
-    for (const option of select.current.options) option.defaultSelected = option.value === value;
-    select.current.value = value;
-  });
-
-  return (
-    <label className="flex min-w-0 flex-col gap-1">
-      <span className="font-semibold">{label}</span>
-      <select
-        ref={select}
-        name={name}
-        value={value}
-        onChange={(event) => onPick(event.target.value)}
-        disabled={disabled}
-        className="min-h-11 w-full rounded-lg border border-muted bg-surface px-3 text-base disabled:opacity-60"
-      >
-        {children}
-      </select>
     </label>
   );
 }

@@ -113,8 +113,8 @@ function Mocks({ mocks }: { mocks: StudentPage["mocks"] }) {
   return (
     <>
       <p className="text-sm text-muted">
-        Students take these anywhere, with questions mixed from many tests. Use them for a talk
-        with this student, not to compare.
+        Students take these anywhere. Some mix questions from many tests, and some are real past
+        tests, without retakes. Use them for a talk with this student, not to compare.
       </p>
       <LineGraph
         label={`Mock test scores: ${first.score} out of ${first.best} on ${shortDay(first.taken_on)}, ${last.score} out of ${last.best} on ${shortDay(last.taken_on)}.`}

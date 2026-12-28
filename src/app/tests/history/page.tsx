@@ -43,8 +43,9 @@ async function History() {
     getDivisions(),
   ]);
   // One division at a time, because a score means something different in each. Someone who just
-  // switched sees their old division until they take a mock test in the new one.
-  const mocks = tests.filter(({ kind, divisionId }) => kind === "mock" && divisionId);
+  // switched sees their old division until they take a mock test in the new one. Real individual
+  // tests count too, but not retakes: they've just seen the answers.
+  const mocks = tests.filter(({ kind, divisionId, isRetake }) => kind === "mock" && divisionId && !isRetake);
   const shown = mocks.some(({ divisionId }) => divisionId === division.id)
     ? division.id
     : mocks[0]?.divisionId;
@@ -58,7 +59,8 @@ async function History() {
       </dl>
       <p className="text-sm text-muted">
         “Solved” means different questions you&apos;ve gotten right, in tests, practice and ciphering.
-        Coaches can see your mock test scores, but never your exact answers.
+        Your graph has mock tests and real individual tests, but not retakes. Coaches can see those
+        scores, but never your exact answers.
       </p>
       {graphed.length > 0 ? (
         <ScoreGraph
@@ -66,7 +68,7 @@ async function History() {
           tests={graphed}
         />
       ) : (
-        <p>Hand in a mock test to start your score graph.</p>
+        <p>Hand in a mock test or a real individual test to start your score graph.</p>
       )}
       {tests.length > 0 && (
         <section className="flex flex-col gap-2">
