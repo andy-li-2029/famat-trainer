@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { TextLink } from "@/components/AuthForm";
 import { BOARDS, rankFor } from "@/lib/boards";
 import type { LeaderboardRow } from "@/lib/progress";
 import { LeaderboardList } from "./LeaderboardList";
@@ -78,6 +79,7 @@ export function Leaderboard({
         point ever, so they never start over.
         {rows.length > 0 && " Tap a name to see more."}
       </p>
+      <TextLink href="/levels">See all levels</TextLink>
 
       {rows.length > 0 ? (
         // A new list for each choice, so a row left open doesn't stay open on someone else.
