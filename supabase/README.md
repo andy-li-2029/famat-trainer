@@ -8,14 +8,14 @@
 
 ## Changing the database
 
-1. Tell the other person. Only one of us changes the schema at a time.
+1. Make sure no other branch or Claude session is changing the schema. One change at a time.
 2. Make a new file: `npx supabase migration new add_something`. **Never edit a
    migration that has already been applied**; add a new one that changes it.
 3. New tables start closed. Each one needs `grant`s, `enable row level security` and
    policies in the same file. Copy the pattern from an existing migration.
 4. Add checks to `tests/access.test.mjs`, then run `npm run test:db`. It uses a
    throwaway database in memory, so it can't harm the real one.
-5. Open a PR and tell the other person. If they haven't said no, apply it (below).
+5. Open a PR. Once Andy OKs it, apply it (below).
 
 ## Applying migrations to `famat-trainer-dev`
 

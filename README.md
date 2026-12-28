@@ -1,8 +1,8 @@
 # FAMAT Trainer
 
 A gamified practice app for our school's FAMAT (Florida Mu Alpha Theta) math team.
-Started and led by Andy Li, with contributions from Shawn Singh. Our math team coach
-("Coach" in these docs) is our first coach user.
+Created, led and maintained by Andy Li. Our math team coach ("Coach" in these docs) is our
+first coach user. Who built what is in [docs/ROLES.md](docs/ROLES.md).
 
 Students sign in, practice FAMAT-style questions (free practice with filters, full
 30-question mock tests, topic tests), see right/wrong with answers and solutions,
@@ -109,7 +109,7 @@ The app needs keys to talk to our Supabase database. Keys are **never** in the r
    key if a task says it needs it.
 
 `.env.local` is listed in `.gitignore`, so Git ignores it and it can't be committed by
-accident. Each of you has your own copy. **Don't send keys over text, Discord or email.**
+accident. **Don't send keys over text, Discord or email.**
 Each person copies them straight from the Supabase dashboard.
 
 ### 6. Start the app
@@ -131,6 +131,6 @@ To try it on your phone, use the Vercel preview link on any pull request instead
 2. `git checkout -b feature/your-thing`: one branch per feature.
 3. Build it with Claude Code, committing as you go.
 4. `git push -u origin feature/your-thing`, then open a pull request on GitHub.
-5. Tell the other person, then "Squash and merge" if they haven't said no.
+5. Check it, then "Squash and merge".
 
-Full rules: [CLAUDE.md → Git workflow](CLAUDE.md#git-workflow-two-people-two-computers).
+Full rules: [CLAUDE.md → Git workflow](CLAUDE.md#git-workflow).

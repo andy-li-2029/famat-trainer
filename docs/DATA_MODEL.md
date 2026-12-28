@@ -93,7 +93,7 @@ someday, and a student could move schools. Removing someone fills in `removed_at
 instead of deleting the row: they lose access and can't rejoin with a code, but their
 scores stay.
 
-**site_admins**: the people who run the app (Andy, Shawn, Coach). They create schools and
+**site_admins**: the people who run the app (Andy and Coach). They create schools and
 teams, set roles and manage all content. It's separate from team roles so a builder can
 also be a normal student on the leaderboard. Rows are added with SQL only, never by the
 app.

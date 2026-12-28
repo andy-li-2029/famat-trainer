@@ -1,233 +1,37 @@
-# Roles (decided Dec 18, 2026)
+# Roles and credit
 
-**Titles since Dec 26, 2026: Andy is the founder and project lead, and Shawn is a contributor.** The
-first plan was an equal split. The work didn't turn out that way, so the titles follow the work (see
-"Credit" below). For the features, we picked Option A (split by feature).
-This file spells it out: what each role owns, what you'd learn, when each piece is
-due, and how credit is recorded. Task owners are in the `Who` column of
-`docs/ROADMAP.md`.
+**Andy Li is the founder, project lead and only developer of FAMAT Trainer.** Since Dec 28, 2026,
+Andy makes every decision and is responsible for all of it: the app, the database, the question
+data, the accounts (GitHub, Supabase, Vercel), the roadmap, testing, and contact with Coach and
+the team.
 
-| Role | Person |
-|---|---|
-| Role 1: Accounts, Teams & Content | Andy |
-| Role 2: Practice Engine & Game | Shawn |
+**Shawn Singh** was an early contributor and left the project in December 2026. His part is
+listed below.
 
-This is a starting split, not a contract. If one of us is ahead or stuck, we move
-tasks between us, and update the `Who` column in the same PR (see "Credit" below).
-**The task lists below are the Dec 18 plan.** What really happened is in `docs/ROADMAP.md` and in
-"What each person built" at the end.
+## How the roles changed
 
----
+- **Dec 13, 2026:** Andy started the project. The first rules called Andy the project lead.
+- **Dec 18:** the plan was an equal split by feature, before any code was written: Andy on accounts,
+  teams and content, Shawn on the practice engine and game.
+- **Dec 24-25:** Andy took over the test engine, free practice, results and device testing.
+- **Dec 26:** titles changed to match the work: Andy as founder and project lead, Shawn as
+  contributor.
+- **Dec 28:** Shawn had left, and Andy became the only owner.
 
-## How the split works
+The full Dec 18 plan (task lists, hours and timelines) is in this file's Git history.
 
-- **Role 1 owns the admin and coach side**: how people get in, how teams are run, and
-  how questions get into the app and get checked.
-- **Role 2 owns the student side**: everything a student touches while practicing,
-  from the question on screen to the score, points and leaderboard.
-- Each role owns whole features, from the database to the screen, so you rarely wait
-  on each other and you each learn every layer of a real app.
+## Keeping the record
 
-### Planned to build together (the Dec 18 plan was equal credit)
+This is for college applications, so it has to match what anyone can check on GitHub.
 
-| # | Task | Hours | Why together |
-|---|---|---|---|
-| 1.1 | Project skeleton + first deploy | 3 | You both need to understand the base everything sits on |
-| 1.3 | Database schema v1 + security rules (RLS) (**built by Andy, Dec 21**) | 4 | The schema shapes both roles' features; design it as a pair |
-
-Do these on a call or in person, taking turns driving (one types, one reviews live).
-Task 1.4 (seed data) goes to Role 1 because it comes straight from the topic list.
-
----
-
-## Role 1: Accounts, Teams & Content
-
-**One-line summary:** built sign-in, team management and the question pipeline,
-and led the effort to load and verify the team's question bank.
-
-### Phase 1 tasks (by Jan 5, 2027)
-
-| # | Task | Hours |
-|---|---|---|
-| 1.4 | Seed data: divisions, topics, test formats | 1 |
-| 1.5 | Login: email/password, sign-out, password reset | 4 |
-| 1.6 | Onboarding: display name, invite code, pick division | 2 |
-| 1.7 | School/team admin: create team, invite code, coach/admin roles | 2 |
-| 1.9 | Bulk upload: CSV/JSON template, validate, preview, import, images | 6 |
-| 1.10 | Question bank admin: search, edit, verify/unverify | 3 |
-| 1.17 | Half of device testing | 2.5 |
-| | **Own code** | **20.5** |
-| | Plus shared 1.1 + 1.3 | 7 |
-| | **Total code, with the usual 1.3x overrun** | **~36** |
-
-**Plus content lead (not code, not in the hours above, roughly 15+ hours):**
-- Topic list per division (with Claude's help; needed before 1.4).
-- Turning test PDFs into upload files with Claude Code, kept in `private-content/`.
-- Checking answers and marking questions verified, with Coach's help.
-- Goal for Jan 5: enough verified questions for at least one full mock test in the
-  divisions most of the team competes in (decide which with Coach).
-
-### Phase 2 and 3 (spring 2027)
-
-2.1 + 2.2 coach dashboard, 2.3 assignments with due dates, 2.9 "report a problem"
-queue, 3.4 AI question drafting + verify queue, 3.6 multi-school sign-up,
-3.7 privacy review before other schools join. Ongoing content work all year.
-
-### Skills you'd learn
-
-- Designing database tables and **Row Level Security**: making sure a student can only
-  see their own team's data, enforced by the database itself.
-- **Authentication**: email + password, password resets, and
-  sending emails through an outside service.
-- **Role-based access**: student vs. coach vs. admin, invite codes.
-- **Data pipelines**: parsing and validating CSV/JSON, file and image storage, clear
-  error messages when an upload is wrong.
-- **Privacy for minors**: what COPPA is and how the app avoids collecting what it
-  doesn't need.
-- **Working with a real stakeholder** (Coach) and running an AI-draft +
-  human-check workflow for content.
-
-### Timeline
-
-| Dates | Work |
-|---|---|
-| Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. Start topic list. |
-| Dec 22–23 | Topic list done → 1.4 seed data. Start 1.5 login. |
-| Dec 24–28 | 1.5 login, 1.6 onboarding, 1.7 team admin. Start converting PDFs. |
-| Dec 29–Jan 1 | 1.9 bulk upload, 1.10 question bank. **Dec 30: cut-line check.** |
-| Jan 2–4 | Load and verify questions. Device testing (1.17) with Role 2. |
-| Jan 5 | First practice. |
-
----
-
-## Role 2: Practice Engine & Game
-
-**One-line summary:** built the practice and timed-test engine students use every
-day, the math display, the themes, and the points, streaks and leaderboard.
-
-### Phase 1 tasks (by Jan 5, 2027)
-
-| # | Task | Hours |
-|---|---|---|
-| 1.2 | Theme tokens, Notebook + Chalkboard themes, layout, mobile nav | 2 |
-| 1.8 | Question display: KaTeX math, images, choices A–E | 2 |
-| 1.11 | Timed-set engine: timer, save answers, submit, server-side scoring (**moved to Andy, Dec 24**) | 6 |
-| 1.12 | Free practice with filters (**moved to Andy, Dec 24**) | 3 |
-| 1.13 | Mock test and topic test presets | 2 |
-| 1.14 | Results screen (**moved to Andy, Dec 24**) | 2 |
-| 1.15 | Points and daily streaks | 2 |
-| 1.16 | Team leaderboard | 2 |
-| 1.17 | Half of device testing (**done by Andy, Dec 25**) | 2.5 |
-| | **Own code** | **23.5** |
-| | Plus shared 1.1 + 1.3 | 7 |
-| | **Total code, with the usual 1.3x overrun** | **~40** |
-
-### Phase 2 and 3 (spring 2027)
-
-2.12 free-response input, 2.7 ciphering, 2.8 speed + mental math, 2.4 weak-topic
-report, 2.5 levels, 2.6 badges, 2.10 more themes + text size, 2.11 Problem of the
-Day, 3.1 async duels, 3.2 adaptive practice, 3.3 AI hints.
-(**Built by Andy, Dec 25:** 2.4, 2.7, 2.10, 2.11, 2.12 and 3.2.)
-
-### Skills you'd learn
-
-- **Building screens in React/Next.js** that work on a phone first, then iPad,
-  Chromebook and desktop.
-- **Design systems**: theme tokens (CSS variables) so one switch changes every color.
-- **Math rendering** with KaTeX.
-- **Server-side grading and security**: why correct answers never reach the browser
-  before submitting, and how to stop a student from faking a score.
-- **State and timers**: a test that survives a page refresh or a Wi-Fi drop.
-- **Config-driven engines**: one engine that runs mock tests, topic tests, ciphering
-  and speed rounds from settings stored as data.
-- **Game design**: points, streaks and leaderboards that motivate the whole team,
-  not just the top 3.
-
-### Timeline
-
-| Dates | Work |
-|---|---|
-| Dec 18–21 | Finish Phase 0. Pair on 1.1 + 1.3. |
-| Dec 22–23 | 1.2 themes, 1.8 question display (Role 1's upload preview needs it). |
-| Dec 24–28 | 1.11 timed-set engine (**moved to Andy, Dec 24**). |
-| Dec 29–Jan 1 | 1.13 presets, 1.14 results (**moved to Andy, Dec 24**), 1.12 free practice (**moved to Andy, Dec 24**). **Dec 30: cut-line check.** |
-| Jan 1–2 | 1.15 points + streaks, 1.16 leaderboard. |
-| Jan 2–4 | Device testing (1.17) with Role 1, bug fixes. |
-| Jan 5 | First practice. |
-
----
-
-## Hours check (be honest about this on the call)
-
-Available over break: Andy ~50 hours, Shawn ~30 hours.
-
-| | Role 1 | Role 2 |
-|---|---|---|
-| Code, with overrun | ~36 | ~40 |
-| Content work | ~15+ | 0 |
-| **Total** | **~51+** | **~40** |
-
-- Role 1 is about 51 hours and Role 2 about 40. **Whoever has ~30 hours will be short
-  in either role**, so decide on the call:
-  - **Swing tasks**: 1.15 points/streaks and 1.16 leaderboard (~5h with overrun) go to
-    whoever is ahead on Dec 30. If nobody is, they slip to the first week of January.
-    The app works for practice without them.
-  - The cut line in `docs/ROADMAP.md` saves about 6 more hours.
-  - Teammates and Coach can help check questions, which shrinks content work.
-- **Fit to think about:** Role 1 suits whoever knows the FAMAT tests and has the PDFs,
-  and its content work can be done in small chunks. Role 2 is mostly one long, focused
-  task (the engine) that everything students do depends on.
-
----
-
-## Ongoing responsibilities
-
-| Responsibility | What it means | Who |
-|---|---|---|
-| Content lead | Topic list, uploads, verification, FAMAT rule checks | Andy (Role 1) |
-| Coach & team contact | Talks to Coach, collects feedback and bug reports | Andy (Role 1) |
-| Roadmap keeper | Keeps `docs/ROADMAP.md` current, runs the Dec 30 cut-line check | Andy (first planned for Shawn) |
-| Testing lead | Organizes device testing (phones, iPads, Chromebooks, school PCs) | Andy (first planned for Shawn) |
-| Accounts owner | Owns the Supabase/Vercel/Google accounts, invites the other | Andy (already set up GitHub) |
-
----
-
-## Credit: how we'll know who did what
-
-This is for college applications in two years, so the record has to be clear and
-written down now, not remembered later.
-
-1. **Titles follow the work.** Changed Dec 26, 2026. Andy asked Shawn, who was neutral and left the
-   decision to Andy.
-   - **Andy: founder and project lead.** He started the project on Dec 13, 2026, wrote its first
-     rules, plan and data model, set up and runs the GitHub, Supabase and Vercel accounts, and built
-     most of the app and all of its question data.
-   - **Shawn: contributor.** He joined in the first week and built the app skeleton, themes and
-     navigation, math display, topic tests, points and streaks, and the first leaderboard.
-   - **Before this:** the first project rules (Dec 13) called Andy the project lead. The Dec 18 plan
-     called both "co-founders" with equal say, before any code was written. By Andy's account, that
-     was Shawn's request. The numbers behind the change are under "What each person built".
-2. **The record is GitHub plus this repo.**
-   - The `Who` column in `docs/ROADMAP.md` says who owned each task.
-   - Each pull request shows who wrote it and who reviewed it.
-   - 1.1 is the only task both of us built.
-   - If a task changes hands, update the `Who` column in the same PR. The record
-     follows the work.
-3. **Commits must carry your own name.** Git stamps every commit with the name and
-   email set on that computer. Each person runs this once, with their own GitHub
-   name and email:
-   ```bash
-   git config --global user.name "your-github-username"
-   git config --global user.email "the-email-on-your-github-account"
-   ```
-   Check it with `git log -1 --format='%an <%ae>'` after your next commit.
-4. **End-of-phase summary.** At the end of each phase, add a few lines under
-   "What each person built" below. Two minutes now saves an argument later.
-5. **Be honest about the AI.** Claude Code writes much of the code. Say so on
-   applications ("built with Claude Code, an AI coding tool"). The work that's yours:
-   deciding what to build, designing the data and screens, reviewing and testing
-   every change, fixing what broke, and working with the coach and team. Each of you
-   should be able to explain how your own features work if an interviewer asks.
+1. **The record is GitHub plus this repo.** The `Who` and `Done` columns in `docs/ROADMAP.md` say
+   who built each task and in which pull requests (PRs).
+2. **Finished work keeps the name of whoever built it.**
+3. **End-of-phase summary.** At the end of each phase, add a few lines below.
+4. **Be honest about the AI.** Claude Code writes much of the code. Say so on applications ("built
+   with Claude Code, an AI coding tool"). The work that's Andy's: deciding what to build, designing
+   the data and screens, reviewing and testing every change, fixing what broke, and working with the
+   coach and team. Andy should be able to explain how each feature works if an interviewer asks.
 
 ## What each person built
 
@@ -248,10 +52,10 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
   (1.8), topic tests (1.13), points and streaks (1.15), and the leaderboard (1.16). PRs #6, #7, #8,
   #27 and #28.
 
-**Phase 2 so far (and 3.2)**
+**Phase 2 so far (and 3.2, 3.10)**
 - **Andy:** the coach dashboard (2.1, 2.2), topic accuracy (2.4), levels (2.5), solo ciphering (2.7), problem reports (2.9), more themes and fonts
   (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
-  (2.15), leaderboard splits and boards (2.16), leaderboard divisions and seasons (2.17) and weak-topic practice (3.2). PRs #23, #24, #35–#46, #50 and #51.
+  (2.15), leaderboard splits and boards (2.16), leaderboard divisions and seasons (2.17), weak-topic practice (3.2), the levels page (2.18) and real past tests (3.10). PRs #23, #24, #35–#46, #50, #51, #55 and #56.
 
 **Question data (private repo)**
 - **Andy:** all of it. He gathered the tests and answer keys, agreed the rules with Coach, worked out
@@ -276,11 +80,3 @@ account.
 - Andy planned the work and gave Shawn step-by-step instructions for the tasks he built, including what
   to give Claude Code. This was in messages and in person. Shawn ran those tasks,
   made some of the choices (like the first points rules, #27), and opened the PRs.
-
----
-
-## Option B: split by layer (considered, not recommended)
-
-One person does backend (database, security, login, scoring), the other frontend
-(themes, screens, math display). Downside: the frontend person often waits on the
-backend person, and each of you only learns half the app.

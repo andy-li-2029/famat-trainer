@@ -5,12 +5,12 @@ review, test and fix. Testing, learning and "why is this broken" time is include
 Beginner projects usually run 1.3 to 1.5 times over estimates, so treat any total near your available
 hours as **over budget**.
 
-**Claiming tasks:** put your name in the `Who` column before starting (see CLAUDE.md →
-Git workflow). Tick the box in the same PR that finishes the task.
+**Owner:** Andy owns every open task (since Dec 28, 2026). Tick the box in the same PR that
+finishes the task.
 
 **Who did what:** `Who` is whoever built the task, not who it was first planned for. `Done` is the
 date it was merged (Florida time) and its pull requests, so every line can be checked on GitHub.
-The first plan is in [ROLES.md](ROLES.md), with a note wherever a task changed hands.
+A summary is in [ROLES.md](ROLES.md).
 
 ---
 
@@ -60,7 +60,7 @@ Budget: ~50 hours from Andy plus ~30 from Shawn (~10 hrs/week over break), about
 
 ### Honest assessment (written before building started)
 
-**Phase 1 as written is about 51 hours of code work against ~80 hours available (Andy ~50, Shawn ~30).** With the usual 1.3 to 1.5 times overrun that's 66 to 77 hours, so there's little buffer, and content work (below) isn't counted.
+**Phase 1 as written is about 51 hours of code work against ~80 hours available (Andy ~50, Shawn ~30; Shawn has since left).** With the usual 1.3 to 1.5 times overrun that's 66 to 77 hours, so there's little buffer, and content work (below) isn't counted.
 (FAMAT individual and topic tests are all multiple choice, so typing free-response
 answers moved to Phase 2. Bulk upload in 1.9 still accepts free-response questions so
 they can be loaded early.)
@@ -151,7 +151,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
 | [ ] | 3.8 | Hustle (team of 4): 125-problem packet, 5 rounds, 6→2 points, 5-per-color cap | 12 | | |
 | [ ] | 2.8 | Speed (25 in 15 min) and mental math (40 in 8 min) as engine presets | 2 | | |
 | [ ] | 2.3 | Assign practice sets to the team with a due date; student "assigned" list. Only if Coach asks for it | 5 | | |
-| [ ] | 3.3 | AI hints/explanations on request (needs paid API + both builders' OK on cost and privacy) | 8 | | |
+| [ ] | 3.3 | AI hints/explanations on request (needs paid API + Andy's OK on cost and privacy) | 8 | | |
 | [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | | |
 | [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | | |
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
@@ -211,8 +211,7 @@ discourages everyone else.
    link. Maybe later, if teammates ask. Catch: Supabase's free built-in
    email only sends to our own Supabase team members, so sign-up confirmation and password-reset emails
    need a free outside email-sending service (adds ~1h to 1.5).
-3. **Leaked invite code: decided Dec 21, 2026** (Andy; Shawn confirms by approving the
-   1.3 PR). A coach can replace the code, which kills the old one at once, or close
+3. **Leaked invite code: decided Dec 21, 2026** (Andy). A coach can replace the code, which kills the old one at once, or close
    joining. Codes don't expire. A removed member loses access and can't rejoin with a
    code, but their scores are kept. The database part is in 1.3; the buttons are in 1.7.
 4. **Open sign-up: decided Dec 21, 2026.** You need a team's invite code to make an

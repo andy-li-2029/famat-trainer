@@ -1,9 +1,8 @@
 # CLAUDE.md: rules for every Claude Code session on this repo
 
 This file is read automatically by Claude Code at the start of every session, on
-every computer. Andy and Shawn both work through Claude Code, so these rules are
-how the two of you (and your Claude Codes) stay consistent. Change it only through a
-pull request, and tell the other person.
+every computer, so every session follows the same rules. Change it only through a
+pull request.
 
 ## What we're building
 
@@ -12,11 +11,9 @@ Alpha Theta) math team. Students practice past and coach-written questions in
 timed tests and free practice, earn points and streaks, and compete on a team
 leaderboard. The coach sees who practiced and how they did.
 
-- **Andy Li** is the founder and project lead, and **Shawn Singh** is a contributor (changed
-  Dec 26, 2026; it was "co-builders with equal say"). Andy decides scope and priorities, and
-  Shawn can object to any change. The first role split and who built what are in
-  `docs/ROLES.md`. Task owners are in the `Who` column of `docs/ROADMAP.md`. Tasks can move
-  between us; see "Git workflow" for how we avoid collisions.
+- **Andy Li** is the founder, project lead and only developer. Andy makes every decision and is
+  responsible for the whole project. Shawn Singh, an early contributor, left in December 2026;
+  who built what is in `docs/ROLES.md`. Tasks are in `docs/ROADMAP.md`.
 - **Coach**: our math team coach and main coach user. (The docs say "Coach" instead of
   a name until Coach OKs having their name in a public repo.)
 - Phase 1 must be usable at the first practice after winter break (**Jan 5, 2027**).
@@ -25,10 +22,10 @@ leaderboard. The coach sees who practiced and how they did.
 - Phase 1 is one school, but **every user belongs to a school and team from day
   one** because other Florida schools may use it later.
 
-## How Claude should work with us
+## How Claude should work with Andy
 
-Andy and Shawn are high school beginners. They understand coding conceptually but
-are building their first real app.
+Andy is a high school beginner who understands coding conceptually but is building a
+first real app.
 
 1. **Explain as you go**, in plain words: what you're doing, why, and what any new
    concept means (database table, API route, migration, environment variable, etc.).
@@ -78,7 +75,7 @@ explain what it does and why we can't do without it.
   to the browser before the student submits.
 - **Schema changes only through migration files** in `supabase/migrations/`, committed
   in a PR. Never click-edit tables in the Supabase dashboard on the shared project,
-  or Andy's and Shawn's databases drift apart.
+  or the database stops matching the migration files.
 - Small files, clear names, comments that explain *why*. Beginners must be able to
   read the code.
 - Keep the app working on `main` at all times. Run `npm run lint` and `npm run build`
@@ -128,13 +125,13 @@ private repo, not from `supabase/seed.sql`).
 
 - Collect only: display name, email (for login), school, team, division, role.
   **No birthdates, phone numbers, addresses, photos, or other personal info.** Don't
-  add a field to a user profile without both builders' OK.
+  add a field to a user profile without Andy's OK.
 - Some users are middle schoolers who may be under 13 (a US law, COPPA, applies).
   Before any middle schooler signs up, Coach must confirm how the school handles
   consent. Students join a team through a coach-provided invite code, not open sign-up.
 - Leaderboards show display names only, and only to members of the same team.
 - No analytics, ads, or third-party trackers. Don't send student data to any outside
-  service (including AI APIs later) without both builders' explicit OK.
+  service (including AI APIs later) without Andy's explicit OK.
 - Never log emails or answers to the browser console or server logs.
 
 ## Secrets
@@ -145,11 +142,11 @@ private repo, not from `supabase/seed.sql`).
 - Anything prefixed `NEXT_PUBLIC_` is visible in the browser, so only the Supabase URL and
   the publishable/anon key may use it. The Supabase **secret / service_role key
   bypasses all security**: server-only, never `NEXT_PUBLIC_`.
-- If a secret is ever committed, tell both builders immediately: rotate (replace) the key in
+- If a secret is ever committed, tell Andy immediately: rotate (replace) the key in
   Supabase, then clean it up. Deleting the line is not enough; it stays in Git history.
 - Before every commit, check `git status` and the diff for secrets or `.env` files.
 
-## Git workflow (two people, two computers)
+## Git workflow
 
 **Always pull first.** Before starting anything:
 
@@ -176,28 +173,19 @@ git push -u origin feature/bulk-upload
 Then open the PR on github.com (or `gh pr create` if GitHub CLI is installed).
 The PR description says what changed, how to test it, and any screenshots.
 
-**Merging.** We agreed that either of us may merge our own PRs, as long as the other person
-hasn't said no. GitHub doesn't force a review (the `main` rule requires 0 approvals), so:
+**Merging.** Andy reviews and merges every PR. Nobody else needs to approve (the `main` rule
+requires 0 approvals). New personal info about students, or sending student data anywhere, always
+needs Andy's clear yes first. See "Privacy rules".
 
-- **Tell the other person the same day** what you merged. They can still comment or object
-  afterward, and then we fix it.
-- **Database changes**: tell them before you start, so only one person changes the database at a time.
-- **Things that need both of us** (new personal info about students, sending student data
-  anywhere): still wait for a clear yes. See "Privacy rules".
-- When unsure, ask first.
-
-Claude doesn't decide on its own that a PR can skip review; the human does. Merge with
+Claude doesn't decide on its own that a PR is ready to merge; Andy does. Merge with
 "Squash and merge," then delete the branch.
 
 **Never push directly to `main`** (the only exception was the initial setup commit).
 Claude must not commit to `main`, force-push, or merge a PR unless the human
 explicitly asks in that session.
 
-**Avoiding collisions:**
-- Claim a task in `docs/ROADMAP.md` (put your name next to it) in a tiny PR or by telling
-  the other person, before starting it.
-- Only one person changes the database schema at a time. Say so before writing a
-  migration.
+**Avoiding collisions** (several Claude sessions can be open at once):
+- Only one session changes the database schema at a time.
 - If your branch is getting old, update it from main: `git pull origin main` while on your branch.
 - Merge conflicts: stop, show the human both versions, and explain them before resolving.
 
