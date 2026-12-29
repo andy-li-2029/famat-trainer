@@ -169,7 +169,7 @@ FAMAT first, and never include team-only materials.
 
 ## Still open
 
-1. **Topic list per division.** Not researched yet; needs a careful pass. Real tests
-   and our team-only materials may be a good starting point. *Needed before topics are loaded from the private data repo.*
+1. **Topic list per division.** Done for Alpha, Theta, Mu and Statistics, and loaded from the private
+   data repo. Algebra 1 and Geometry are left.
 2. Scoring for speed and mental math.
 3. Whether Relay (a team event at nationals) should be in the app.

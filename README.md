@@ -1,136 +1,115 @@
 # FAMAT Trainer
 
-A gamified practice app for our school's FAMAT (Florida Mu Alpha Theta) math team.
-Created, led and maintained by Andy Li. Our math team coach ("Coach" in these docs) is our
-first coach user. Who built what is in [docs/ROLES.md](docs/ROLES.md).
+A practice app for our school's FAMAT (Florida Mu Alpha Theta) math team. Students take real past
+tests, practice by topic, and earn points on a team leaderboard. The coach sees which topics the
+team needs help with.
 
-Students sign in, practice FAMAT-style questions (free practice with filters, full
-30-question mock tests, topic tests), see right/wrong with answers and solutions,
-and earn points and daily streaks on a team leaderboard. Coaches manage the question
-bank (with spreadsheet/JSON bulk upload) and track who's practicing.
+**Live app:** [famat-trainer.vercel.app](https://famat-trainer.vercel.app) (you need our team's
+invite code to make an account)
 
-It's a mobile-friendly website, so it works on phones, iPads, laptops, Chromebooks and
-school computers with nothing to install from an app store.
+It's a website, so it works on phones, iPads, laptops and Chromebooks with nothing to install.
 
-> **Status (Dec 25, 2026):** the app is live, and Phase 1 is built for the first practice after
-> winter break, Jan 5, 2027. Phase 2 is underway. See [docs/ROADMAP.md](docs/ROADMAP.md) for the
-> plan and [docs/ROLES.md](docs/ROLES.md#what-each-person-built) for who built what.
+> **Status (Dec 29, 2026):** the app is live, and Phases 1 and 2 are built. The team starts using it
+> at the first practice after winter break, planned for Jan 5, 2027. What's next is in
+> [the roadmap](docs/ROADMAP.md#phase-3-after-phase-2-first-planned-for-spring-2027).
+
+## What it does
+
+**For students**
+- **Tests:** timed 30-question individual and topic tests, as a random mix or a real past test in its
+  original order, scored like FAMAT (+5 right, 0 wrong, +1 blank).
+- **Ciphering:** one typed question at a time, 3 minutes each, worth 12, 8 or 4 points by the minute.
+- **Practice:** untimed, filtered by division, topic, contest or difficulty, or focused on your
+  weakest topics, missed questions or saved questions.
+- **Daily problem:** one question per division each day.
+- **Help after you answer:** the correct answer, plus a solution and a "Teach me this" lesson for
+  questions that have them.
+- **Progress:** accuracy by topic, past tests, points, streaks, ten levels and a team leaderboard.
+- **Your look:** ten themes, six fonts and three text sizes.
+
+**For coaches**
+- **Dashboard:** each division's topics, trends and most-missed questions, and who practiced this
+  week. Coaches see totals, never a student's individual answers.
+- **Question bank:** upload, edit and check questions. Students only see checked ones.
+- **Team page:** the invite code, roles and members.
+
+## How it's built
+
+| Piece | What we use |
+|---|---|
+| Pages and server code | Next.js, React and TypeScript |
+| Styling | Tailwind CSS |
+| Database, login and pictures | Supabase (Postgres) |
+| Math | KaTeX |
+| Hosting | Vercel |
+
+Three choices shape the rest:
+- **The database enforces the rules.** It decides what each person can see, and it grades every
+  answer, so a bug in a page can't leak answers or fake a score.
+- **FAMAT's rules are data.** Divisions, time limits and scoring are rows in the database, so most
+  changes don't need new code.
+- **Student privacy comes first.** We store a display name, email, school, team, division and role,
+  plus practice results. There are no ads or trackers.
+
+**No real questions are in this repo.** They're only in our team's private database. The sample
+upload file uses made-up ones.
+
+## Who made it
+
+Andy Li is the founder, project lead and only developer, and builds it with Claude Code, an AI coding
+tool. Shawn Singh was an early contributor. [docs/ROLES.md](docs/ROLES.md) says who built what.
 
 ## Docs
 
-- [CLAUDE.md](CLAUDE.md): project rules: coding, privacy, secrets, Git workflow. Read this first.
-- [docs/ROADMAP.md](docs/ROADMAP.md): phases, tasks and hour estimates.
-- [docs/DATA_MODEL.md](docs/DATA_MODEL.md): what the database stores and how it links together.
-- [supabase/README.md](supabase/README.md): how to change the database safely.
+- [CLAUDE.md](CLAUDE.md): the project rules for coding, privacy, secrets and Git. Read this first.
+- [docs/ROADMAP.md](docs/ROADMAP.md): every task, what's done and what's next.
+- [docs/DATA_MODEL.md](docs/DATA_MODEL.md): what the database stores and who can see it.
+- [docs/FAMAT_RULES.md](docs/FAMAT_RULES.md): the contest rules the app follows.
+- [docs/ROLES.md](docs/ROLES.md): who built what.
+- [supabase/README.md](supabase/README.md): how to change or set up the database safely.
 
-## Tech stack
+## Run it on your computer
 
-Next.js + TypeScript + Tailwind CSS, Supabase (database, login, image storage),
-KaTeX for math, hosted on Vercel. Why: see CLAUDE.md.
+You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 24 or newer, and access to our
+Supabase project.
 
----
+1. Download the code and its libraries:
 
-## Running it on your own computer (new teammate guide)
+   ```bash
+   git clone https://github.com/andy-li-2029/famat-trainer.git
+   cd famat-trainer
+   npm install
+   ```
 
-"Running locally" means the app runs on your laptop at `http://localhost:3000`, a
-private address only your computer can open. You can break things freely there;
-nobody else sees it.
+2. Make your own settings file, which Git ignores:
 
-> Steps 4 to 6 work once the first Phase 1 task (the project skeleton) is merged.
-> Until then, steps 1 to 3 are all there is.
-
-### 1. Install the tools (once)
-
-- **Git**: tracks changes and syncs code with GitHub. Mac: run `git --version` in
-  Terminal; if it's missing, macOS offers to install it. Windows: https://git-scm.com.
-- **Node.js** (LTS version, 24 or newer): runs JavaScript on your computer and comes
-  with `npm`, which installs the libraries the app uses. https://nodejs.org
-- **A code editor** (optional): VS Code is a good choice.
-- **Claude Code**: how we build. Open it in the project folder.
-- **GitHub CLI** (`gh`): lets you (and Claude Code) push and open pull requests from the
-  terminal.
-  - **Mac:** download the `macOS_universal.pkg` from
-    https://github.com/cli/cli/releases/latest under Assets. If it says Apple
-    "could not verify" it, go to System Settings → Privacy & Security → **Open Anyway**.
-  - **Windows:** in PowerShell run `winget install --id GitHub.cli`, or download the
-    `windows_amd64.msi` from the same releases page. Close and reopen the terminal after.
-
-  Then run `gh auth login` and pick GitHub.com → HTTPS → Yes → Login with a web browser.
-- **GitHub access**: Andy adds you as a collaborator on the repo
-  (GitHub → repo → Settings → Collaborators).
-
-Check they work:
-
-```bash
-git --version
-```
-
-```bash
-node --version
-```
-
-### 2. Download the code (once)
-
-"Cloning" copies the repo from GitHub to your computer, with its full history.
-
-```bash
-git clone https://github.com/andy-li-2029/famat-trainer.git
-```
-
-```bash
-cd famat-trainer
-```
-
-### 3. Read the rules
-
-Skim [CLAUDE.md](CLAUDE.md), especially **Git workflow** and **Secrets**.
-
-### 4. Install the app's libraries
-
-This reads `package.json` and downloads everything into a `node_modules` folder
-(git-ignored, so it never gets committed).
-
-```bash
-npm install
-```
-
-### 5. Get your own copy of the secret keys
-
-The app needs keys to talk to our Supabase database. Keys are **never** in the repo.
-
-1. Andy invites you to our Supabase organization (Supabase dashboard → Organization →
-   Team). Accept the email invite.
-2. Make your own private settings file by copying the template:
    ```bash
    cp .env.example .env.local
    ```
-3. In Supabase, open the **dev** project → Project Settings → API. Copy the Project URL
-   and the publishable (anon) key into `.env.local`. Only add the secret/service_role
-   key if a task says it needs it.
 
-`.env.local` is listed in `.gitignore`, so Git ignores it and it can't be committed by
-accident. **Don't send keys over text, Discord or email.**
-Each person copies them straight from the Supabase dashboard.
+3. In Supabase, open `famat-trainer-dev` → Project Settings → API Keys. Copy the project URL and the
+   publishable key into `.env.local`. Leave `SUPABASE_SECRET_KEY` blank; the app doesn't use it.
+   Never send keys by text, chat or email.
 
-### 6. Start the app
+4. Start the app, then open http://localhost:3000. Press `Ctrl + C` to stop it.
 
-```bash
-npm run dev
-```
+   ```bash
+   npm run dev
+   ```
 
-Open http://localhost:3000. The page reloads automatically when you save a file.
-Press `Ctrl + C` in the terminal to stop it.
+**Careful:** the live app uses this same database, so anything you change while running it locally is
+real.
 
-To try it on your phone, use the Vercel preview link on any pull request instead.
+To try a change on your phone, open the Vercel preview link on its pull request.
 
----
+## Check your work
 
-## Day-to-day workflow (short version)
+| Command | What it checks |
+|---|---|
+| `npm run lint` | Common code mistakes |
+| `npm run build` | That the app builds |
+| `npm run test:db` | Who can see and change what, using made-up users in a throwaway database |
+| `npm run test:answers` | How typed answers are read and compared, and the levels |
 
-1. `git checkout main` then `git pull`: always start from the latest code.
-2. `git checkout -b feature/your-thing`: one branch per feature.
-3. Build it with Claude Code, committing as you go.
-4. `git push -u origin feature/your-thing`, then open a pull request on GitHub.
-5. Check it, then "Squash and merge".
-
-Full rules: [CLAUDE.md → Git workflow](CLAUDE.md#git-workflow).
+Every change goes on its own branch and through a pull request. The steps are in
+[CLAUDE.md](CLAUDE.md#git-workflow).

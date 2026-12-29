@@ -29,7 +29,7 @@ A summary is in [ROLES.md](ROLES.md).
 - [x] Vercel account + connect the repo: done together during task 1.1
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
 - [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
-- [ ] Andy: settle the topic list per division (worked out in the private data repo). Done and loaded for Alpha, Theta and Mu; Algebra 1, Geometry and Statistics not started
+- [ ] Andy: settle the topic list per division (worked out in the private data repo). Done and loaded for Alpha, Theta, Mu and Statistics; Algebra 1 and Geometry not started
 
 ---
 
@@ -93,7 +93,7 @@ free-response answer input, levels, badges, duels, Hustle, AI anything, multi-sc
 
 The app is empty without questions, and this is the largest piece of work outside this repo. It
 happens in a private repo, because the questions are only for our team. This table says what was done
-without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull requests, all by Andy**.
+without saying what's in it. By Dec 29, 2026 that repo had **129 merged pull requests, all by Andy**.
 
 | ✓ | Task | Who | Done |
 |---|---|---|---|
@@ -101,13 +101,13 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | Agree with Coach how the questions may be used, and write the data plan | Andy | Dec 19 |
 | [x] | List what we have, and work out what each test and code means | Andy | Dec 20 |
 | [ ] | Convert the tests into questions the app can use, checked against the answer keys (with Claude Code) | Andy | started Dec 20, ongoing |
-| [x] | Topic lists for Alpha, Theta and Mu, and a topic on nearly every question loaded | Andy | Dec 25 |
-| [x] | Load the questions into the app | Andy | Dec 22–25 |
+| [x] | Topic lists for Alpha, Theta, Mu and Statistics, and a topic on nearly every question loaded | Andy | Dec 25–27 |
+| [ ] | Load the questions into the app. Alpha, Theta and Mu are in; Statistics is still being added | Andy | started Dec 22, ongoing |
 | [ ] | Check questions and mark them verified. Students only see verified ones. Every answer was compared with the official key: Claude solved each question first, then the two were compared. Andy read through many of the questions one by one, and on Dec 26 a second blind check of a random sample found no wrong answers, so Andy approved the rest that matched the key as one batch. What's left is checked by hand | Andy | ongoing |
 
 ---
 
-## Phase 2: started Dec 24, 2026 (first planned for January – February 2027)
+## Phase 2: built Dec 24–27, 2026 (first planned for January – February 2027)
 
 | ✓ | # | Task | Hours | Who | Done |
 |---|---|---|---|---|---|
@@ -129,8 +129,8 @@ without saying what's in it. By Dec 25, 2026 that repo had **118 merged pull req
 | [x] | 2.18 | Levels page: all ten levels with their icons and points, and where you are, linked from Home and the leaderboard | 1 | Andy | Dec 27 (#55) |
 | | | **Total** | **43** | | |
 
-**Order and scope (Andy, Dec 25, 2026).** The aim is to finish Phase 2 over
-winter break, for Mu, Alpha and Theta, plus Statistics if there are enough questions.
+**Order and scope (Andy, Dec 25, 2026).** The aim was to finish Phase 2 over winter break, for Mu,
+Alpha and Theta, plus Statistics if there were enough questions. There were, so Statistics is in too.
 
 1. Everything is built. Badges (2.6) were dropped on Dec 26.
 2. After break, ask before changing them: Coach about the dashboard, the team about levels and the leaderboard.
@@ -157,7 +157,7 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
 | | | **Total** | **81** | | |
 
-**Order (Andy, Dec 25, 2026).** Phase 3 starts as soon as Phase 2 is done.
+**Order (Andy, Dec 25, 2026).** Phase 2 is done, and so are 3.2 and 3.10. What's left:
 
 1. Team rounds in live rooms (3.5) and live ciphering (3.9), if Coach says they'd be useful.
 2. Then duels (3.1), Hustle (3.8), and speed and mental math (2.8).
@@ -168,22 +168,22 @@ winter break, for Mu, Alpha and Theta, plus Statistics if there are enough quest
   20+ hours and more things that break on school Wi-Fi. Build async duels first; go
   real-time only if people love them.
 - **Bowl rounds, Hustle and live ciphering** all need several devices to stay in sync.
-  Build that "live session" machinery once, then reuse it for all three. At 81 hours,
-  Phase 3 is more than one spring holds: pick the 3 to 4 tasks the team wants most.
+  Build that "live session" machinery once, then reuse it for all three. The 72 hours left in
+  Phase 3 are more than one spring holds: pick the 3 to 4 tasks the team wants most.
 - **AI hints** cost money per use and send question text to an outside company. Fine for
   question text, but never send student names or emails.
 
 ---
 
-## Fun ideas (suggested)
+## Fun ideas (suggested before Phase 1)
 
-1. **Problem of the Day**: one question for the whole team each day; answering it
+1. **Problem of the Day** (built as the daily problem, 2.11, with one question per division): one question for the whole team each day; answering it
    keeps your streak alive. Cheap to build, gives everyone a reason to open the app daily.
 2. **Team boss battle**: each week the team has a shared goal ("answer 500 questions
    correctly"). Everyone's practice chips away at the boss's health bar. Rewards effort
    from all students, not just the top 3 on the leaderboard.
-3. **Unlockable themes**: extra color themes unlock at certain levels. Uses the theme
-   system you'd build anyway and gives levels a visible reward.
+3. **Unlockable themes** (not done: all ten themes are open to everyone): extra color themes unlock
+   at certain levels, which gives levels a visible reward.
 
 **What I'd cut or delay** (written before Phase 1; badges have since been dropped, and the all-time
 board became a season board): points + levels + badges + streaks + leaderboard is a lot
@@ -195,7 +195,7 @@ discourages everyone else.
 
 ---
 
-## Open decisions (decide together)
+## Open decisions
 
 1. **Hosting: decided Dec 18, 2026.** Vercel's free Hobby plan won't deploy a
    *private* repo's commits from anyone but the account owner, so we made the repo
@@ -232,6 +232,6 @@ discourages everyone else.
 Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
 [FAMAT_RULES.md](FAMAT_RULES.md). Still open (also listed at the bottom of that file):
 
-1. **Topic list per division**: done for Alpha, Theta and Mu. Algebra 1, Geometry and Statistics are left.
+1. **Topic list per division**: done for Alpha, Theta, Mu and Statistics. Algebra 1 and Geometry are left.
 2. Scoring for speed and mental math (needed before 2.8).
 3. Whether Relay should be in the app.
