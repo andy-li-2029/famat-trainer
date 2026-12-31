@@ -16,10 +16,10 @@ leaderboard. The coach sees who practiced and how they did.
   who built what is in `docs/ROLES.md`. Tasks are in `docs/ROADMAP.md`.
 - **Coach**: our math team coach and main coach user. (The docs say "Coach" instead of
   a name until Coach OKs having their name in a public repo.)
-- Phase 1 must be usable at the first practice after winter break (**Jan 5, 2027**).
-  Plan and estimates: `docs/ROADMAP.md`. Data model: `docs/DATA_MODEL.md`.
+- Phases 1 and 2 are built and the app is live. The team starts using it at the first practice after
+  winter break (**Jan 5, 2027**). Plan and estimates: `docs/ROADMAP.md`. Data model: `docs/DATA_MODEL.md`.
   FAMAT rules we've confirmed: `docs/FAMAT_RULES.md`.
-- Phase 1 is one school, but **every user belongs to a school and team from day
+- It's one school for now, but **every user belongs to a school and team from day
   one** because other Florida schools may use it later.
 
 ## How Claude should work with Andy
@@ -63,10 +63,10 @@ explain what it does and why we can't do without it.
 - **Math must render correctly.** Question text, choices and solutions are Markdown +
   LaTeX rendered with KaTeX. Never show raw LaTeX to students.
 - **Themes through design tokens.** Never hard-code a color or font in a component.
-  Use the theme variables (CSS variables wired into Tailwind). Phase 1 themes:
-  "Notebook" (light: off-white paper, faint grid, dark ink, one blue accent) and
-  "Chalkboard" (dark: navy, chalk-white text, yellow/teal accents), plus "match my
-  device". More preset themes and a text-size setting come later. No free-form
+  Use the theme variables (CSS variables wired into Tailwind). There are ten preset themes (five
+  light, five dark) plus "match my device", six fonts and three text sizes. The lists are in
+  `src/lib/look.ts` and the colors are in `src/app/globals.css`. The defaults are "Notebook" (light)
+  and "Chalkboard" (dark). No free-form
   color or font pickers (they break readability and every screen would need testing in every combination).
 - **Security is enforced in the database.** Every table has Supabase Row Level
   Security (RLS) policies so a user can only read and change what their role allows,
@@ -189,15 +189,16 @@ explicitly asks in that session.
 - If your branch is getting old, update it from main: `git pull origin main` while on your branch.
 - Merge conflicts: stop, show the human both versions, and explain them before resolving.
 
-## Planned folder layout
+## Folder layout
 
 ```
 src/app/            pages and routes (Next.js App Router)
 src/components/     reusable UI pieces (QuestionView, Timer, MathText…)
 src/lib/            shared logic (scoring, Supabase clients, CSV parsing)
 supabase/migrations/  database schema changes, in order
-supabase/seed.sql   starting data (divisions, topics, test formats), marked UNVERIFIED
-docs/               ROADMAP.md, DATA_MODEL.md, FAMAT_RULES.md, other plans
+supabase/seed.sql   starting data (divisions, test formats), never topics or questions
+supabase/tests/     checks the database's access rules with made-up users
+docs/               ROADMAP.md, DATA_MODEL.md, FAMAT_RULES.md, ROLES.md
 private-content/    git-ignored: real test PDFs and upload files, never committed
 ```
 

@@ -35,7 +35,7 @@ This is for college applications, so it has to match what anyone can check on Gi
 
 ## What each person built
 
-From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of each phase.
+From the pull requests (PRs) merged by Dec 29, 2026. Update it at the end of each phase.
 
 **Planning (Phase 0, Dec 13–20)**
 - **Andy:** the project rules, first roadmap, data model, FAMAT rules and role plan. PRs #1–#5 here,
@@ -47,15 +47,20 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
 - **Andy:** the database and its security rules (1.3), starting data (1.4), login (1.5), joining a
   team (1.6), team page (1.7), question upload and pictures (1.9), question bank (1.10), timed-test
   engine and mock tests (1.11), free practice (1.12), results (1.14), device testing (1.17), and the
-  first deploy (1.1). PRs #9, #11–#22, #25, #26 and #29–#34.
+  first deploy (1.1). PRs #9–#22, #25, #26 and #29–#34.
 - **Shawn:** the app skeleton (1.1), themes, layout and navigation (1.2), question display with math
   (1.8), topic tests (1.13), points and streaks (1.15), and the leaderboard (1.16). PRs #6, #7, #8,
   #27 and #28.
 
-**Phase 2 so far (and 3.2, 3.10)**
-- **Andy:** the coach dashboard (2.1, 2.2), topic accuracy (2.4), levels (2.5), solo ciphering (2.7), problem reports (2.9), more themes and fonts
-  (2.10), daily problem (2.11), typed answers (2.12), saved questions (2.13), history (2.14), lessons
-  (2.15), leaderboard splits and boards (2.16), leaderboard divisions and seasons (2.17), weak-topic practice (3.2), the levels page (2.18) and real past tests (3.10). PRs #23, #24, #35–#46, #50, #51, #55 and #56.
+**Phase 2, and the first two Phase 3 tasks (3.2, 3.10)**
+- **Andy:** all of it: the coach dashboard (2.1, 2.2), topic accuracy (2.4), levels (2.5), solo
+  ciphering (2.7), problem reports (2.9), more themes and fonts (2.10), daily problem (2.11), typed
+  answers (2.12), saved questions (2.13), history (2.14), lessons (2.15), leaderboard splits and
+  boards (2.16), leaderboard divisions and seasons (2.17), the levels page (2.18), weak-topic
+  practice (3.2) and real past tests (3.10). PRs #23, #24, #35–#46, #50, #51 and #53–#56.
+
+**Updates to these docs since Phase 1**
+- **Andy:** PRs #47–#49, #52 and #57.
 
 **Question data (private repo)**
 - **Andy:** all of it. He gathered the tests and answer keys, agreed the rules with Coach, worked out
@@ -63,16 +68,16 @@ From the pull requests (PRs) merged by Dec 25, 2026. Update it at the end of eac
   questions, read through many of them one by one, and decided how the rest get checked (with Claude
   Code, against the official keys). The steps are in `docs/ROADMAP.md`.
 
-**Merged pull requests by Dec 25, 2026**
+**Merged pull requests by Dec 29, 2026**
 
 | | Andy | Shawn |
 |---|---|---|
-| This repo | 42 | 5 |
-| Question data (private repo) | 118 | 0 |
-| **Total** | **160** | **5** |
+| This repo | 52 | 5 |
+| Question data (private repo) | 129 | 0 |
+| **Total** | **181** | **5** |
 
 A pull request can be large or small, so these show who did the work, not exactly how much.
-On the live app, every practice set, test and one-by-one question check so far was done from Andy's
+As of Dec 25, on the live app, every practice set, test and one-by-one question check was done from Andy's
 account.
 
 **Direction (Andy's account; it's in their messages, not on GitHub)**

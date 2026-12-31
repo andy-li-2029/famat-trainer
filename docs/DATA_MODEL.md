@@ -62,6 +62,9 @@ the database: `supabase/README.md`.
  questions 1 ─ 1 question_answers (correct answer, solution)
  questions 1 ─ 1 question_steps (worked step by step)
  lessons   1 ───< question_steps (one lesson, shared by many questions)
+ questions 1 ───< question_reports (students saying something looks wrong)
+ questions 1 ───< daily_questions (which question goes with which day)
+ attempts  1 ─ 1 ciphering_rounds (only for ciphering)
  topics    many ─ many divisions, through topic_divisions
  profiles  many ─ many questions, through saved_questions
  saved_folders many ─ many saved_questions, through saved_question_folders
@@ -73,7 +76,7 @@ the database: `supabase/README.md`.
 
 ### Accounts and organization
 
-**schools**: name, state. Only one row in Phase 1, but it exists so other schools fit later.
+**schools**: name, state. Only one row for now, but it exists so other schools fit later.
 
 **teams**: belongs to a school. Name, and time zone (for streaks; most of Florida is
 Eastern but the panhandle is Central).
@@ -93,7 +96,7 @@ someday, and a student could move schools. Removing someone fills in `removed_at
 instead of deleting the row: they lose access and can't rejoin with a code, but their
 scores stay.
 
-**site_admins**: the people who run the app (Andy and Coach). They create schools and
+**site_admins**: the people who run the app (only Andy right now). They create schools and
 teams, set roles and manage all content. It's separate from team roles so a builder can
 also be a normal student on the leaderboard. Rows are added with SQL only, never by the
 app.
@@ -491,9 +494,9 @@ scores last**. Nothing new is saved.
 | `coach_students(team, division)` | Names, and whether each practiced this week. |
 | `coach_student`, `coach_student_topics`, `coach_student_mocks` | One student: division, topics (the same percent they see) and mock scores. |
 
-### Later phases (not built in Phase 1)
+### Later phases (not built yet)
 
-- `assignments` (Phase 2): coach assigns a set_template to a team with a due date.
+- `assignments` (Phase 3, only if Coach asks for it): coach assigns a set_template to a team with a due date.
 - `duels` (Phase 3): two attempts on the same question list.
 - AI hint slot (Phase 3): an `ai_hints` table caching generated hints per question,
   so the same hint isn't paid for twice. Designed for now, not built.
