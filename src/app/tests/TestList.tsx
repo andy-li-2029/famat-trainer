@@ -26,7 +26,7 @@ export function TestList({ tests, divisions }: { tests: PastTest[]; divisions: D
               </span>
               <span className="text-sm text-muted">
                 {test.date}
-                {test.testName && (test.isRetake ? " · Real test, retake" : " · Real test")}
+                {test.testName && (test.isRetake ? " · Whole test, retake" : " · Whole test")}
               </span>
             </span>
             <span className="shrink-0 font-semibold">

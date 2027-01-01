@@ -13,6 +13,8 @@ export type RealTest = {
   /** "mock" is an individual test, the kind a mock test copies. */
   mode: "mock" | "topic" | "ciphering";
   year: number | null;
+  /** A practice test, not one from a contest. */
+  isPrep: boolean;
   /** How many of its questions are checked and ready. */
   ready: number;
   /** How many the real one had, if we're missing some. */
@@ -76,11 +78,12 @@ export async function getRealTests(
         LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level) ||
         a.name.localeCompare(b.name),
     )
-    .map(({ id, name, division_id, mode, year, ready, seen, last_number, taken }) => {
+    .map(({ id, name, division_id, mode, level, year, ready, seen, last_number, taken }) => {
       // Rounds come in different lengths, so theirs is the number on the last question.
       const full = mode === "ciphering" ? (last_number ?? 0) : (formats[mode]?.question_count ?? 0);
       return {
         id, name, divisionId: division_id, mode, year, ready, seen, taken,
+        isPrep: level === "prep",
         outOf: ready < full ? full : null,
       };
     });

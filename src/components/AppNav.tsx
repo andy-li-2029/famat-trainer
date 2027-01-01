@@ -12,13 +12,17 @@ const NAV_ITEMS: { href: string; label: string; icon: NavIconName }[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/practice", label: "Practice", icon: "practice" },
   { href: "/tests", label: "Tests", icon: "tests" },
+  { href: "/learn", label: "Learn", icon: "learn" },
   { href: "/leaderboard", label: "Leaderboard", icon: "leaderboard" },
   { href: "/me", label: "Me", icon: "me" },
 ];
 
 /** True if this nav item is the page we're on (or a page inside it). */
 function isActive(href: string, pathname: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  if (href === "/") return pathname === "/";
+  // Your topics open from Learn, so that tab stays lit there.
+  if (href === "/learn" && pathname.startsWith("/topics")) return true;
+  return pathname.startsWith(href);
 }
 
 export function AppNav() {
@@ -67,12 +71,13 @@ export function AppNav() {
 
       {/* Bottom tab bar: phones only. The extra bottom padding keeps it
           clear of the iPhone home bar (the "safe area"). The labels don't grow with the
-          text size setting, because five of them have to fit side by side. */}
+          text size setting, because six of them have to fit side by
+          side. Each one is as wide as its word needs, since "Leaderboard" is so long. */}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-[repeat(6,auto)]">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href, pathname);
             return (

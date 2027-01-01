@@ -1213,6 +1213,8 @@ describe("real tests", () => {
     assert.equal(await kind("State Convention 2099, Made-up Open", "state_convention"), "individual");
     assert.equal(await kind("State Convention 2099, Made-up Topic", "state_convention"), "topic");
     assert.equal(await kind("National Convention 2099, Opening Moves", "nationals"), "topic", "whole words only");
+    assert.equal(await kind("Made-up Topic, Prep A", "prep"), "topic");
+    assert.equal(await kind("Made-up Individual, Prep A", "prep"), "individual");
     assert.equal(await kind("Made-up worksheet", null), null);
   });
 

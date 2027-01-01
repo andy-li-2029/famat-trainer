@@ -171,19 +171,6 @@ export async function getLibrary(teamId: string, divisionId: string): Promise<Le
   return [...topics.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Whether there's any long lesson this person may read, so links to an empty page stay hidden. */
-export async function hasLibrary(teamId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("lessons")
-    .select("id")
-    .eq("team_id", teamId)
-    .not("body", "is", null)
-    .limit(1);
-  if (error) throw new Error("Couldn't load the lessons.");
-  return data.length > 0;
-}
-
 /** One long lesson and where it's listed, or null if this person can't see it. */
 export async function getLibraryLesson(teamId: string, id: string) {
   if (!isId(id)) return null;

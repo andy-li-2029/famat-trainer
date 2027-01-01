@@ -24,7 +24,7 @@ async function LibraryLesson({ params }: Pick<PageProps<"/learn/lesson/[id]">, "
     return (
       <>
         <p>This lesson isn&apos;t here.</p>
-        <TextLink href="/learn">Back to Lessons</TextLink>
+        <TextLink href="/learn">Back to Learn</TextLink>
       </>
     );
   }
@@ -58,7 +58,7 @@ async function LibraryLesson({ params }: Pick<PageProps<"/learn/lesson/[id]">, "
           Practice {place.topic.name}
         </Link>
       )}
-      <TextLink href={place ? `/learn?division=${place.division.id}` : "/learn"}>Back to Lessons</TextLink>
+      <TextLink href={place ? `/learn?division=${place.division.id}` : "/learn"}>Back to Learn</TextLink>
     </div>
   );
 }

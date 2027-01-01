@@ -22,7 +22,8 @@ const KIND_CARDS: Record<Kind["mode"], { label: string; note: string }> = {
   ciphering: { label: "Ciphering", note: "One at a time" },
 };
 
-const yearOf = (test: RealTest) => (test.year ? String(test.year) : "Other");
+// Prep tests have no year, so they get a group of their own in the same list.
+const yearOf = (test: RealTest) => (test.isPrep ? "Prep tests" : test.year ? String(test.year) : "Other");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
@@ -143,7 +144,7 @@ export function TestForm({
                   selected={isReal ? "real" : "random"}
                   cards={[
                     { value: "random", label: "Random mix", note: "Ones you haven't had first" },
-                    { value: "real", label: "Real past test", note: "A whole test, in its order" },
+                    { value: "real", label: "Whole test", note: "A past test or a prep test, in its order" },
                   ]}
                 />
               </div>
@@ -185,7 +186,7 @@ export function TestForm({
             {isReal && divisionId && (
               <>
                 <Dropdown
-                  label="Year"
+                  label={testsHere.some(({ isPrep }) => isPrep) ? "Year or prep" : "Year"}
                   value={year}
                   onPick={(next) => {
                     setPickedYear(next);
