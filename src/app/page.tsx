@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireMember } from "@/lib/account";
+import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getDailyCount, getDailyProblem } from "@/lib/daily";
 import { getMyProgress } from "@/lib/progress";
 import { getTopicProgress } from "@/lib/topic-progress";
@@ -23,9 +23,10 @@ export default function Home() {
 async function Progress() {
   // Also sends anyone who hasn't finished setup to the setup page.
   const { team, division } = await requireMember();
-  const [daily, dailyCount, progress, topics] = await Promise.all([
+  const [daily, dailyCount, amc, progress, topics] = await Promise.all([
     getDailyProblem(team.id),
     getDailyCount(team.id),
+    getAmcDaily(team.id),
     getMyProgress(team.id),
     getTopicProgress(team.id, division.id),
   ]);
@@ -33,6 +34,9 @@ async function Progress() {
   return (
     <>
       {daily && <DailyCard daily={daily} count={dailyCount} divisionName={division.name} />}
+      {amc && (
+        <DailyCard daily={amc.daily} count={amc.count} divisionName={amc.levelName} program="amc" />
+      )}
       <ProgressCards progress={progress} />
       {topics.length > 0 && (
         <Link
@@ -52,4 +56,17 @@ async function Progress() {
       )}
     </>
   );
+}
+
+/** Today's AMC problem, or null while AMC is switched off or their level has too few questions. */
+async function getAmcDaily(teamId: string) {
+  const levels = await getDivisions("amc");
+  if (levels.length === 0) return null;
+  const [daily, count, { levelId }] = await Promise.all([
+    getDailyProblem(teamId, "amc"),
+    getDailyCount(teamId, "amc"),
+    getAmcLevel(teamId),
+  ]);
+  const levelName = levels.find(({ id }) => id === levelId)?.name;
+  return daily && levelName ? { daily, count, levelName } : null;
 }

@@ -3630,9 +3630,9 @@ describe("AMC", () => {
   const AMC_PRACTICE = "00000000-0000-4000-8000-000000000212";
   const PRACTICE = "00000000-0000-4000-8000-000000000203";
   const REAL_10 = id("5b");
-  const turnOn = async () => {
-    await as(OWNER, "update public.divisions set is_active = true where program = 'amc'");
-    await as(OWNER, "update public.set_templates set is_active = true where program = 'amc'");
+  const turn = async (on) => {
+    await as(OWNER, "update public.divisions set is_active = $1 where program = 'amc'", [on]);
+    await as(OWNER, "update public.set_templates set is_active = $1 where program = 'amc'", [on]);
   };
   /** A made-up 25-question AMC test. B is always correct. Returns the ids in order. */
   const addTest = async (source, division) => {
@@ -3666,7 +3666,8 @@ describe("AMC", () => {
   const board = async (who) =>
     (await rows(who, "select * from public.get_leaderboard($1, false)", [TEAM_1])).find((row) => row.is_me);
 
-  test("is switched off until someone turns it on", async () => {
+  test("can be switched off and on", async () => {
+    await turn(false);
     await addTest(REAL_10, AMC_10);
     await as(OWNER, "update public.divisions set amc_level_before = $1, amc_level_after = $1 where id = $2",
       [AMC_10, DIVISION]);
@@ -3675,13 +3676,12 @@ describe("AMC", () => {
     await assert.rejects(practice(BEN, AMC_PRACTICE, AMC_10), /format_not_found/);
     assert.deepEqual(await level(BEN), { level_id: null, automatic_id: null });
     assert.equal(await daily(BEN, "amc"), undefined);
-    await turnOn();
+    await turn(true);
     assert.equal((await level(BEN)).level_id, AMC_10);
   });
 
   test("a test is 75 minutes, in order, and a blank is worth 1.5", async () => {
     const inOrder = await addTest(REAL_10, AMC_10);
-    await turnOn();
     const attempt = await startAmc(BEN);
     const row = await attemptRow(attempt);
     assert.equal(row.deadline_at - row.started_at, 75 * 60 * 1000);
@@ -3700,7 +3700,6 @@ describe("AMC", () => {
 
   test("a perfect test is 150, and a retake only pays for new right answers", async () => {
     await addTest(REAL_10, AMC_10);
-    await turnOn();
     const first = await startAmc(BEN);
     for (let n = 1; n <= 24; n++) await save(BEN, first, n, "B");
     assert.equal(await submit(BEN, first), 145.5);
@@ -3713,7 +3712,6 @@ describe("AMC", () => {
   test("the two contests can't be mixed, and there's no random AMC test", async () => {
     await addTest(REAL_10, AMC_10);
     await addFormat(3);
-    await turnOn();
     await assert.rejects(startAmc(BEN, { source: null }), /test_required/);
     await assert.rejects(startAmc(BEN, { division: DIVISION }), /wrong_program/);
     await assert.rejects(startAmc(BEN, { format: FORMAT, source: null }), /wrong_program/);
@@ -3734,7 +3732,6 @@ describe("AMC", () => {
   });
 
   test("the level follows the division and the switch date, unless they pick one", async () => {
-    await turnOn();
     await as(OWNER, "update public.divisions set amc_level_before = $1, amc_level_after = $2 where id = $3",
       [AMC_10, AMC_12, DIVISION]);
     await setDivision(BEN, DIVISION);
@@ -3763,7 +3760,6 @@ describe("AMC", () => {
     await addTest(REAL_10, AMC_10);
     await addTest(id("5c"), AMC_10);
     await addQuestions(30);
-    await turnOn();
     await setDivision(BEN, DIVISION);
     await as(BEN, "update public.profiles set amc_division_id = $1 where id = $2", [AMC_10, BEN]);
     const easy = await list(OWNER, `select q from private.daily_choices($1, $2) q`, [TEAM_1, AMC_10]);
@@ -3790,7 +3786,6 @@ describe("AMC", () => {
   test("AMC points get their own column and count in the total", async () => {
     await addTest(REAL_10, AMC_10);
     await addFormat(3);
-    await turnOn();
     const before = await board(BEN);
     await submit(BEN, await startAmc(BEN)); // all blank: 37.5, so 38
     const set = await practice(BEN, AMC_PRACTICE, AMC_10);
@@ -3804,7 +3799,6 @@ describe("AMC", () => {
   });
 
   test("the coach's first page lists only FAMAT divisions", async () => {
-    await turnOn();
     assert.deepEqual(await list(COACH, "select division_id from public.coach_divisions($1)", [TEAM_1]), [DIVISION]);
   });
 

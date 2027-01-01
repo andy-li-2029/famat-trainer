@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
+import { AmcCredit } from "@/components/AmcCredit";
 import { ContestSwitch } from "@/components/ContestSwitch";
 import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getCipheringFormat, getOpenRound } from "@/lib/ciphering";
@@ -130,15 +131,18 @@ async function AmcTests({ userId, teamId }: { userId: string; teamId: string }) 
   const realTests = await getRealTests(teamId, { mock: format, topic: null, ciphering: null }, "amc");
   if (realTests.length === 0) return <p>There aren&apos;t any AMC tests yet.</p>;
   return (
-    <TestForm
-      key={`${userId}|amc`}
-      program="amc"
-      kinds={[{ mode: "mock", format }]}
-      divisions={levels}
-      cipheringDivisions={[]}
-      topics={[]}
-      realTests={realTests}
-      myDivisionId={levelId ?? ""}
-    />
+    <>
+      <TestForm
+        key={`${userId}|amc`}
+        program="amc"
+        kinds={[{ mode: "mock", format }]}
+        divisions={levels}
+        cipheringDivisions={[]}
+        topics={[]}
+        realTests={realTests}
+        myDivisionId={levelId ?? ""}
+      />
+      <AmcCredit />
+    </>
   );
 }

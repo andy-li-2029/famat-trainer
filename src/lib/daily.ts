@@ -1,5 +1,6 @@
 import "server-only";
 import { getPractice } from "@/lib/practice";
+import type { Program } from "@/lib/programs";
 import { QUESTION_COLUMNS, toDisplay, type QuestionRow } from "@/lib/results";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,11 +13,11 @@ export type DailyProblem = {
   done: { attemptId: string; isCorrect: boolean } | null;
 };
 
-/** Today's problem for the signed-in person, or null if their division doesn't have one yet. */
-export async function getDailyProblem(teamId: string): Promise<DailyProblem | null> {
+/** Today's problem for the signed-in person, or null if their division or level doesn't have one. */
+export async function getDailyProblem(teamId: string, program: Program = "famat"): Promise<DailyProblem | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .rpc("my_daily_problem", { target_team_id: teamId })
+    .rpc("my_daily_problem", { target_team_id: teamId, wanted_program: program })
     .maybeSingle<{ question_id: string; attempt_id: string | null; is_correct: boolean | null }>();
   if (error) throw new Error("Couldn't load the daily problem.");
   if (!data) return null;
@@ -36,10 +37,10 @@ export type DailyCount = {
 };
 
 /** The signed-in person's own daily problems. Teammates only ever see how many were right. */
-export async function getDailyCount(teamId: string): Promise<DailyCount> {
+export async function getDailyCount(teamId: string, program: Program = "famat"): Promise<DailyCount> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .rpc("my_daily_count", { target_team_id: teamId })
+    .rpc("my_daily_count", { target_team_id: teamId, wanted_program: program })
     .single<DailyCount>();
   if (error) throw new Error("Couldn't load the daily problem.");
   return data;
