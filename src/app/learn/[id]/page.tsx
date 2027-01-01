@@ -105,6 +105,7 @@ function whereFrom({ test, ciphering, practice, summary, daily, saved, n }: Awai
     return { href: `/practice/${practice}${position ? `?q=${position}` : ""}`, text: "Back to practice" };
   }
   if (saved) return { href: "/saved", text: "Back to saved questions" };
+  if (daily === "amc") return { href: "/daily?contest=amc", text: "Back to the daily AMC problem" };
   if (daily) return { href: "/daily", text: "Back to the daily problem" };
   if (typeof summary === "string" && isId(summary)) {
     return { href: `/practice/${summary}${hash}`, text: "Back to your results" };
