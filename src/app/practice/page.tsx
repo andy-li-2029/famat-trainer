@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
+import { AmcCredit } from "@/components/AmcCredit";
 import { ContestSwitch } from "@/components/ContestSwitch";
 import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getOpenPractice, getPracticeCounts, getPracticeFormat } from "@/lib/practice";
@@ -105,6 +106,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
       ) : (
         <p>{isAmc ? "AMC practice" : "Free practice"} is turned off right now.</p>
       )}
+      {isAmc && <AmcCredit />}
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { TextLink } from "@/components/AuthForm";
+import { AmcCredit } from "@/components/AmcCredit";
 import { DailyWeek } from "@/components/DailyWeek";
 import { PracticeQuestion } from "@/components/PracticeQuestion";
 import { QuestionView } from "@/components/QuestionView";
@@ -106,6 +107,7 @@ async function Daily({ searchParams }: Pick<PageProps<"/daily">, "searchParams">
           )}
         </>
       )}
+      {isAmc && <AmcCredit />}
     </>
   );
 }
