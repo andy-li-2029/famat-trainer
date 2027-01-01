@@ -17,7 +17,7 @@ import { getUnfinished } from "@/lib/timed-set";
 import { AnswerForm } from "../practice/[id]/AnswerForm";
 import { LockedNotice } from "../practice/LockedNotice";
 
-export const metadata: Metadata = { title: "Daily problem" };
+export const metadata: Metadata = { title: "Daily problems" };
 
 // Today's question for your division: first to answer, then with its answer until midnight.
 // "?contest=amc" is the AMC one, for your AMC level.
@@ -36,7 +36,7 @@ async function Daily({ searchParams }: Pick<PageProps<"/daily">, "searchParams">
   const program = programFrom(contest);
   const isAmc = program === "amc";
   const heading = (
-    <h1 className="text-2xl font-semibold">{isAmc ? "Daily AMC problem" : "Daily problem"}</h1>
+    <h1 className="text-2xl font-semibold">{isAmc ? "Daily AMC Problem" : "Daily FAMAT Problem"}</h1>
   );
   const daily = await getDailyProblem(team.id, program);
   if (!daily) {
@@ -45,7 +45,7 @@ async function Daily({ searchParams }: Pick<PageProps<"/daily">, "searchParams">
       <>
         {heading}
         <p>
-          {name} doesn&apos;t have a daily problem yet. It starts once enough {name} questions have
+          {name} doesn&apos;t have a {isAmc ? "Daily AMC Problem" : "Daily FAMAT Problem"} yet. It starts once enough {name} questions have
           been checked.
         </p>
         <TextLink href="/">Back to Home</TextLink>

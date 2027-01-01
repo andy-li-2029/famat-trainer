@@ -88,7 +88,7 @@ async function Saved({ searchParams }: Pick<PageProps<"/saved">, "searchParams">
             ? "There's nothing on this page."
             : folder
               ? "Nothing in this folder yet. Open “Folders” under any saved question to add it."
-              : "Nothing saved yet. After you answer a question in practice, a test or the daily problem, tap “Save” under it."}
+              : "Nothing saved yet. After you answer a question in practice, a test or a daily problem, tap “Save” under it."}
         </p>
       ) : (
         <>

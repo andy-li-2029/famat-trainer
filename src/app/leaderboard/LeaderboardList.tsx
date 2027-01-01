@@ -86,8 +86,8 @@ function Split({ row, hasAmc }: { row: LeaderboardRow; hasAmc: boolean }) {
         </ul>
       )}
       <p className="text-sm text-muted">
-        Daily problems solved: {row.daily_solved.toLocaleString("en-US")}
-        {hasAmc && `. Daily AMC problems: ${row.amc_daily_solved.toLocaleString("en-US")}`}
+        Daily FAMAT Problems solved: {row.daily_solved.toLocaleString("en-US")}
+        {hasAmc && `. Daily AMC Problems solved: ${row.amc_daily_solved.toLocaleString("en-US")}`}
       </p>
     </div>
   );
