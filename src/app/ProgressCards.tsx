@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { TextLink } from "@/components/AuthForm";
 import { LevelIcon } from "@/components/LevelIcon";
 import { PointsRules } from "@/components/PointsRules";
 import { levelFor } from "@/lib/levels";
 import { days, type Progress } from "@/lib/progress";
 
-/** The Home page's streak, points and buttons. */
+/** The Home page's streak and points. */
 export function ProgressCards({ progress }: { progress: Progress }) {
   const streak = progress.streak_days;
   const { level, next, toGo } = levelFor(progress.points_total);
@@ -31,27 +30,6 @@ export function ProgressCards({ progress }: { progress: Progress }) {
         </Stat>
       </div>
       <PointsRules />
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Link
-          href="/practice"
-          className="flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
-        >
-          Practice
-        </Link>
-        <Link
-          href="/tests"
-          className="flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 font-semibold"
-        >
-          Take a test
-        </Link>
-        <Link
-          href="/leaderboard"
-          className="flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 font-semibold"
-        >
-          Leaderboard
-        </Link>
-      </div>
     </>
   );
 }
