@@ -28,7 +28,8 @@ export const getAccount = cache(async () => {
   const [profile, membership] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, division:divisions(id, name)")
+      // "!division_id" says which link to follow. Someone's AMC level is a second one.
+      .select("display_name, division:divisions!division_id(id, name)")
       .eq("id", userId)
       .maybeSingle()
       .overrideTypes<{ display_name: string; division: Named | null }, { merge: false }>(),
