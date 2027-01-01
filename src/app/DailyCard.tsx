@@ -21,7 +21,7 @@ export function DailyCard({
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-sm font-semibold text-muted">{isAmc ? "Daily AMC problem" : "Daily problem"}</h2>
+        <h2 className="text-sm font-semibold text-muted">{isAmc ? "Daily AMC Problem" : "Daily FAMAT Problem"}</h2>
         {!done ? (
           <p>Today&apos;s {divisionName} question is ready. You get one try.</p>
         ) : (
@@ -43,7 +43,7 @@ export function DailyCard({
           done ? "border border-line" : "bg-accent text-on-accent"
         }`}
       >
-        {done ? "See the solution" : isAmc ? "Do today's AMC problem" : "Do today's problem"}
+        {done ? "See the solution" : isAmc ? "Do today's AMC problem" : "Do today's FAMAT problem"}
       </Link>
     </section>
   );

@@ -21,7 +21,7 @@ It's a website, so it works on phones, iPads, laptops and Chromebooks with nothi
 - **Ciphering:** one typed question at a time, 3 minutes each, worth 12, 8 or 4 points by the minute.
 - **Practice:** untimed, filtered by division, topic, contest or difficulty, or focused on your
   weakest topics, missed questions or saved questions.
-- **Daily problem:** one question per division each day.
+- **Daily FAMAT Problem:** one question per division each day, plus a separate **Daily AMC Problem**.
 - **Help after you answer:** the correct answer, plus a solution and a "Teach me this" lesson for
   questions that have them.
 - **Progress:** accuracy by topic, past tests, points, streaks, ten levels and a team leaderboard.
