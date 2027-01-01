@@ -2,7 +2,7 @@ import { LineGraph } from "@/components/LineGraph";
 import type { PastTest } from "@/lib/results";
 
 /** Mock test scores, oldest on the left. Pass at least one, oldest first. */
-export function ScoreGraph({ division, tests }: { division: string; tests: PastTest[] }) {
+export function ScoreGraph({ title, tests }: { title: string; tests: PastTest[] }) {
   const first = tests[0];
   const last = tests[tests.length - 1];
   // Tests of different lengths can't share a scale in points, so then it's in percent.
@@ -10,9 +10,9 @@ export function ScoreGraph({ division, tests }: { division: string; tests: PastT
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-      <h2 className="font-semibold">{division} mock test scores</h2>
+      <h2 className="font-semibold">{title}</h2>
       <LineGraph
-        label={`${division} mock test scores: ${first.score} out of ${first.best} on ${first.date}, ${last.score} out of ${last.best} on ${last.date}.`}
+        label={`${title}: ${first.score} out of ${first.best} on ${first.date}, ${last.score} out of ${last.best} on ${last.date}.`}
         points={tests.map(({ date, score, best }) => ({
           // Some scoring takes points off, so a score can be below zero.
           height: Math.max(0, score / best),

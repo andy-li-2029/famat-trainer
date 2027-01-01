@@ -5,6 +5,7 @@
 
 import { refresh } from "next/cache";
 import { requireEditor } from "@/lib/account";
+import { field, type FormState } from "@/lib/form-state";
 import { createClient } from "@/lib/supabase/server";
 
 /** What went wrong, or nothing if it saved. */
@@ -34,6 +35,25 @@ export async function setJoining(open: boolean): Promise<TeamResult> {
   if (error || data.length === 0) return { error: TRY_AGAIN };
   refresh();
   return {};
+}
+
+/** The day some divisions change AMC level each season. */
+export async function saveAmcSwitch(_: FormState, form: FormData): Promise<FormState> {
+  const { team } = await requireEditor();
+  const month = Number(field(form, "month"));
+  const day = Number(field(form, "day"));
+  const fits = (n: number, most: number) => Number.isInteger(n) && n >= 1 && n <= most;
+  if (!fits(month, 12) || !fits(day, 28)) return { error: "Pick a month and a day." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("teams")
+    .update({ amc_switch_month: month, amc_switch_day: day })
+    .eq("id", team.id)
+    .select("id");
+  if (error || data.length === 0) return { error: TRY_AGAIN };
+  refresh();
+  return { notice: "Saved." };
 }
 
 /** Changes one other person on this team. */

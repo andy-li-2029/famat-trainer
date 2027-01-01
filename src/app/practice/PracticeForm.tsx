@@ -7,6 +7,7 @@ import { RadioCards } from "@/components/RadioCards";
 import { NO_FOLDER } from "@/lib/folder-names";
 import { CONTESTS } from "@/lib/contests";
 import type { PracticeCount, PracticeFormat, PracticeKind } from "@/lib/practice";
+import type { Program } from "@/lib/programs";
 import { startPractice } from "@/lib/practice-actions";
 import { LENGTHS, UNLIMITED } from "@/lib/practice-lengths";
 import { LEVELS } from "@/lib/practice-levels";
@@ -22,6 +23,7 @@ export type TopicFocus = {
 };
 
 export function PracticeForm({
+  program,
   format,
   divisions,
   questions,
@@ -32,6 +34,7 @@ export function PracticeForm({
   endsOldSet,
   folders,
 }: {
+  program: Program;
   format: PracticeFormat;
   divisions: ReadyDivision[];
   /** What there is to practice, for each kind of question. */
@@ -129,7 +132,7 @@ export function PracticeForm({
               onChange={(event) => pickDivision((event.target as HTMLInputElement).value)}
             >
               <RadioCards
-                legend="Division"
+                legend={program === "amc" ? "AMC level" : "Division"}
                 name="division"
                 selected={divisionId}
                 cards={divisions.map(({ id, name }) => {
@@ -144,14 +147,17 @@ export function PracticeForm({
               />
             </div>
 
-            <Dropdown label="Contest" name="contest" value={contest} onPick={pickContest}>
-              <option value="">Any contest</option>
-              {contests.map(({ id, name, ready }) => (
-                <option key={id} value={id}>
-                  {name} ({ready})
-                </option>
-              ))}
-            </Dropdown>
+            {/* The AMC is one contest, so there's nothing to pick. */}
+            {program === "famat" && (
+              <Dropdown label="Contest" name="contest" value={contest} onPick={pickContest}>
+                <option value="">Any contest</option>
+                {contests.map(({ id, name, ready }) => (
+                  <option key={id} value={id}>
+                    {name} ({ready})
+                  </option>
+                ))}
+              </Dropdown>
+            )}
             <Dropdown
               label="Topic"
               name="topic"
@@ -187,13 +193,16 @@ export function PracticeForm({
             {/* Levels go by a question's number out of 30, and a ciphering round only has 10 or so. */}
             {kind === "choices" && (
               <RadioCards
-                legend="Level"
+                legend={program === "amc" ? "Difficulty" : "Level"}
                 name="level"
                 selected={state.level ?? "any"}
                 cards={LEVELS.map(({ id, name, lowest, highest }) => ({
                   value: id,
                   label: name,
-                  note: lowest ? `#${lowest}–${highest} on a test` : "Every question",
+                  // An AMC test stops at 25.
+                  note: lowest
+                    ? `#${lowest}–${program === "amc" ? Math.min(highest, 25) : highest} on a test`
+                    : "Every question",
                 }))}
               />
             )}

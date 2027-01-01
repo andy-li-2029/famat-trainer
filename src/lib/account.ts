@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { Program } from "@/lib/programs";
 import { createClient } from "@/lib/supabase/server";
 
 type Named = { id: string; name: string };
@@ -93,15 +94,48 @@ export async function requireEditor(): Promise<Member> {
 
 export type DivisionChoice = Named & { course: string | null };
 
-/** The divisions someone can pick, in order. */
-export async function getDivisions(): Promise<DivisionChoice[]> {
+/**
+ * The divisions someone can pick, in order. AMC levels are divisions in the database too, so ask
+ * for those with "amc". There are none while AMC is switched off.
+ */
+export async function getDivisions(program: Program = "famat"): Promise<DivisionChoice[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("divisions")
     .select("id, name, course")
+    .eq("program", program)
     .eq("is_active", true)
     .order("sort_order")
     .order("name");
   if (error) throw new Error("Couldn't load the divisions.");
   return data;
+}
+
+/** The AMC level someone picked themselves, or null if theirs follows their division. */
+export async function getPickedAmcLevel({ userId }: Member): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("amc_division_id")
+    .eq("id", userId)
+    .single<{ amc_division_id: string | null }>();
+  if (error) throw new Error("Couldn't load your AMC level.");
+  return data.amc_division_id;
+}
+
+/** Both contests' divisions, for the pages that manage questions. */
+export const getAllDivisions = async () =>
+  (await Promise.all([getDivisions(), getDivisions("amc")])).flat();
+
+/**
+ * The signed-in person's AMC level, and the one they'd have from their division without picking.
+ * The two differ only if they picked. Null while AMC is switched off.
+ */
+export async function getAmcLevel(teamId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("my_amc_level", { target_team_id: teamId })
+    .single<{ level_id: string | null; automatic_id: string | null }>();
+  if (error) throw new Error("Couldn't load your AMC level.");
+  return { levelId: data.level_id, automaticId: data.automatic_id };
 }

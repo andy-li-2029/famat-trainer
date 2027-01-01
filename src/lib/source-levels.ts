@@ -8,4 +8,5 @@ export const SOURCE_LEVELS = [
   "state_convention",
   "nationals",
   "invitational",
+  "amc",
 ] as const;

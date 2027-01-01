@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { MathText } from "@/components/MathText";
-import { getDivisions, requireEditor } from "@/lib/account";
+import { getAllDivisions, requireEditor } from "@/lib/account";
 import { findQuestions, getTests, type BankQuestion } from "@/lib/question-bank";
 import { countReports } from "@/lib/reports";
 
@@ -37,7 +37,7 @@ async function Bank({ searchParams }: Pick<PageProps<"/questions">, "searchParam
   const status = param("status");
 
   const [divisions, tests, reports, found] = await Promise.all([
-    getDivisions(),
+    getAllDivisions(),
     getTests(team.id),
     countReports(team.id),
     findQuestions(team.id, {

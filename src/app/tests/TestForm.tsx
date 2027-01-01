@@ -6,6 +6,7 @@ import { Dropdown } from "@/components/Dropdown";
 import { RadioCards } from "@/components/RadioCards";
 import type { CipheringFormat } from "@/lib/ciphering";
 import { withSign } from "@/lib/points";
+import type { Program } from "@/lib/programs";
 import type { RealTest } from "@/lib/real-tests";
 import type { ReadyDivision, TestFormat, TopicChoice } from "@/lib/timed-set";
 import { startTest } from "@/lib/timed-set-actions";
@@ -29,6 +30,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * division. Each choice changes what the next ones offer.
  */
 export function TestForm({
+  program = "famat",
   kinds,
   divisions,
   cipheringDivisions,
@@ -36,6 +38,8 @@ export function TestForm({
   realTests,
   myDivisionId,
 }: {
+  /** AMC has one kind and no random mix, so those two choices are left out. */
+  program?: Program;
   kinds: Kind[];
   /** How many multiple choice questions each division has. */
   divisions: ReadyDivision[];
@@ -57,7 +61,8 @@ export function TestForm({
   const { mode, format } = kind;
   const count = format.question_count;
   const realHere = realTests.filter((test) => test.mode === mode);
-  const isReal = wantsReal && realHere.length > 0;
+  const isAmc = program === "amc";
+  const isReal = isAmc || (wantsReal && realHere.length > 0);
 
   /** What a division's box says, and whether there's anything to take in it. */
   function readyIn({ id, ready }: ReadyDivision) {
@@ -96,8 +101,14 @@ export function TestForm({
         {() => (
           <>
             <input type="hidden" name="mode" value={mode} />
+            {isAmc && (
+              <>
+                <input type="hidden" name="format" value={format.id} />
+                <input type="hidden" name="from" value="real" />
+              </>
+            )}
             {/* Change events bubble up, so these hear what got picked. */}
-            <div
+            {!isAmc && <div
               onChange={(event) => {
                 setFormatId((event.target as HTMLInputElement).value);
                 clearPicks();
@@ -117,9 +128,9 @@ export function TestForm({
                       : KIND_CARDS[option.mode].label,
                 }))}
               />
-            </div>
+            </div>}
 
-            {realHere.length > 0 && (
+            {!isAmc && realHere.length > 0 && (
               <div
                 onChange={(event) => {
                   setWantsReal((event.target as HTMLInputElement).value === "real");
@@ -147,7 +158,7 @@ export function TestForm({
               }}
             >
               <RadioCards
-                legend="Division"
+                legend={isAmc ? "Level" : "Division"}
                 name="division"
                 selected={divisionId}
                 cards={shownDivisions.map(({ id, name, ok, note }) => ({

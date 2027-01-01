@@ -7,7 +7,15 @@ import type { LeaderboardRow } from "@/lib/progress";
  * The ranked list. Your own row has an accent border and "(you)". Tapping a row opens it to show
  * where that person's points came from. <details> does that without any code of ours.
  */
-export function LeaderboardList({ rows, board }: { rows: LeaderboardRow[]; board: Board }) {
+export function LeaderboardList({
+  rows,
+  board,
+  hasAmc,
+}: {
+  rows: LeaderboardRow[];
+  board: Board;
+  hasAmc: boolean;
+}) {
   return (
     <ol className="flex flex-col gap-2">
       {rows.map((row, i) => {
@@ -33,13 +41,13 @@ export function LeaderboardList({ rows, board }: { rows: LeaderboardRow[]; board
                 </span>
                 <span className="shrink-0 font-semibold">
                   {row[board.column].toLocaleString("en-US")}
-                  <span className="sr-only">{board.id === "daily" ? " solved" : " points"}</span>
+                  <span className="sr-only">{board.isCount ? " solved" : " points"}</span>
                 </span>
                 <span aria-hidden className="shrink-0 text-2xl leading-none text-muted group-open:rotate-180">
                   ▾
                 </span>
               </summary>
-              <Split row={row} />
+              <Split row={row} hasAmc={hasAmc} />
             </details>
           </li>
         );
@@ -48,7 +56,7 @@ export function LeaderboardList({ rows, board }: { rows: LeaderboardRow[]; board
   );
 }
 
-function Split({ row }: { row: LeaderboardRow }) {
+function Split({ row, hasAmc }: { row: LeaderboardRow; hasAmc: boolean }) {
   const parts = PARTS.map(({ label, column }) => ({ label, points: row[column] })).filter(
     ({ points }) => points !== 0,
   );
@@ -79,6 +87,7 @@ function Split({ row }: { row: LeaderboardRow }) {
       )}
       <p className="text-sm text-muted">
         Daily problems solved: {row.daily_solved.toLocaleString("en-US")}
+        {hasAmc && `. Daily AMC problems: ${row.amc_daily_solved.toLocaleString("en-US")}`}
       </p>
     </div>
   );

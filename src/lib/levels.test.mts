@@ -28,6 +28,7 @@ test("the two ends of the list", () => {
 const row = (display_name: string, division_id: string | null, points: number, mock_points = 0): LeaderboardRow => ({
   place: 0, display_name, division_id, points, mock_points, points_ever: points, is_me: false,
   topic_points: 0, ciphering_points: 0, practice_points: points - mock_points, daily_solved: 0,
+  amc_points: 0, amc_daily_solved: 0,
 });
 const TEAM = [row("Dee", "mu", 90), row("Cal", "alpha", 50, 50), row("Abe", "alpha", 50), row("Eve", null, 20), row("Bo", "alpha", 0)];
 const [everything, mock] = BOARDS;

@@ -37,19 +37,26 @@ async function History() {
     );
   }
 
-  const [tests, solved, divisions] = await Promise.all([
+  const [tests, solved, divisions, amcLevels] = await Promise.all([
     getPastTests(userId, team.id),
     countSolved(userId, team.id),
     getDivisions(),
+    getDivisions("amc"),
   ]);
   // One division at a time, because a score means something different in each. Someone who just
   // switched sees their old division until they take a mock test in the new one. Real individual
   // tests count too, but not retakes: they've just seen the answers.
-  const mocks = tests.filter(({ kind, divisionId, isRetake }) => kind === "mock" && divisionId && !isRetake);
+  const isAmc = (id: string | null) => amcLevels.some((level) => level.id === id);
+  const scored = tests.filter(({ kind, divisionId, isRetake }) => kind === "mock" && divisionId && !isRetake);
+  const mocks = scored.filter(({ divisionId }) => !isAmc(divisionId));
   const shown = mocks.some(({ divisionId }) => divisionId === division.id)
     ? division.id
     : mocks[0]?.divisionId;
   const graphed = mocks.filter(({ divisionId }) => divisionId === shown).reverse();
+  // One graph per AMC level they've taken.
+  const amcGraphs = amcLevels
+    .map(({ id, name }) => ({ id, name, tests: scored.filter(({ divisionId }) => divisionId === id).reverse() }))
+    .filter((graph) => graph.tests.length > 0);
 
   return (
     <>
@@ -64,16 +71,19 @@ async function History() {
       </p>
       {graphed.length > 0 ? (
         <ScoreGraph
-          division={divisions.find(({ id }) => id === shown)?.name ?? "Your"}
+          title={`${divisions.find(({ id }) => id === shown)?.name ?? "Your"} mock test scores`}
           tests={graphed}
         />
       ) : (
         <p>Hand in a mock test or a real individual test to start your score graph.</p>
       )}
+      {amcGraphs.map(({ id, name, tests: taken }) => (
+        <ScoreGraph key={id} title={`${name} scores`} tests={taken} />
+      ))}
       {tests.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">All tests and ciphering rounds</h2>
-          <TestList tests={tests} divisions={divisions} />
+          <TestList tests={tests} divisions={[...divisions, ...amcLevels]} />
         </section>
       )}
     </>

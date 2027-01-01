@@ -3,8 +3,17 @@ import type { LeaderboardRow } from "@/lib/progress";
 // The leaderboard's boards. "Everything" ranks by total points, and each other one by one part of them.
 // The daily problem ranks by how many were solved, because its points are too few to notice.
 
-type Count = "points" | "mock_points" | "topic_points" | "ciphering_points" | "practice_points" | "daily_solved";
-export type Board = { id: string; label: string; column: Count; about: string };
+type Count = "points" | "mock_points" | "topic_points" | "ciphering_points" | "practice_points" | "amc_points" | "daily_solved" | "amc_daily_solved";
+export type Board = {
+  id: string;
+  label: string;
+  column: Count;
+  about: string;
+  /** Counts problems solved, not points. */
+  isCount?: boolean;
+  /** Left out while AMC is switched off. */
+  isAmc?: boolean;
+};
 
 export const BOARDS: Board[] = [
   {
@@ -23,15 +32,31 @@ export const BOARDS: Board[] = [
     about: "Points from practice, including the daily problem.",
   },
   {
+    id: "amc",
+    label: "AMC",
+    column: "amc_points",
+    about: "Points from AMC tests, practice and daily problems.",
+    isAmc: true,
+  },
+  {
     id: "daily",
     label: "Daily problem",
     column: "daily_solved",
     about: "How many daily problems each person got right.",
+    isCount: true,
+  },
+  {
+    id: "amc_daily",
+    label: "Daily AMC problem",
+    column: "amc_daily_solved",
+    about: "How many daily AMC problems each person got right.",
+    isCount: true,
+    isAmc: true,
   },
 ];
 
 /** The parts of someone's total, for the split. */
-export const PARTS = BOARDS.filter(({ id }) => id !== "all" && id !== "daily");
+export const PARTS = BOARDS.filter(({ id, isCount }) => id !== "all" && !isCount);
 
 /**
  * The rows for one board, best first, with ties sharing a place. Picking divisions leaves out
