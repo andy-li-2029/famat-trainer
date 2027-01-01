@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   // Each page sets its own title; this adds " · FAMAT Trainer" after it.
   title: { template: "%s · FAMAT Trainer", default: "FAMAT Trainer" },
   description: "Practice for the FAMAT math team",
+  // Asks Google and other search engines not to list the site. It's only for our team.
+  robots: { index: false, follow: false },
 };
 
 // "cover" lets the page reach the screen edges on phones with notches;

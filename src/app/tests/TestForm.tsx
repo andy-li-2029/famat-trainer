@@ -217,7 +217,14 @@ export function TestForm({
               </>
             )}
 
-            <Rules kind={kind} questions={test?.ready ?? (isReal ? null : count)} />
+            <Rules
+              kind={kind}
+              questions={test?.ready ?? (isReal ? null : count)}
+              calculator={
+                mode !== "ciphering" &&
+                shownDivisions.some((option) => option.id === divisionId && option.calculator_allowed)
+              }
+            />
           </>
         )}
       </AuthForm>
@@ -257,7 +264,15 @@ function AboutTest({ test: { name, mode, ready, outOf, seen, taken } }: { test: 
 }
 
 /** How long it is, how it's scored, and when the clock starts. */
-function Rules({ kind: { mode, format }, questions }: { kind: Kind; questions: number | null }) {
+function Rules({
+  kind: { mode, format },
+  questions,
+  calculator,
+}: {
+  kind: Kind;
+  questions: number | null;
+  calculator: boolean;
+}) {
   const howMany = questions === null ? "" : `${plural(questions, "question")}, `;
   if (mode === "ciphering") {
     const { points, seconds_each: each } = format.scoring;
@@ -280,6 +295,7 @@ function Rules({ kind: { mode, format }, questions }: { kind: Kind; questions: n
         {Math.round(format.time_limit_seconds / 60)} minutes. {withSign(correct)} right,{" "}
         {withSign(wrong)} wrong, {withSign(blank)} blank.
       </p>
+      {calculator && <p className="font-semibold text-ink">Calculator allowed.</p>}
       <p>The clock starts right away and keeps going if you leave.</p>
     </div>
   );

@@ -5,13 +5,13 @@ import { TextLink } from "@/components/AuthForm";
 import { requireEditor } from "@/lib/account";
 import { getLessonList } from "@/lib/lessons";
 
-export const metadata: Metadata = { title: "Lessons" };
+export const metadata: Metadata = { title: "Check lessons" };
 
 // For coaches and site admins: every lesson, and how much of it still needs checking.
 export default function LessonsPage() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Lessons</h1>
+      <h1 className="text-2xl font-semibold">Check lessons</h1>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Lessons />
       </Suspense>
@@ -53,7 +53,9 @@ async function Lessons() {
               <span className="min-w-0">
                 <span className="block font-semibold break-words">{lesson.title}</span>
                 <span className="text-sm text-muted">
-                  {lesson.questions} {lesson.questions === 1 ? "question" : "questions"}
+                  {lesson.isLong
+                    ? "Long lesson"
+                    : `${lesson.questions} ${lesson.questions === 1 ? "question" : "questions"}`}
                 </span>
               </span>
               <span

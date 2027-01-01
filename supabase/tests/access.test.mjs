@@ -158,7 +158,7 @@ describe("every table", () => {
     const tables = await rows(OWNER, `
       select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    assert.equal(tables.length, 26);
+    assert.equal(tables.length, 27);
     assert.deepEqual(tables.filter((t) => !t.relrowsecurity), []);
   });
 
@@ -419,6 +419,57 @@ describe("lessons and steps", () => {
     await as(COACH, "delete from public.questions where id = $1", [Q_UNVERIFIED]);
     assert.deepEqual(await list(COACH, steps), [Q_ANSWERED, Q_IN_PROGRESS, Q_NEVER_SEEN]);
     assert.ok((await list(COACH, lessons)).includes(LESSON_HIDDEN), "the shared lesson stays");
+  });
+});
+
+describe("the lessons page", () => {
+  const LONG = id("2e1"); // checked
+  const LONG_DRAFT = id("2e2");
+  const LONG_TEAM_2 = id("2e3");
+  const SHORT = id("2e4"); // checked, but only for the questions that use it
+  const lessons = "select id from public.lessons";
+  const places = "select lesson_id from public.lesson_topics";
+  const place = (lesson, topic = TOPIC) =>
+    [`insert into public.lesson_topics (lesson_id, division_id, topic_id) values ($1, $2, $3)`, [lesson, DIVISION, topic]];
+
+  beforeEach(() => db.exec(`
+    insert into public.lessons (id, team_id, import_key, title, body, big_idea, verified) values
+      ('${LONG}', '${TEAM_1}', 'long', 'Made-up', 'Count.', null, true),
+      ('${LONG_DRAFT}', '${TEAM_1}', 'draft', 'Made-up', 'Count.', null, false),
+      ('${LONG_TEAM_2}', '${TEAM_2}', 'long', 'Made-up', 'Count.', null, true),
+      ('${SHORT}', '${TEAM_1}', 'short', 'Made-up', null, 'Count.', true);
+    insert into public.lesson_topics (lesson_id, division_id, topic_id)
+      select id, '${DIVISION}', '${TOPIC}' from public.lessons;`));
+
+  test("students see their own team's checked long lessons, and where they're listed", async () => {
+    for (const who of [ANA, BEN]) {
+      assert.deepEqual(await list(who, lessons), [LONG]);
+      assert.deepEqual(await list(who, places), [LONG]);
+    }
+    assert.deepEqual(await list(ZOE, lessons), [LONG_TEAM_2]);
+    assert.deepEqual(await list(ZOE, places), [LONG_TEAM_2]);
+    assert.deepEqual(await list(NEWBIE, lessons), []);
+    assert.deepEqual(await list(NEWBIE, places), []);
+  });
+
+  test("coaches see and list their own team's, checked or not", async () => {
+    assert.deepEqual(await list(COACH, places), [LONG, LONG_DRAFT, SHORT]);
+    assert.equal(await changed(COACH, "delete from public.lesson_topics"), 3);
+    assert.equal(await changed(COACH, ...place(LONG)), 1);
+    await assert.rejects(as(COACH, ...place(LONG_TEAM_2)), DENIED);
+  });
+
+  test("students can't change where lessons are listed", async () => {
+    assert.equal(await changed(ANA, "delete from public.lesson_topics"), 0);
+    await as(OWNER, "delete from public.lesson_topics");
+    await assert.rejects(as(ANA, ...place(LONG)), DENIED);
+  });
+
+  test("a lesson needs words, and a topic its division really has", async () => {
+    await assert.rejects(as(COACH, `insert into public.lessons (team_id, import_key, title)
+      values ($1, 'empty', 'Made-up')`, [TEAM_1]), /lesson_has_words/);
+    await as(OWNER, "delete from public.topic_divisions where topic_id = $1", [TOPIC_TEAM_2]);
+    await assert.rejects(as(OWNER, ...place(LONG, TOPIC_TEAM_2)), /foreign key/);
   });
 });
 

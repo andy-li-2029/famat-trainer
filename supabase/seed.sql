@@ -28,6 +28,10 @@ insert into public.divisions (id, name, course, sort_order, amc_level_before, am
     '00000000-0000-4000-8000-000000000112', '00000000-0000-4000-8000-000000000112')
 on conflict do nothing;
 
+-- From FAMAT_RULES.md. The lesson_library.sql migration set this on the shared project.
+update public.divisions set calculator_allowed = true
+where id = '00000000-0000-4000-8000-000000000106';
+
 -- Free practice isn't here: its migration (free_practice.sql) adds it.
 --
 -- Both formats: 30 questions, 60 minutes (3600 seconds), all questions at once, and
