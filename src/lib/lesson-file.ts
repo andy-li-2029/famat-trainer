@@ -21,7 +21,8 @@ export const MAX_LESSON_FILE_BYTES = 500_000;
 const MAX_ITEMS = 500;
 const MAX_DRAWING_LENGTH = 50_000;
 
-export type Drawing = { svg: string; alt: string; caption: string | null };
+/** Drawings side by side in a long lesson each have a title, and share the last one's caption. */
+export type Drawing = { svg: string; alt: string; caption: string | null; title?: string | null };
 
 /** The written parts of a lesson, named like the columns in the database. */
 export type LessonText = {

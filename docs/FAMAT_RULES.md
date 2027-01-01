@@ -39,6 +39,7 @@ any division** (decided Dec 13, 2026). No-testing-down doesn't apply to practice
 | Time | 60 minutes |
 | Scoring | **+5 correct, 0 wrong, +1 blank** |
 | Question order | All 30 at once; you can skip around and go back |
+| Calculators | Statistics tests mostly use them (Andy, Dec 27, 2026). The app shows a note on Statistics tests only |
 
 Scoring and question order were confirmed by Andy on Dec 21, 2026. In recent years every
 FAMAT test and Nationals use 5/0/1. The app uses it for **every** individual and topic

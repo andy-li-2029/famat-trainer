@@ -92,7 +92,7 @@ export async function requireEditor(): Promise<Member> {
   return member;
 }
 
-export type DivisionChoice = Named & { course: string | null };
+export type DivisionChoice = Named & { course: string | null; calculator_allowed: boolean };
 
 /**
  * The divisions someone can pick, in order. AMC levels are divisions in the database too, so ask
@@ -102,7 +102,7 @@ export async function getDivisions(program: Program = "famat"): Promise<Division
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("divisions")
-    .select("id, name, course")
+    .select("id, name, course, calculator_allowed")
     .eq("program", program)
     .eq("is_active", true)
     .order("sort_order")

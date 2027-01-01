@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getDailyCount, getDailyProblem } from "@/lib/daily";
+import { hasLibrary } from "@/lib/lessons";
 import { getMyProgress } from "@/lib/progress";
 import { getTopicProgress } from "@/lib/topic-progress";
 import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
@@ -23,12 +24,13 @@ export default function Home() {
 async function Progress() {
   // Also sends anyone who hasn't finished setup to the setup page.
   const { team, division } = await requireMember();
-  const [daily, dailyCount, amc, progress, topics] = await Promise.all([
+  const [daily, dailyCount, amc, progress, topics, lessons] = await Promise.all([
     getDailyProblem(team.id),
     getDailyCount(team.id),
     getAmcDaily(team.id),
     getMyProgress(team.id),
     getTopicProgress(team.id, division.id),
+    hasLibrary(team.id),
   ]);
   const weakest = sortTopics(topics).ranked.at(0);
   return (
@@ -52,6 +54,13 @@ async function Progress() {
             <span>Answer {ENOUGH_ANSWERS} questions in a topic to see how you&apos;re doing.</span>
           )}
           <span className="font-semibold text-accent">See all topics</span>
+        </Link>
+      )}
+      {lessons && (
+        <Link href="/learn" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+          <span className="text-sm font-semibold text-muted">Lessons</span>
+          <span>Learn one idea at a time, with worked examples.</span>
+          <span className="font-semibold text-accent">See all lessons</span>
         </Link>
       )}
     </>

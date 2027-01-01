@@ -66,6 +66,7 @@ the database: `supabase/README.md`.
  questions 1 ───< daily_questions (which question goes with which day)
  attempts  1 ─ 1 ciphering_rounds (only for ciphering)
  topics    many ─ many divisions, through topic_divisions
+ lessons   many ─ many topics, in each division, through lesson_topics
  profiles  many ─ many questions, through saved_questions
  saved_folders many ─ many saved_questions, through saved_question_folders
 ```
@@ -186,11 +187,16 @@ not columns.
 teaches one idea, is written once, and is shared by every question that uses it. It belongs
 to one team.
 - title, and the parts in the order they're shown: big idea, why it works, how to use it,
-  worked example, watch out for, try one (with its answer). Only the big idea is required.
+  worked example, watch out for, try one (with its answer). A lesson needs a big idea or a body.
 - drawings: SVG pictures stored as text. **Always show them through an `<img>` tag, never as
   HTML**, because a drawing inside an `<img>` can't run scripts.
+- body: a long lesson keeps all its words here instead, with its drawings placed inside the text
+  (the format is in `src/lib/lesson-body.ts`). Everyone on the team can read a checked one on the
+  Lessons page. A short one only shows up after a question that uses it.
 - import key: a stable name from the upload file, like the one on questions. The file's shape
   is described in `src/lib/lesson-file.ts`. Uploading again never changes a checked one
+
+**lesson_topics**: where a long lesson is listed: one row per (lesson, division, topic).
 
 **question_steps**: one row per question: the question worked step by step, the easy mistake
 to avoid (optional), its lesson, and a second lesson if it needs one. The question and its
