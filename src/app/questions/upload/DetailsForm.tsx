@@ -9,6 +9,7 @@ const CONTEST_NAMES: Record<(typeof SOURCE_LEVELS)[number], string> = {
   state_convention: "State Convention",
   nationals: "Nationals",
   invitational: "Invitational",
+  amc: "AMC",
 };
 
 // text-base (16px): iPhones zoom the page in if a box is any smaller.

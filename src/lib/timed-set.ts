@@ -4,6 +4,7 @@ import { getDivisions } from "@/lib/account";
 import { withLetters, type ChoiceLetter, type QuestionForDisplay } from "@/lib/question";
 import { isId } from "@/lib/question-bank";
 import { imagesForDisplay, type StoredImage } from "@/lib/question-images";
+import type { Program } from "@/lib/programs";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads timed sets (mock tests) for the student taking them. Everything that changes one goes
@@ -31,12 +32,16 @@ export const getMockFormats = () => getFormats("mock");
 /** The topic tests this team can take (task 1.13). */
 export const getTopicFormats = () => getFormats("topic");
 
-async function getFormats(mode: "mock" | "topic"): Promise<TestFormat[]> {
+/** The AMC tests this team can take. Always real ones, never a random mix. */
+export const getAmcFormats = () => getFormats("mock", "amc");
+
+async function getFormats(mode: "mock" | "topic", program: Program = "famat"): Promise<TestFormat[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("set_templates")
     .select("id, name, question_count, time_limit_seconds, scoring, real_test_minimum")
     .eq("mode", mode)
+    .eq("program", program)
     .eq("is_active", true)
     .not("question_count", "is", null)
     .not("time_limit_seconds", "is", null)
@@ -49,10 +54,11 @@ async function getFormats(mode: "mock" | "topic"): Promise<TestFormat[]> {
 
 export type ReadyDivision = DivisionChoice & { ready: number };
 
-/** Every division, with how many questions students can get in it. */
+/** Every division of one contest, with how many questions students can get in it. */
 export async function getReadyDivisions(
   teamId: string,
   kind: "tests" | "ciphering" = "tests",
+  program: Program = "famat",
 ): Promise<ReadyDivision[]> {
   const supabase = await createClient();
   let questions = supabase
@@ -69,7 +75,7 @@ export async function getReadyDivisions(
     });
   }
   const [divisions, counts] = await Promise.all([
-    getDivisions(),
+    getDivisions(program),
     questions.overrideTypes<{ id: string; ready: { count: number }[] }[], { merge: false }>(),
   ]);
   if (counts.error) throw new Error("Couldn't count the questions.");

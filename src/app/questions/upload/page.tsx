@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
-import { getDivisions, requireEditor } from "@/lib/account";
+import { getAllDivisions, requireEditor } from "@/lib/account";
 import { importUpload, previewUpload } from "@/lib/upload-actions";
 import { UploadForm } from "./UploadForm";
 
@@ -22,7 +22,7 @@ export default function UploadPage() {
 }
 
 async function Upload() {
-  const [{ userId, team }, divisions] = await Promise.all([requireEditor(), getDivisions()]);
+  const [{ userId, team }, divisions] = await Promise.all([requireEditor(), getAllDivisions()]);
   return (
     <>
       <p className="text-muted">

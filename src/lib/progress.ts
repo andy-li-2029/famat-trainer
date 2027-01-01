@@ -29,13 +29,17 @@ export type LeaderboardRow = {
   display_name: string;
   points: number;
   is_me: boolean;
-  /** These four always add up to `points`. */
+  /** These five always add up to `points`. */
   mock_points: number;
   topic_points: number;
   ciphering_points: number;
   practice_points: number;
+  /** Everything from AMC: tests, practice and daily problems. */
+  amc_points: number;
   /** How many daily problems they got right. The points are part of practice_points. */
   daily_solved: number;
+  /** The same for AMC. Those points are part of amc_points. */
+  amc_daily_solved: number;
   /** Null only if a coach removed the division they had picked. */
   division_id: string | null;
   /** Every point they've ever earned on this team, whatever the time period. Sets their level. */

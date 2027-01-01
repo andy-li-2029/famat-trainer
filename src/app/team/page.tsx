@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
-import { requireEditor } from "@/lib/account";
+import { getDivisions, requireEditor } from "@/lib/account";
 import { getTeam, type TeamPerson } from "@/lib/team";
 import { replaceInviteCode, setCoach, setJoining, setRemoved } from "@/lib/team-actions";
 import { ActionButton } from "./ActionButton";
 import { CopyButton } from "./CopyButton";
+import { SwitchDateForm } from "./SwitchDateForm";
 
 export const metadata: Metadata = { title: "Team" };
 
@@ -24,7 +25,10 @@ export default function TeamPage() {
 
 async function Team() {
   const { userId, team } = await requireEditor();
-  const { code, isOpen, members, removed } = await getTeam(team.id);
+  const [{ code, isOpen, members, removed, amcSwitch }, amcLevels] = await Promise.all([
+    getTeam(team.id),
+    getDivisions("amc"),
+  ]);
   return (
     <>
       <p className="text-muted">{team.name}</p>
@@ -74,6 +78,17 @@ async function Team() {
           ))}
         </ul>
       </section>
+
+      {amcLevels.length > 0 && amcSwitch.divisions.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+          <h2 className="text-lg font-semibold">AMC level change</h2>
+          <p className="text-muted">
+            On this day each season, {amcSwitch.divisions.join(" and ")} students move up from AMC 10
+            to AMC 12, unless they picked a level themselves.
+          </p>
+          <SwitchDateForm month={amcSwitch.month} day={amcSwitch.day} />
+        </section>
+      )}
 
       {removed.length > 0 && (
         <section className="flex flex-col gap-3">

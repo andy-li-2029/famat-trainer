@@ -15,11 +15,13 @@ export function Leaderboard({
   week,
   season,
   divisions,
+  hasAmc,
 }: {
   teamName: string;
   week: LeaderboardRow[];
   season: LeaderboardRow[];
   divisions: { id: string; name: string }[];
+  hasAmc: boolean;
 }) {
   const [period, setPeriod] = useState<"week" | "season">("week");
   const [boardId, setBoardId] = useState(BOARDS[0].id);
@@ -65,7 +67,7 @@ export function Leaderboard({
           onChange={(event) => setBoardId(event.target.value)}
           className="min-h-11 w-full min-w-0 rounded-lg border border-muted bg-surface px-3 text-base"
         >
-          {BOARDS.map(({ id, label }) => (
+          {BOARDS.filter(({ isAmc }) => hasAmc || !isAmc).map(({ id, label }) => (
             <option key={id} value={id}>
               {label}
             </option>
@@ -83,7 +85,7 @@ export function Leaderboard({
 
       {rows.length > 0 ? (
         // A new list for each choice, so a row left open doesn't stay open on someone else.
-        <LeaderboardList key={[period, board.id, ...picked].join()} rows={rows} board={board} />
+        <LeaderboardList key={[period, board.id, ...picked].join()} rows={rows} board={board} hasAmc={hasAmc} />
       ) : (
         <p className="text-muted">
           {everyone.length === 0

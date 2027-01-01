@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import { QuestionView } from "@/components/QuestionView";
-import { getDivisions, requireEditor } from "@/lib/account";
+import { getAllDivisions, requireEditor } from "@/lib/account";
 import { readCsvFile, type TestDetails } from "@/lib/csv-file";
 import { withLetters } from "@/lib/question";
 import { MAX_FILE_BYTES, readQuestionFile, type QuestionFile } from "@/lib/question-file";
@@ -56,7 +56,7 @@ async function openFile(
     : readQuestionFile(contents, pictured);
   if (typeof file === "string") return file;
   const wanted = file.test.division.toLowerCase();
-  const division = (await getDivisions()).find((d) => d.name.toLowerCase() === wanted);
+  const division = (await getAllDivisions()).find((d) => d.name.toLowerCase() === wanted);
   if (!division) return `There's no division called "${file.test.division}".`;
   return { ...file, division };
 }

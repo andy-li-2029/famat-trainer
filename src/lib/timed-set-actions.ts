@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function startTest(_: FormState, form: FormData): Promise<FormState> {
   const { team } = await requireMember();
   const divisionId = field(form, "division");
-  if (!divisionId) return { error: "Pick a division." };
+  if (!divisionId) return { error: "Pick a division or level." };
   const isCiphering = field(form, "mode") === "ciphering";
   const isReal = field(form, "from") === "real";
   const sourceId = isReal ? field(form, "source") : "";

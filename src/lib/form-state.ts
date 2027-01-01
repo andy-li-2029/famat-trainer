@@ -11,6 +11,7 @@ export type FormState = {
   code?: string;
   name?: string;
   divisionId?: string;
+  amcLevelId?: string;
   level?: string;
   onlyMissed?: boolean;
 };

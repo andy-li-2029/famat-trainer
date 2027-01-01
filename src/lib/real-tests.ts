@@ -1,4 +1,5 @@
 import "server-only";
+import type { Program } from "@/lib/programs";
 import { createClient } from "@/lib/supabase/server";
 
 // Real past tests a student can take whole (task 3.10). The database counts them: see
@@ -28,12 +29,13 @@ type Format = { question_count: number; real_test_minimum: number | null };
 const LEVEL_ORDER = ["invitational", "regional", "statewide", "state_convention", "nationals"];
 
 /**
- * Every real test with enough questions to take: newest year first, then in school-year order.
+ * Every real test of one contest with enough questions to take: newest year first, then in school-year order.
  * Pass the format for each kind, or null if there isn't one.
  */
 export async function getRealTests(
   teamId: string,
   formats: Record<RealTest["mode"], Format | null>,
+  program: Program = "famat",
 ): Promise<RealTest[]> {
   type Row = {
     id: string;
@@ -60,7 +62,8 @@ export async function getRealTests(
     return month ?? 15;
   };
   return (data as Row[])
-    .filter(({ mode, ready }) => {
+    .filter(({ mode, ready, level }) => {
+      if ((level === "amc") !== (program === "amc")) return false;
       const format = formats[mode];
       if (!format?.real_test_minimum || ready < format.real_test_minimum) return false;
       // A real ciphering round can be longer than our random ones. A written test can't.

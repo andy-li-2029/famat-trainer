@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { Notice } from "@/components/Notice";
-import { requireMember } from "@/lib/account";
+import { ContestSwitch } from "@/components/ContestSwitch";
+import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getOpenPractice, getPracticeCounts, getPracticeFormat } from "@/lib/practice";
+import { programFrom } from "@/lib/programs";
 import { getFolders, hasSaved } from "@/lib/saved";
 import { getReadyDivisions, getUnfinished } from "@/lib/timed-set";
 import { LockedNotice } from "./LockedNotice";
@@ -14,7 +16,7 @@ import { PracticeForm, type TopicFocus } from "./PracticeForm";
 export const metadata: Metadata = { title: "Practice" };
 
 // "?topic=..." starts with that topic picked, and "?weak=1" with "Focus on my weak topics" on.
-// The links on "Your topics" use them.
+// The links on "Your topics" use them. "?contest=amc" is for AMC practice.
 export default function PracticePage({ searchParams }: PageProps<"/practice">) {
   return (
     <div className="flex flex-col gap-6">
@@ -30,7 +32,7 @@ export default function PracticePage({ searchParams }: PageProps<"/practice">) {
 }
 
 async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchParams">) {
-  const [{ userId, team, division }, { topic, weak }] = await Promise.all([
+  const [{ userId, team, division }, { topic, weak, contest }] = await Promise.all([
     requireMember(),
     searchParams,
   ]);
@@ -38,15 +40,23 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   // The database refuses too. This just says so before they try.
   if (test && !test.timeRanOut) return <LockedNotice testId={test.id} />;
 
-  const [format, divisions, counts, typedCounts, open, anySaved, folders] = await Promise.all([
-    getPracticeFormat(),
-    getReadyDivisions(team.id),
+  const amcLevels = await getDivisions("amc");
+  const program = amcLevels.length > 0 ? programFrom(contest) : "famat";
+  const isAmc = program === "amc";
+  const [myDivisionId, format, divisions, allCounts, allTyped, open, anySaved, folders] = await Promise.all([
+    isAmc ? getAmcLevel(team.id).then(({ levelId }) => levelId ?? "") : division.id,
+    getPracticeFormat(program),
+    getReadyDivisions(team.id, "tests", program),
     getPracticeCounts(team.id, "choices"),
     getPracticeCounts(team.id, "ciphering"),
     getOpenPractice(userId, team.id),
     hasSaved(),
     getFolders(),
   ]);
+  // The counts come back for both contests.
+  const shown = new Set(divisions.map(({ id }) => id));
+  const counts = allCounts.filter(({ divisionId }) => shown.has(divisionId));
+  const typedCounts = allTyped.filter(({ divisionId }) => shown.has(divisionId));
   // They can practice another division too, so get the weak topics for each one with questions.
   const topicFocus = Object.fromEntries(
     await Promise.all(
@@ -66,6 +76,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
   );
   return (
     <>
+      {amcLevels.length > 0 && <ContestSwitch path="/practice" current={program} />}
       {open && (
         <Notice
           text={`You have ${open.total === null ? "an unlimited" : "a"} practice set going: ${open.done}${
@@ -79,11 +90,12 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
       {format ? (
         <PracticeForm
           // A fresh form for each person (see setup/page.tsx) and each topic link.
-          key={`${userId}|${topic}|${weak}`}
+          key={`${userId}|${program}|${topic}|${weak}`}
+          program={program}
           format={format}
           divisions={divisions}
           questions={{ choices: counts, ciphering: typedCounts }}
-          myDivisionId={division.id}
+          myDivisionId={myDivisionId}
           startTopicId={typeof topic === "string" ? topic : ""}
           topicFocus={topicFocus}
           startWeak={weak === "1"}
@@ -91,7 +103,7 @@ async function Practice({ searchParams }: Pick<PageProps<"/practice">, "searchPa
           folders={anySaved ? folders : null}
         />
       ) : (
-        <p>Free practice is turned off right now.</p>
+        <p>{isAmc ? "AMC practice" : "Free practice"} is turned off right now.</p>
       )}
     </>
   );

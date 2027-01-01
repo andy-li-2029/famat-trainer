@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { TextLink } from "@/components/AuthForm";
 import { LookPicker } from "@/components/LookPicker";
 import { SignOutButton } from "@/components/SignOutButton";
-import { canEditQuestions, getDivisions, requireMember } from "@/lib/account";
+import { canEditQuestions, getDivisions, getPickedAmcLevel, requireMember } from "@/lib/account";
 import { ProfileForm } from "./ProfileForm";
 
 export const metadata: Metadata = { title: "Me" };
@@ -25,8 +25,15 @@ export default function MePage() {
 }
 
 async function Profile() {
-  const [member, divisions] = await Promise.all([requireMember(), getDivisions()]);
-  const isEditor = await canEditQuestions(member);
+  const [member, divisions, amcLevels] = await Promise.all([
+    requireMember(),
+    getDivisions(),
+    getDivisions("amc"),
+  ]);
+  const [isEditor, amc] = await Promise.all([
+    canEditQuestions(member),
+    amcLevels.length > 0 ? getPickedAmcLevel(member) : null,
+  ]);
   return (
     <>
       <p className="text-muted">
@@ -46,6 +53,8 @@ async function Profile() {
         divisions={divisions}
         name={member.displayName}
         divisionId={member.division.id}
+        amcLevels={amcLevels}
+        amcLevelId={amc ?? ""}
       />
     </>
   );

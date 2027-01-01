@@ -1,4 +1,5 @@
 import "server-only";
+import type { Program } from "@/lib/programs";
 import { isId } from "@/lib/question-bank";
 import { RESPONSE_COLUMNS, toResult, type QuestionResult, type ResponseRow } from "@/lib/results";
 import { createClient } from "@/lib/supabase/server";
@@ -8,13 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 
 export type PracticeFormat = { id: string; question_count: number };
 
-/** How free practice is set up, or null if a coach has turned it off. */
-export async function getPracticeFormat(): Promise<PracticeFormat | null> {
+/** How free practice is set up, or null if it's turned off. */
+export async function getPracticeFormat(program: Program = "famat"): Promise<PracticeFormat | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("set_templates")
     .select("id, question_count")
     .eq("mode", "free_practice")
+    .eq("program", program)
     .eq("is_active", true)
     .not("question_count", "is", null)
     .order("sort_order")
