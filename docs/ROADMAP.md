@@ -222,9 +222,8 @@ discourages everyone else.
    our page doesn't help. Closing joining or replacing a leaked code stops new accounts too.
 5. **Search engines: decided Jan 1, 2027** (Andy). Every page asks Google and other search engines not
    to list the site, because it's only for our team.
-6. **Middle school consent: open.** Some middle schoolers may be under 13 (COPPA).
-   Before any of them sign up, Coach confirms how the school handles parent consent.
-   Decide before the first middle schooler gets the invite code.
+6. **Middle school consent: answered Jan 1, 2027.** Some middle schoolers may be under 13 (COPPA). Coach
+   told Andy the school allows them to sign up, so they can join with the invite code like everyone else.
 7. **Points for ciphering: decided Dec 25, 2026.** Solo ciphering counts on the same leaderboard and
    pays its own score (12/8/4). **Team rounds (3.5, 3.8, 3.9): open.** Those points belong to a
    team, not one student, so decide when one gets built.
