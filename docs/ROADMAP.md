@@ -148,6 +148,7 @@ Alpha and Theta, plus Statistics if there were enough questions. There were, so 
 | [x] | 3.11 | AMC 10 and AMC 12: a FAMAT/AMC switch on Tests and Practice, real AMC tests, a daily AMC problem and its own leaderboard column. In three PRs: database, pages, daily problem | 8 | Andy | Jan 1, 2027 (#59, #60, #61) |
 | [x] | 3.12 | Lessons page: long lessons by division and topic that everyone on the team can browse, with drawings inside the text. Each one stays hidden until Andy checks it. Also a "Calculator allowed" note on Statistics tests, and search engines are asked not to list the site | 4 | Andy | Jan 1, 2027 (#63) |
 | [x] | 3.13 | A Learn tab for your topics and lessons, which used to be at the bottom of Home. The leaderboard shows this season only. Practice tests can be taken whole on Tests, listed as "Prep tests" | 2 | Andy | Jan 1, 2027 |
+| [x] | 3.14 | App icon for the browser tab and for phones and iPads that add the site to the home screen | 1 | Andy | Jan 1, 2027 |
 | [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer). Needs Coach's OK first | 12 | | |
 | [ ] | 3.9 | Live group ciphering with the sliding scale. Needs Coach's OK first | 6 | | |
 | [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | | |
