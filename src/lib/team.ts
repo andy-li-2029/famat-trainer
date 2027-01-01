@@ -18,7 +18,7 @@ export async function getTeam(teamId: string) {
       .from("team_memberships")
       // "!user_id" says which link to follow. Test attempts also connect these two tables, so
       // Supabase refuses to guess.
-      .select("user_id, role, removed_at, profile:profiles!user_id(display_name, division:divisions(name))")
+      .select("user_id, role, removed_at, profile:profiles!user_id(display_name, division:divisions!division_id(name))")
       .eq("team_id", teamId)
       .overrideTypes<TeamPerson[], { merge: false }>(),
   ]);
