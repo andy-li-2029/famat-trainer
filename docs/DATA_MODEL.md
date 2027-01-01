@@ -86,7 +86,8 @@ and whether joining is open. It's separate from `teams` because students can rea
 team's row but must never read the code. Codes don't expire. If one leaks, a coach
 replaces it (the old one stops working at once) or closes joining.
 
-**profiles**: one per login. Display name, current division, created date.
+**profiles**: one per login. Display name, current division, AMC level (only if they picked one),
+created date.
 The email and password live in Supabase Auth's own protected table, not here.
 **Nothing else personal is stored** (see CLAUDE.md privacy rules).
 
@@ -117,6 +118,19 @@ Users can edit their own `user_metadata`, so never use it to decide what someone
 (Calculus), Statistics. Middle schoolers use these same six. Name, course, description,
 sort order, active flag. A student's profile stores "my division" as a default, but they
 can practice any division.
+
+**AMC levels** (task 3.11) are rows here too: AMC 10 and AMC 12, with `program` = `amc` instead of
+`famat`. Topics, practice, real tests and the daily problem work per division, so they work for AMC
+without separate tables. The database stops the two from mixing: a profile's division is always a
+FAMAT one, and a format only runs on divisions of its own `program`.
+
+- `amc_level_before` and `amc_level_after` on a FAMAT division say which AMC level its students start
+  on, before and after the team's switch date (`teams.amc_switch_month` and `amc_switch_day`, December
+  1 to start). Alpha goes from AMC 10 to AMC 12; the rest stay the same all season.
+- `profiles.amc_division_id` is empty unless someone picks a level themselves. `my_amc_level` works
+  out which one they have.
+- `daily_highest_number` keeps the hardest questions out of a level's daily problem. AMC uses 15.
+- A question that was on both tests is saved twice, once for each level.
 
 **topics**: "Vectors & Matrices", "Sequences & Series", etc. A topic can apply to
 several divisions, linked through **topic_divisions**.
@@ -198,7 +212,7 @@ the student's name, so they can ask about it and say when it's fixed. The form s
 **set_templates**: the "timed set engine" settings. One row = one practice format:
 name, mode (`free_practice`, `mock`, `topic`, `ciphering`, `speed`, `mental_math`,
 later `hustle`, `bowl`), number of questions, time limit (or none), per-question time,
-one-at-a-time vs all-at-once, instructions ("No scratch work"), filters (division,
+one-at-a-time vs all-at-once, `program` (FAMAT or AMC), instructions ("No scratch work"), filters (division,
 topics, difficulty, sources), and **scoring rules**, which come in shapes:
 
 | Shape | Example | Used by |
@@ -222,7 +236,8 @@ Per-answer scoring always has these four labels:
 
 - `shape`: which kind of scoring. The database accepts only `per_answer`, `by_time` or
   `by_round`.
-- `correct`, `wrong`, `blank`: points for **one** question, as whole numbers. `blank` is for
+- `correct`, `wrong`, `blank`: points for **one** question, in whole or half points (a blank on the
+  AMC is worth 1.5). `blank` is for
   a question the student never answered, including when time runs out. A perfect 30-question
   test is 150, and an empty one is 30.
 
@@ -258,6 +273,8 @@ deadline, submit time, status (in progress / submitted / quit), total score. It 
 the scoring rules used**, so if a coach changes scoring later, old scores don't change.
 `source_id` is the real test they took (empty for a random mix), and `is_retake` means they'd already
 handed that one in this season.
+
+`program` says whether it was FAMAT or AMC.
 
 **responses**: one row per question in an attempt: the question, its position, the
 student's answer (or blank), the key of a typed answer, correct or not, points earned, when
@@ -367,6 +384,7 @@ directly, only through two functions:
 - An answer is saved as a finished one-question practice set with `attempts.daily_date` filled in,
   so points, streaks, topics and "missed" count it like any practice question. One a day per person,
   even if they switch divisions.
+- AMC has its own daily problem, separate from this one. Either one counts for the day's streak.
 
 **Saved questions** (task 2.13) are three small tables: `saved_questions` (who saved which question),
 `saved_folders` (the folders each person names) and `saved_question_folders` (which saved question
@@ -435,6 +453,8 @@ points ever (tasks 1.16, 2.16 and 2.17).
 - **Levels** (Dec 26, 2026) come from every point someone has ever earned on the team, so they carry
   over between divisions and seasons. They reward effort, not accuracy. The names and cutoffs are in
   `src/lib/levels.ts`; nothing about levels is stored.
+- **AMC** (Jan 1, 2027) has its own column and board, and counts in the total. A test pays its score
+  rounded to a whole number (97.5 pays 98), and a practice question pays 6.
 - **Divisions on the leaderboard** are the ones students picked on their profile. Someone who switches
   takes their points along. A right answer is worth the same in every division.
 - **The leaderboard** lists the team's current students (not coaches, not removed members),

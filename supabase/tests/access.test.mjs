@@ -11,7 +11,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { isRight, keyFor } from "../../src/lib/typed-answer.ts";
 
 const here = (path) => new URL(path, import.meta.url);
-const db = new PGlite();
+// PGlite gives decimals back as text. Our real API sends them as numbers, so do the same here.
+const db = new PGlite({ parsers: { 1700: Number } });
 
 // Readable fake ids: id("a1") -> 00000000-0000-0000-0000-0000000000a1
 const id = (short) => `00000000-0000-0000-0000-${short.padStart(12, "0")}`;
@@ -27,6 +28,8 @@ const NEWBIE = id("a4"); // has a profile but no team
 const TEAM_1 = id("71");
 const TEAM_2 = id("72");
 const DIVISION = id("d1");
+const AMC_10 = "00000000-0000-4000-8000-000000000111"; // these two come from a migration
+const AMC_12 = "00000000-0000-4000-8000-000000000112";
 const TOPIC = id("70");
 const TOPIC_TEAM_2 = id("702");
 const SOURCE_1 = id("51");
@@ -141,8 +144,8 @@ before(async () => {
       ('${ANA}', '${TEAM_1}', 10, 'test'), ('${BEN}', '${TEAM_1}', 5, 'test'),
       ('${ZOE}', '${TEAM_2}', 7, 'test');
     insert into public.daily_activity (user_id, team_id, activity_date) values
-      ('${ANA}', '${TEAM_1}', '2027-01-05'), ('${BEN}', '${TEAM_1}', '2027-01-05'),
-      ('${ZOE}', '${TEAM_2}', '2027-01-05');
+      ('${ANA}', '${TEAM_1}', '2099-01-05'), ('${BEN}', '${TEAM_1}', '2099-01-05'),
+      ('${ZOE}', '${TEAM_2}', '2099-01-05');
   `);
 });
 
@@ -639,20 +642,21 @@ describe("teams and people", () => {
 
 describe("divisions, topics and practice formats", () => {
   test("everyone sees shared ones; team-only ones stay with that team", async () => {
-    assert.deepEqual(await list(NEWBIE, "select id from public.divisions"), [DIVISION]);
+    assert.deepEqual(await list(NEWBIE, "select id from public.divisions"), [DIVISION, AMC_10, AMC_12]);
     assert.deepEqual(await list(ANA, "select id from public.topics"), [TOPIC]);
     assert.deepEqual(await list(COACH, "select id from public.topics"), [TOPIC]);
     assert.deepEqual(await list(ANA, "select topic_id from public.topic_divisions"), [TOPIC]);
     assert.deepEqual(await list(ZOE, "select id from public.topics"), [TOPIC, TOPIC_TEAM_2]);
-    assert.deepEqual(await list(ANA, "select name from public.set_templates"), ["Ciphering", "Free practice", "Shared format"]);
+    assert.deepEqual(await list(ANA, "select name from public.set_templates"),
+      ["AMC practice", "AMC test", "Ciphering", "Free practice", "Shared format"]);
     assert.deepEqual(await list(ANA, "select id from public.sources"), [SOURCE_1]);
   });
 
   test("coaches add their own but can't edit shared ones; site admins can", async () => {
     await as(COACH, "insert into public.divisions (team_id, name) values ($1, 'Extra')", [TEAM_1]);
     await assert.rejects(as(COACH, "insert into public.divisions (name) values ('Extra 2')"), DENIED);
-    assert.equal(await changed(COACH, "update public.divisions set name = 'x' where team_id is null"), 0);
-    assert.equal(await changed(ADMIN, "update public.divisions set name = 'x' where team_id is null"), 1);
+    assert.equal(await changed(COACH, "update public.divisions set name = name || 'x' where team_id is null"), 0);
+    assert.equal(await changed(ADMIN, "update public.divisions set name = name || 'x' where team_id is null"), 3);
     assert.equal(await changed(ADMIN, "update public.questions set difficulty = 3 where id = $1", [Q_UNVERIFIED]), 1);
   });
 
@@ -840,7 +844,7 @@ describe("timed sets", () => {
       "one_at_a_time = true", "question_time_limit_seconds = 180",
       `filters = '{"difficulty": 3}'`, `scoring = '{"shape": "by_time"}'`,
       `scoring = '{"shape": "per_answer", "correct": 5, "wrong": 0}'`,
-      `scoring = '{"shape": "per_answer", "correct": 4.5, "wrong": 0, "blank": 1}'`,
+      `scoring = '{"shape": "per_answer", "correct": 4.25, "wrong": 0, "blank": 1}'`,
     ]) {
       await db.exec("savepoint format");
       await as(OWNER, `update public.set_templates set ${change} where id = '${FORMAT}'`);
@@ -1912,7 +1916,7 @@ describe("points, streaks and the leaderboard", () => {
   /** Days marked for someone, as YYYY-MM-DD, leaving out the made-up ones from setup. */
   const days = async (who) =>
     list(OWNER, `select activity_date::text from public.daily_activity
-      where user_id = $1 and activity_date < '2027-01-01'`, [who]);
+      where user_id = $1 and activity_date < '2099-01-01'`, [who]);
   /** A date for team 1 (New York time), this many days ago. */
   const daysAgo = async (n) =>
     (await rows(OWNER, `select ((now() at time zone 'America/New_York')::date - $1::int)::text as d`, [n]))[0].d;
@@ -2153,9 +2157,9 @@ describe("seed.sql", () => {
   // Only the seed's own rows. The made-up ones above aren't part of it, and a migration adds
   // free practice.
   const divisions = () => rows(OWNER, `select * from public.divisions
-    where id <> '${DIVISION}' order by sort_order`);
+    where id <> '${DIVISION}' and program = 'famat' order by sort_order`);
   const formats = () => rows(OWNER, `select * from public.set_templates
-    where name not in ('Shared format', 'Team 2 format', 'Free practice', 'Ciphering') order by sort_order`);
+    where name not in ('Shared format', 'Team 2 format', 'Free practice', 'Ciphering') and program = 'famat' order by sort_order`);
 
   test("adds the six divisions and two test formats, shared with every team", async () => {
     await load();
@@ -3549,7 +3553,7 @@ describe("solo ciphering", () => {
   });
 
   test("a question a coach takes out gets swapped without counting", async () => {
-    const [extra] = await addTyped(["7"]);
+    await addTyped(["7"]);
     const round = await begin(BEN);
     await open(BEN, round, 1);
     const [{ question_id: gone }] = await responses(round);
@@ -3561,7 +3565,9 @@ describe("solo ciphering", () => {
       await answer(BEN, round, n, "7");
     }
     const used = (await responses(round)).map((r) => r.question_id);
-    assert.ok(!used.includes(gone) && used.includes(extra));
+    // There were 11 to ask. The first one is random, so it can be any of them that's gone.
+    assert.ok(!used.includes(gone));
+    assert.equal(new Set(used).size, 10);
   });
 
   test("a round ends early if there's nothing left to ask", async () => {
@@ -3616,5 +3622,196 @@ describe("solo ciphering", () => {
       "close_ciphering(null)", "grade_ciphering(null)", "is_ciphering_format(null)"]) {
       await assert.rejects(as(BEN, `select private.${call}`), /permission denied/, call);
     }
+  });
+});
+
+describe("AMC", () => {
+  const AMC_TEST = "00000000-0000-4000-8000-000000000211";
+  const AMC_PRACTICE = "00000000-0000-4000-8000-000000000212";
+  const PRACTICE = "00000000-0000-4000-8000-000000000203";
+  const REAL_10 = id("5b");
+  const turnOn = async () => {
+    await as(OWNER, "update public.divisions set is_active = true where program = 'amc'");
+    await as(OWNER, "update public.set_templates set is_active = true where program = 'amc'");
+  };
+  /** A made-up 25-question AMC test. B is always correct. Returns the ids in order. */
+  const addTest = async (source, division) => {
+    await as(OWNER, `insert into public.sources (id, team_id, kind, name, level, year)
+      values ($1, $2, 'other', $3, 'amc', 2099)`, [source, TEAM_1, `Made-up ${source}`]);
+    await as(OWNER, `insert into public.questions
+      (team_id, division_id, source_id, source_detail, prompt, choices)
+      select $1, $2, $3, '#' || n, 'Made-up', '{1,2,3,4,5}' from generate_series(1, 25) n`,
+      [TEAM_1, division, source]);
+    await as(OWNER, `insert into public.question_answers (question_id, correct_choice)
+      select id, 'B' from public.questions where source_id = $1`, [source]);
+    await as(OWNER, "update public.questions set verified = true where source_id = $1", [source]);
+    return (await rows(OWNER, `select id from public.questions where source_id = $1
+      order by substring(source_detail from 2)::int`, [source])).map((q) => q.id);
+  };
+  const startAmc = async (who, { source = REAL_10, division = AMC_10, format = AMC_TEST } = {}) =>
+    (await rows(who, "select public.start_set($1, $2, $3, null, $4) as id",
+      [TEAM_1, format, division, source]))[0].id;
+  const practice = async (who, format, division) =>
+    (await rows(who, "select public.start_practice($1, $2, $3::jsonb) as id",
+      [TEAM_1, format, JSON.stringify({ division_id: division })]))[0].id;
+  const setDivision = (who, division) =>
+    as(OWNER, "update public.profiles set division_id = $2 where id = $1", [who, division]);
+  const level = async (who) => (await rows(who, "select * from public.my_amc_level($1)", [TEAM_1]))[0];
+  const daily = async (who, program) =>
+    (await rows(who, "select * from public.my_daily_problem($1, $2)", [TEAM_1, program]))[0];
+  const answer = (who, question, letter = "B") =>
+    as(who, "select public.answer_daily_problem($1, $2, $3)", [TEAM_1, question, letter]);
+  const count = async (who, program) =>
+    (await rows(who, "select solved from public.my_daily_count($1, $2)", [TEAM_1, program]))[0].solved;
+  const board = async (who) =>
+    (await rows(who, "select * from public.get_leaderboard($1, false)", [TEAM_1])).find((row) => row.is_me);
+
+  test("is switched off until someone turns it on", async () => {
+    await addTest(REAL_10, AMC_10);
+    await as(OWNER, "update public.divisions set amc_level_before = $1, amc_level_after = $1 where id = $2",
+      [AMC_10, DIVISION]);
+    await setDivision(BEN, DIVISION);
+    await assert.rejects(startAmc(BEN), /format_not_found/);
+    await assert.rejects(practice(BEN, AMC_PRACTICE, AMC_10), /format_not_found/);
+    assert.deepEqual(await level(BEN), { level_id: null, automatic_id: null });
+    assert.equal(await daily(BEN, "amc"), undefined);
+    await turnOn();
+    assert.equal((await level(BEN)).level_id, AMC_10);
+  });
+
+  test("a test is 75 minutes, in order, and a blank is worth 1.5", async () => {
+    const inOrder = await addTest(REAL_10, AMC_10);
+    await turnOn();
+    const attempt = await startAmc(BEN);
+    const row = await attemptRow(attempt);
+    assert.equal(row.deadline_at - row.started_at, 75 * 60 * 1000);
+    assert.equal(row.program, "amc");
+    assert.deepEqual((await responses(attempt)).map((r) => r.question_id), inOrder);
+    await save(BEN, attempt, 1, "B");
+    await save(BEN, attempt, 2, "B");
+    await save(BEN, attempt, 3, "A");
+    await save(BEN, attempt, 4, "A"); // 2 right, 2 wrong, 21 blank
+    assert.equal(await submit(BEN, attempt), 43.5);
+    assert.equal((await attemptRow(attempt)).score, 43.5);
+    assert.equal(await submit(BEN, attempt), 43.5, "the same when asked again");
+    assert.deepEqual(await rows(OWNER, "select amount, reason from public.points_ledger where attempt_id = $1",
+      [attempt]), [{ amount: 44, reason: "Test score" }], "rounded up for the leaderboard");
+  });
+
+  test("a perfect test is 150, and a retake only pays for new right answers", async () => {
+    await addTest(REAL_10, AMC_10);
+    await turnOn();
+    const first = await startAmc(BEN);
+    for (let n = 1; n <= 24; n++) await save(BEN, first, n, "B");
+    assert.equal(await submit(BEN, first), 145.5);
+    const again = await startAmc(BEN);
+    for (let n = 1; n <= 25; n++) await save(BEN, again, n, "B");
+    assert.equal(await submit(BEN, again), 150);
+    assert.deepEqual(await list(OWNER, "select amount from public.points_ledger where attempt_id = $1", [again]), [6]);
+  });
+
+  test("the two contests can't be mixed, and there's no random AMC test", async () => {
+    await addTest(REAL_10, AMC_10);
+    await addFormat(3);
+    await turnOn();
+    await assert.rejects(startAmc(BEN, { source: null }), /test_required/);
+    await assert.rejects(startAmc(BEN, { division: DIVISION }), /wrong_program/);
+    await assert.rejects(startAmc(BEN, { format: FORMAT, source: null }), /wrong_program/);
+    await assert.rejects(startAmc(BEN, { division: AMC_12 }), /not_enough_questions/);
+    await assert.rejects(practice(BEN, PRACTICE, AMC_10), /wrong_program/);
+    await assert.rejects(practice(BEN, AMC_PRACTICE, DIVISION), /wrong_program/);
+  });
+
+  test("nobody's division can be an AMC level, or the other way around", async () => {
+    const mine = (column, value) =>
+      as(BEN, `update public.profiles set ${column} = $1 where id = $2`, [value, BEN]);
+    await assert.rejects(mine("division_id", AMC_10), /wrong_program/);
+    await assert.rejects(mine("amc_division_id", DIVISION), /wrong_program/);
+    await mine("amc_division_id", AMC_12);
+    await mine("division_id", DIVISION);
+    assert.equal(await changed(BEN, "update public.profiles set amc_division_id = $1 where id = $2", [AMC_10, ANA]), 0);
+    await assert.rejects(as(ADMIN, "update public.divisions set program = 'amc' where id = $1", [DIVISION]), /program_cannot_change/);
+  });
+
+  test("the level follows the division and the switch date, unless they pick one", async () => {
+    await turnOn();
+    await as(OWNER, "update public.divisions set amc_level_before = $1, amc_level_after = $2 where id = $3",
+      [AMC_10, AMC_12, DIVISION]);
+    await setDivision(BEN, DIVISION);
+    const on = async (moment) => (await rows(OWNER,
+      "select private.automatic_amc_level($1, $2, $3::timestamptz) as id", [BEN, TEAM_1, moment]))[0].id;
+    assert.equal(await on("2026-08-01T04:00:00Z"), AMC_10, "a new season starts over");
+    assert.equal(await on("2026-12-01T04:59:59Z"), AMC_10, "still November 30 for the team");
+    assert.equal(await on("2026-12-01T05:00:00Z"), AMC_12);
+    assert.equal(await on("2027-07-31T12:00:00Z"), AMC_12);
+    assert.equal(await on("2027-09-01T12:00:00Z"), AMC_10);
+    // A switch date after New Year belongs to the same season.
+    const move = (who) => changed(who, "update public.teams set amc_switch_month = 2, amc_switch_day = 10 where id = $1", [TEAM_1]);
+    assert.equal(await move(BEN), 0, "students can't change it");
+    assert.equal(await move(COACH), 1);
+    assert.equal(await on("2026-12-15T12:00:00Z"), AMC_10);
+    assert.equal(await on("2027-02-10T12:00:00Z"), AMC_12);
+
+    const automatic = (await level(BEN)).automatic_id;
+    const other = automatic === AMC_10 ? AMC_12 : AMC_10;
+    await as(BEN, "update public.profiles set amc_division_id = $1 where id = $2", [other, BEN]);
+    assert.deepEqual(await level(BEN), { level_id: other, automatic_id: automatic });
+    await assert.rejects(level(ZOE), /not_on_team/);
+  });
+
+  test("the daily AMC problem is separate, skips the hardest, and either one marks the day", async () => {
+    await addTest(REAL_10, AMC_10);
+    await addTest(id("5c"), AMC_10);
+    await addQuestions(30);
+    await turnOn();
+    await setDivision(BEN, DIVISION);
+    await as(BEN, "update public.profiles set amc_division_id = $1 where id = $2", [AMC_10, BEN]);
+    const easy = await list(OWNER, `select q from private.daily_choices($1, $2) q`, [TEAM_1, AMC_10]);
+    assert.equal(easy.length, 30, "#1 to #15 of each test");
+
+    const amc = await daily(BEN, "amc");
+    assert.ok(easy.includes(amc.question_id));
+    await answer(BEN, amc.question_id);
+    assert.equal((await daily(BEN, "amc")).is_correct, true);
+    const [{ practiced_today }] = await rows(BEN, "select * from public.my_progress($1)", [TEAM_1]);
+    assert.equal(practiced_today, true);
+
+    const famat = await daily(BEN, "famat");
+    assert.equal(famat.attempt_id, null, "the FAMAT one is still waiting");
+    await answer(BEN, famat.question_id, "A");
+    assert.equal((await daily(BEN, "famat")).is_correct, false);
+    assert.equal((await daily(BEN, "amc")).is_correct, true);
+    await answer(BEN, amc.question_id, "A"); // one try each
+    assert.deepEqual([await count(BEN, "amc"), await count(BEN, "famat")], [1, 0]);
+    const me = await board(BEN);
+    assert.deepEqual([me.daily_solved, me.amc_daily_solved], [0, 1]);
+  });
+
+  test("AMC points get their own column and count in the total", async () => {
+    await addTest(REAL_10, AMC_10);
+    await addFormat(3);
+    await turnOn();
+    const before = await board(BEN);
+    await submit(BEN, await startAmc(BEN)); // all blank: 37.5, so 38
+    const set = await practice(BEN, AMC_PRACTICE, AMC_10);
+    await as(BEN, "select public.check_answer($1, 1, 'B')", [set]); // 6
+    await submit(BEN, await start(BEN)); // FAMAT, all blank: 3
+    const after = await board(BEN);
+    assert.equal(after.amc_points, 44);
+    assert.equal(after.mock_points - before.mock_points, 3);
+    assert.equal(after.practice_points, before.practice_points);
+    assert.equal(after.points - before.points, 47);
+  });
+
+  test("the coach's first page lists only FAMAT divisions", async () => {
+    await turnOn();
+    assert.deepEqual(await list(COACH, "select division_id from public.coach_divisions($1)", [TEAM_1]), [DIVISION]);
+  });
+
+  test("the helper functions can't be called directly", async () => {
+    for (const call of ["automatic_amc_level(null, null, null)", "daily_division(null, null, null)"]) {
+      await assert.rejects(as(BEN, `select private.${call}`), /permission denied/, call);
+    }
+    await assert.rejects(as("anon", "select public.my_amc_level(null)"), /permission denied/);
   });
 });

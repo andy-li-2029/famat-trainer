@@ -11,13 +11,21 @@
 -- row: edit it as a site admin, or write a migration.
 -- To retire a row, set is_active to false. A deleted row comes back the next time this runs.
 
-insert into public.divisions (id, name, course, sort_order) values
-  ('00000000-0000-4000-8000-000000000101', 'Algebra 1',  'Algebra 1',   1),
-  ('00000000-0000-4000-8000-000000000102', 'Geometry',   'Geometry',    2),
-  ('00000000-0000-4000-8000-000000000103', 'Theta',      'Algebra 2',   3),
-  ('00000000-0000-4000-8000-000000000104', 'Alpha',      'Precalculus', 4),
-  ('00000000-0000-4000-8000-000000000105', 'Mu',         'Calculus',    5),
-  ('00000000-0000-4000-8000-000000000106', 'Statistics', 'Statistics',  6)
+-- The last two are the AMC level people start on, before and after the team's switch date. The AMC
+-- levels themselves come from the amc.sql migration.
+insert into public.divisions (id, name, course, sort_order, amc_level_before, amc_level_after) values
+  ('00000000-0000-4000-8000-000000000101', 'Algebra 1',  'Algebra 1',   1,
+    '00000000-0000-4000-8000-000000000111', '00000000-0000-4000-8000-000000000111'),
+  ('00000000-0000-4000-8000-000000000102', 'Geometry',   'Geometry',    2,
+    '00000000-0000-4000-8000-000000000111', '00000000-0000-4000-8000-000000000111'),
+  ('00000000-0000-4000-8000-000000000103', 'Theta',      'Algebra 2',   3,
+    '00000000-0000-4000-8000-000000000111', '00000000-0000-4000-8000-000000000111'),
+  ('00000000-0000-4000-8000-000000000104', 'Alpha',      'Precalculus', 4,
+    '00000000-0000-4000-8000-000000000111', '00000000-0000-4000-8000-000000000112'),
+  ('00000000-0000-4000-8000-000000000105', 'Mu',         'Calculus',    5,
+    '00000000-0000-4000-8000-000000000112', '00000000-0000-4000-8000-000000000112'),
+  ('00000000-0000-4000-8000-000000000106', 'Statistics', 'Statistics',  6,
+    '00000000-0000-4000-8000-000000000112', '00000000-0000-4000-8000-000000000112')
 on conflict do nothing;
 
 -- Free practice isn't here: its migration (free_practice.sql) adds it.
