@@ -146,7 +146,8 @@ Alpha and Theta, plus Statistics if there were enough questions. There were, so 
 | [x] | 3.2 | Weak-topic practice: "Focus on my weak topics" in practice picks about 7 of every 10 questions from your 3 weakest topics | 5 | Andy | Dec 25 (#42) |
 | [x] | 3.10 | Real past tests: on Tests, pick a random mix or a whole real test (individual, topic or ciphering), in its own order. One form instead of three. A retake only pays for questions you hadn't gotten right yet that season | 4 | Andy | Dec 27 (#56) |
 | [x] | 3.11 | AMC 10 and AMC 12: a FAMAT/AMC switch on Tests and Practice, real AMC tests, a daily AMC problem and its own leaderboard column. In three PRs: database, pages, daily problem | 8 | Andy | Jan 1, 2027 (#59, #60, #61) |
-| [x] | 3.12 | Lessons page: long lessons by division and topic that everyone on the team can browse, with drawings inside the text. Each one stays hidden until Andy checks it. Also a "Calculator allowed" note on Statistics tests, and search engines are asked not to list the site | 4 | Andy | Jan 1, 2027 |
+| [x] | 3.12 | Lessons page: long lessons by division and topic that everyone on the team can browse, with drawings inside the text. Each one stays hidden until Andy checks it. Also a "Calculator allowed" note on Statistics tests, and search engines are asked not to list the site | 4 | Andy | Jan 1, 2027 (#63) |
+| [x] | 3.13 | A Learn tab for your topics and lessons, which used to be at the bottom of Home. The leaderboard shows this season only. Practice tests can be taken whole on Tests, listed as "Prep tests" | 2 | Andy | Jan 1, 2027 |
 | [ ] | 3.5 | Bowl / team rounds (shared team screen, team answer). Needs Coach's OK first | 12 | | |
 | [ ] | 3.9 | Live group ciphering with the sliding scale. Needs Coach's OK first | 6 | | |
 | [ ] | 3.1 | Async duels: challenge a teammate, both take the same 5 questions, compare | 8 | | |
@@ -157,9 +158,9 @@ Alpha and Theta, plus Statistics if there were enough questions. There were, so 
 | [ ] | 3.4 | AI question drafting → lands unverified → human verify queue | 6 | | |
 | [ ] | 3.6 | Multi-school: form to create a school + team, school sign-up, coach approval, question sharing rules | 10 | | |
 | [ ] | 3.7 | Privacy review before any other school joins (consent, data deletion requests) | 3 | | |
-| | | **Total** | **85** | | |
+| | | **Total** | **87** | | |
 
-**Order (Andy, Dec 25, 2026).** Phase 2 is done, and so are 3.2, 3.10, 3.11 and 3.12. What's left:
+**Order (Andy, Dec 25, 2026).** Phase 2 is done, and so are 3.2, 3.10, 3.11, 3.12 and 3.13. What's left:
 
 1. Team rounds in live rooms (3.5) and live ciphering (3.9), if Coach says they'd be useful.
 2. Then duels (3.1), Hustle (3.8), and speed and mental math (2.8).
@@ -221,9 +222,8 @@ discourages everyone else.
    our page doesn't help. Closing joining or replacing a leaked code stops new accounts too.
 5. **Search engines: decided Jan 1, 2027** (Andy). Every page asks Google and other search engines not
    to list the site, because it's only for our team.
-6. **Middle school consent: open.** Some middle schoolers may be under 13 (COPPA).
-   Before any of them sign up, Coach confirms how the school handles parent consent.
-   Decide before the first middle schooler gets the invite code.
+6. **Middle school consent: answered Jan 1, 2027.** Some middle schoolers may be under 13 (COPPA). Coach
+   told Andy the school allows them to sign up, so they can join with the invite code like everyone else.
 7. **Points for ciphering: decided Dec 25, 2026.** Solo ciphering counts on the same leaderboard and
    pays its own score (12/8/4). **Team rounds (3.5, 3.8, 3.9): open.** Those points belong to a
    team, not one student, so decide when one gets built.

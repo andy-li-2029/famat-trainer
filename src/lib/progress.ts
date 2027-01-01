@@ -47,14 +47,14 @@ export type LeaderboardRow = {
 };
 
 /**
- * The team's students, best first, with where their points came from. Never their answers.
- * It's for this week (from Monday) or this season (from August 1).
+ * The team's students, best first, with where their points came from this season (from August 1).
+ * Never their answers.
  */
-export async function getLeaderboard(teamId: string, thisWeek: boolean): Promise<LeaderboardRow[]> {
+export async function getLeaderboard(teamId: string): Promise<LeaderboardRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_leaderboard", {
     target_team_id: teamId,
-    this_week: thisWeek,
+    this_week: false, // the database can still do one week, but the app doesn't show it
   });
   if (error) throw new Error("Couldn't load the leaderboard.");
   // We have no generated database types, so this says what the function returns.

@@ -21,16 +21,14 @@ export default function LeaderboardPage() {
 
 async function Loaded() {
   const { team } = await requireMember();
-  const [week, season, divisions, amcLevels] = await Promise.all([
-    getLeaderboard(team.id, true),
-    getLeaderboard(team.id, false),
+  const [season, divisions, amcLevels] = await Promise.all([
+    getLeaderboard(team.id),
     getDivisions(),
     getDivisions("amc"),
   ]);
   return (
     <Leaderboard
       teamName={team.name}
-      week={week}
       season={season}
       hasAmc={amcLevels.length > 0}
       // Only divisions someone on the team is in, so no button leads to an empty list.

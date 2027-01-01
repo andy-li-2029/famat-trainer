@@ -142,7 +142,7 @@ sees it and its coaches edit it. That keeps team-only topic names private.
 
 **sources**: where questions come from. Kind (`famat_public_bank`,
 `team_private`, `coach_material`, `ai_generated`, `other`), competition level
-(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`), year, month and test kind (individual or topic, both worked out from the name and level), name ("2025 State
+(`regional`, `statewide`, `state_convention`, `nationals`, `invitational`, `amc`, or `prep` for a practice test that isn't from a contest), year, month and test kind (individual or topic, both worked out from the name and level), name ("2025 State
 Convention, Alpha Individual"), and **visibility** (`team_only` is the only
 value allowed for now). Every source belongs to one team. This is how team-only materials
 stay private to our team even after other schools join.
@@ -453,7 +453,7 @@ points ever (tasks 1.16, 2.16 and 2.17).
   mock tests, topic tests, ciphering and practice, which always add up to the total. Each kind has
   its own board. The daily problem's points are part of practice, and its board counts how many
   someone got right instead. Which days they missed is only for them.
-- **Seasons** (Dec 26, 2026). The leaderboard shows this week or this season, which starts August 1 at
+- **Seasons** (Dec 26, 2026). The leaderboard shows this season only (Andy dropped the weekly view on Jan 1, 2027). It starts August 1 at
   midnight, team time. Nothing is deleted: points from past seasons stay in `points_ledger`. A new
   start month means changing `private.season_start` in a migration.
 - **Levels** (Dec 26, 2026) come from every point someone has ever earned on the team, so they carry
@@ -477,7 +477,7 @@ functions don't change:
 | Function | What it does |
 |---|---|
 | `my_progress(team)` | Your own total points, points this week, streak and whether you've practiced today. |
-| `get_leaderboard(team, this_week)` | Place, display name, points, "is this me", the four-way split, daily problems solved, division and points ever, for the team's students. `false` means this season. |
+| `get_leaderboard(team, this_week)` | Place, display name, points, "is this me", the four-way split, daily problems solved, division and points ever, for the team's students. `false` means this season, which is the only one the app shows now. |
 | `my_daily_count(team)` | How many daily problems you've gotten right, and how each day of this week went (right, tried, or nothing). |
 
 All three refuse anyone who isn't a current member of that team.

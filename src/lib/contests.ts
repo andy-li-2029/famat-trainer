@@ -9,4 +9,5 @@ export const CONTESTS = [
   { id: "month_3", name: "March regionals & statewides" },
   { id: "state_convention", name: "State Convention (April)" },
   { id: "nationals", name: "Nationals" },
+  { id: "prep", name: "Prep tests" },
 ] as const;

@@ -17,7 +17,7 @@ export default function TopicsPage() {
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Topics />
       </Suspense>
-      <TextLink href="/">Back to Home</TextLink>
+      <TextLink href="/learn">Back to Learn</TextLink>
     </div>
   );
 }

@@ -1,25 +1,51 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { TextLink } from "@/components/AuthForm";
 import { getDivisions, requireMember } from "@/lib/account";
 import { getLibrary } from "@/lib/lessons";
+import { getTopicProgress } from "@/lib/topic-progress";
+import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
 
-export const metadata: Metadata = { title: "Lessons" };
+export const metadata: Metadata = { title: "Learn" };
 
-// Every long lesson in a division, by topic (task 3.12). "?division=..." picks another division.
+// The Learn tab: how you're doing on your topics, then every long lesson in a division, by topic. "?division=..." picks another division.
 export default function LearnIndexPage({ searchParams }: PageProps<"/learn">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Lessons</h1>
-        <p className="text-muted">One idea each, with worked examples and problems to try.</p>
+        <h1 className="text-2xl font-semibold">Learn</h1>
+        <p className="text-muted">See which topics need work, and read a lesson on one.</p>
       </div>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <MyTopics />
+      </Suspense>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Library searchParams={searchParams} />
       </Suspense>
-      <TextLink href="/">Back to Home</TextLink>
     </div>
+  );
+}
+
+/** Their lowest topic, and the way to the rest. */
+async function MyTopics() {
+  const { team, division } = await requireMember();
+  const topics = await getTopicProgress(team.id, division.id);
+  if (topics.length === 0) return null;
+  const weakest = sortTopics(topics).ranked.at(0);
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">Your topics</h2>
+      <Link href="/topics" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+        {weakest ? (
+          <span className="break-words">
+            Lowest: <span className="font-semibold">{weakest.name}</span>, {weakest.percent}%
+          </span>
+        ) : (
+          <span>Answer {ENOUGH_ANSWERS} questions in a topic to see how you&apos;re doing.</span>
+        )}
+        <span className="font-semibold text-accent">See all topics</span>
+      </Link>
+    </section>
   );
 }
 
@@ -32,7 +58,11 @@ async function Library({ searchParams }: Pick<PageProps<"/learn">, "searchParams
   const current = divisions.find(({ id }) => id === picked) ?? mine;
   const topics = await getLibrary(team.id, current.id);
   return (
-    <>
+    <section className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-lg font-semibold">Lessons</h2>
+        <p className="text-muted">One idea each, with worked examples and problems to try.</p>
+      </div>
       <nav aria-label="Division" className="flex flex-wrap gap-2">
         {divisions.map(({ id, name }) => (
           <Link
@@ -52,7 +82,7 @@ async function Library({ searchParams }: Pick<PageProps<"/learn">, "searchParams
       {topics.length === 0 && <p>There aren&apos;t any {current.name} lessons yet.</p>}
       {topics.map((topic) => (
         <section key={topic.id} className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{topic.name}</h2>
+          <h3 className="font-semibold">{topic.name}</h3>
           <ul className="flex flex-col gap-2">
             {topic.lessons.map(({ id, title, verified }) => (
               <li key={id}>
@@ -70,6 +100,6 @@ async function Library({ searchParams }: Pick<PageProps<"/learn">, "searchParams
           </ul>
         </section>
       ))}
-    </>
+    </section>
   );
 }

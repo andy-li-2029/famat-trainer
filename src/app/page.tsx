@@ -1,15 +1,11 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { getAmcLevel, getDivisions, requireMember } from "@/lib/account";
 import { getDailyCount, getDailyProblem } from "@/lib/daily";
-import { hasLibrary } from "@/lib/lessons";
 import { getMyProgress } from "@/lib/progress";
-import { getTopicProgress } from "@/lib/topic-progress";
-import { ENOUGH_ANSWERS, sortTopics } from "@/lib/topic-stats";
 import { DailyCard } from "./DailyCard";
 import { ProgressCards } from "./ProgressCards";
 
-// Home: the daily problem, your streak and points, a nudge to practice today, and your lowest topic.
+// Home: the daily problem, your streak and points, and a nudge to practice today.
 export default function Home() {
   return (
     <div className="flex flex-col gap-6">
@@ -24,15 +20,12 @@ export default function Home() {
 async function Progress() {
   // Also sends anyone who hasn't finished setup to the setup page.
   const { team, division } = await requireMember();
-  const [daily, dailyCount, amc, progress, topics, lessons] = await Promise.all([
+  const [daily, dailyCount, amc, progress] = await Promise.all([
     getDailyProblem(team.id),
     getDailyCount(team.id),
     getAmcDaily(team.id),
     getMyProgress(team.id),
-    getTopicProgress(team.id, division.id),
-    hasLibrary(team.id),
   ]);
-  const weakest = sortTopics(topics).ranked.at(0);
   return (
     <>
       {daily && <DailyCard daily={daily} count={dailyCount} divisionName={division.name} />}
@@ -40,29 +33,6 @@ async function Progress() {
         <DailyCard daily={amc.daily} count={amc.count} divisionName={amc.levelName} program="amc" />
       )}
       <ProgressCards progress={progress} />
-      {topics.length > 0 && (
-        <Link
-          href="/topics"
-          className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4"
-        >
-          <span className="text-sm font-semibold text-muted">Your topics</span>
-          {weakest ? (
-            <span className="break-words">
-              Lowest: <span className="font-semibold">{weakest.name}</span>, {weakest.percent}%
-            </span>
-          ) : (
-            <span>Answer {ENOUGH_ANSWERS} questions in a topic to see how you&apos;re doing.</span>
-          )}
-          <span className="font-semibold text-accent">See all topics</span>
-        </Link>
-      )}
-      {lessons && (
-        <Link href="/learn" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
-          <span className="text-sm font-semibold text-muted">Lessons</span>
-          <span>Learn one idea at a time, with worked examples.</span>
-          <span className="font-semibold text-accent">See all lessons</span>
-        </Link>
-      )}
     </>
   );
 }
