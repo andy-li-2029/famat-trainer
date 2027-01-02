@@ -135,8 +135,10 @@ export function PracticeForm({
                 legend={program === "amc" ? "AMC level" : "Division"}
                 name="division"
                 selected={divisionId}
-                cards={divisions.map(({ id, name }) => {
+                cards={divisions.flatMap(({ id, name }) => {
                   const ready = readyIn(id);
+                  // Some divisions never do ciphering, so they aren't listed for it.
+                  if (kind === "ciphering" && ready === 0) return [];
                   return {
                     value: id,
                     label: name,

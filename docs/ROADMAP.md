@@ -29,7 +29,7 @@ A summary is in [ROLES.md](ROLES.md).
 - [x] Vercel account + connect the repo: done together during task 1.1
 - [ ] Coach: confirm the school's consent process for under-13 students (COPPA)
 - [x] Andy: answer the open FAMAT questions. Recorded in [FAMAT_RULES.md](FAMAT_RULES.md)
-- [ ] Andy: settle the topic list per division (worked out in the private data repo). Done and loaded for Alpha, Theta, Mu and Statistics; Algebra 1 and Geometry not started
+- [x] Andy: settle the topic list per division (worked out in the private data repo). Done and loaded for all six divisions
 
 ---
 
@@ -166,6 +166,7 @@ Alpha and Theta, plus Statistics if there were enough questions. There were, so 
 1. Team rounds in live rooms (3.5) and live ciphering (3.9), if Coach says they'd be useful.
 2. Then duels (3.1), Hustle (3.8), and speed and mental math (2.8).
 3. Not planned for now: AI features (3.3, 3.4) and other schools (3.6, 3.7).
+4. Ideas for later, not started: AMC 8 (once Andy has the tests and keys) and AIME (needs its own answer type, a number from 000 to 999).
 
 **Flags:**
 - **Real-time duels** (both players live at the same moment) are much harder: roughly
@@ -234,6 +235,6 @@ discourages everyone else.
 Questions 1–7 and 9 were answered on Dec 13, 2026 and are recorded in
 [FAMAT_RULES.md](FAMAT_RULES.md). Still open (also listed at the bottom of that file):
 
-1. **Topic list per division**: done for Alpha, Theta, Mu and Statistics. Algebra 1 and Geometry are left.
+1. **Topic list per division**: done for all six divisions.
 2. Scoring for speed and mental math (needed before 2.8).
 3. Whether Relay should be in the app.
