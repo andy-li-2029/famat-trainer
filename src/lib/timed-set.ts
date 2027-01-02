@@ -54,7 +54,10 @@ async function getFormats(mode: "mock" | "topic", program: Program = "famat"): P
 
 export type ReadyDivision = DivisionChoice & { ready: number };
 
-/** Every division of one contest, with how many questions students can get in it. */
+/**
+ * Every division of one contest, with how many questions students can get in it. For ciphering,
+ * only the divisions that have any.
+ */
 export async function getReadyDivisions(
   teamId: string,
   kind: "tests" | "ciphering" = "tests",
@@ -80,7 +83,9 @@ export async function getReadyDivisions(
   ]);
   if (counts.error) throw new Error("Couldn't count the questions.");
   const ready = new Map(counts.data.map((row) => [row.id, row.ready[0]?.count ?? 0]));
-  return divisions.map((division) => ({ ...division, ready: ready.get(division.id) ?? 0 }));
+  const all = divisions.map((division) => ({ ...division, ready: ready.get(division.id) ?? 0 }));
+  // Some divisions never do ciphering, so "None yet" would be wrong for them. Leave them out.
+  return kind === "ciphering" ? all.filter((division) => division.ready > 0) : all;
 }
 
 /** One topic in one division, with how many questions students can get in it. */
